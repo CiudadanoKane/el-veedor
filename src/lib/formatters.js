@@ -60,28 +60,22 @@ export function formatCOPLista(valores) {
   }
 }
 
-// Versión abreviada, solo para las cifras destacadas del Panorama.
+// Cifras destacadas del Panorama, los mapas y la comparación de ciudades.
 //
-// "$891,6 billones" no cabe en el ancho de una columna y parte la palabra en un
-// segundo renglón, lo que desalinea la fila entera de tarjetas. Con la letra
-// cabe de sobra y no hay que reservar altura para dos líneas.
-//
-// Usa una letra por escala: B para billones, M para millones. No abrevia el
-// tramo intermedio de "mil millones" porque inventar una unidad como "mM"
-// obligaría al lector a descifrarla. Ese tramo se expresa en millones —
-// "$182.555 M"— que es largo pero cabe en una línea y no pierde precisión.
-// Expresarlo en billones daría "$0,2 B", que ahorra espacio a costa de volver
-// ilegible la cifra de un departamento entero.
-//
-// En todo lo demás —tablas, listas, perfiles, texto corrido— se sigue usando
-// formatCOP con la palabra completa, que es más legible y ahí sí hay espacio.
+// Hasta nov 2026 abreviaba con una letra: "$78,6 B", "$182.555 M". La revisión
+// del sitio encontró que "B" se lee como el billion inglés (mil millones), mil
+// veces menos que un billón. Ahora lleva la palabra, como formatCOP; para que
+// quepa en una tarjeta, StatCard pinta la unidad más pequeña que la cifra (ver
+// partirUnidad).
 export function formatCOPCorto(value) {
-  if (value == null) return '—'
-  const abs = Math.abs(value)
-  if (abs >= 1e12) return `$${enUnidad(value / 1e12)} B`
-  if (abs >= 1e6) return `$${enUnidad(value / 1e6)} M`
-  if (abs >= 1e3) return `$${es(value / 1e3, 0)} k`
-  return COP.format(value)
+  return formatCOP(value)
+}
+
+// "$78,6 billones" → ["$78,6", "billones"]. Para mostrar la unidad con otro
+// tamaño de letra; si no hay unidad, la cifra va entera.
+export function partirUnidad(texto) {
+  const m = /^(.*\d)\s+((?:mil )?(?:billones|millones))$/.exec(String(texto))
+  return m ? [m[1], m[2]] : [String(texto), null]
 }
 
 // Etiquetas de los ejes de los gráficos: cortas, pero en español. Antes los

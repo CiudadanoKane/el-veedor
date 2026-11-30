@@ -1,4 +1,5 @@
 import { Icon } from './Icon'
+import { partirUnidad } from '../../lib/formatters'
 
 const TONE = {
   default: 'text-textPrimary',
@@ -38,6 +39,21 @@ function TituloConFlecha({ label, abierta }) {
                       ${abierta ? 'rotate-0' : '-rotate-90'}`}
         />
       </span>
+    </>
+  )
+}
+
+// "$78,6 billones": la unidad va en palabra (antes "B", que se leía como el
+// billion inglés) pero más pequeña, para que la cifra quepa en una línea en
+// las dos columnas del teléfono. Ver partirUnidad.
+function Cifra({ value }) {
+  if (typeof value !== 'string') return value
+  const [numero, unidad] = partirUnidad(value)
+  if (!unidad) return value
+  return (
+    <>
+      {numero}
+      <span className="ml-[0.2em] text-[0.5em] font-bold tracking-normal">{unidad}</span>
     </>
   )
 }
@@ -84,7 +100,7 @@ export function StatCard({
                         tracking-[-0.04em] transition-transform duration-200 origin-left
                         ${desplegable ? 'group-hover:scale-[1.04]' : ''} ${TONE[tone]}`}
           >
-            {value}
+            <Cifra value={value} />
           </div>
         )}
       </div>
