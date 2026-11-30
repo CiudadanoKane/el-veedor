@@ -24,7 +24,7 @@
 //   node scripts/calcular-adiciones.mjs --paginas 2     # prueba corta
 //   node scripts/calcular-adiciones.mjs --depto Amazonas
 
-import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { valorOriginalDe, clasificarAdicion, slugAmbito } from '../src/lib/adiciones.js'
@@ -422,6 +422,10 @@ async function main() {
   // desaparezca en vez de quedarse con las cifras del mes pasado. Se borra
   // DESPUÉS de las guardas: si el barrido salió mal, el aborto deja intactos los
   // archivos de ayer —viejos pero correctos—.
+  // La lista nacional de Adiciones de presupuesto vive en la misma carpeta
+  // (ver más abajo): se guarda la de ayer por si la de hoy falla.
+  const RUTA_COSTO = join(DIR_AMBITOS, '_costo-nacional.json')
+  const costoAyer = existsSync(RUTA_COSTO) ? readFileSync(RUTA_COSTO, 'utf8') : null
   if (existsSync(DIR_AMBITOS)) rmSync(DIR_AMBITOS, { recursive: true })
   mkdirSync(DIR_AMBITOS, { recursive: true })
   for (const [slug, { clave, datos }] of porArchivo) {
@@ -431,6 +435,27 @@ async function main() {
       // de qué municipio habla, y el seudónimo no siempre es reversible.
       JSON.stringify({ clave, generadoEn: salida.generadoEn, fuente: salida.fuente, ...datos }),
     )
+  }
+
+  // "Adiciones de presupuesto" (Alertas) y "Valores implausibles" (Errores)
+  // piden en vivo la misma lista nacional, que tardaba 124 s. Se calcula aquí
+  // con el mismo código que la página (src/lib/adicionesCosto.js) y va en esta
+  // carpeta porque el workflow ya la publica entera: crear uno nuevo exige
+  // permisos que la cuenta de despliegue no tiene. El "_" evita chocar con
+  // los seudónimos de ámbito. Si falla, queda la de ayer; si no hay ninguna,
+  // la página consulta en vivo.
+  if (!SIN_GUARDAS) {
+    try {
+      process.env.SOCRATA_BASE ||= BASE
+      const { adicionesCosto } = await import('../src/lib/adicionesCosto.js')
+      const costo = await adicionesCosto({}, 150)
+      if (costo.adiciones.length < 50) throw new Error(`solo ${costo.adiciones.length} adiciones`)
+      writeFileSync(RUTA_COSTO, JSON.stringify({ generadoEn: salida.generadoEn, ...costo }))
+      console.error(`  lista nacional de adiciones de presupuesto: ${costo.adiciones.length} filas`)
+    } catch (e) {
+      console.error(`  lista nacional de adiciones de presupuesto falló (${e.message.slice(0, 200)})`)
+      if (costoAyer) writeFileSync(RUTA_COSTO, costoAyer)
+    }
   }
 
   const seg = ((Date.now() - t0) / 1000).toFixed(0)
