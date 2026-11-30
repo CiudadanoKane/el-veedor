@@ -37,6 +37,10 @@ import {
 } from '../src/lib/soql.js'
 import { documentoIdentifica, valorMasFrecuente } from '../src/lib/identidad.js'
 import { NO_ES_CREDITO } from '../src/lib/dashboardQueries.js'
+import {
+  soqlRankingEntidades, soqlRankingEntidadesSecop1, soqlProveedoresDistintos, TOP_ENTIDADES,
+} from '../src/lib/rankingEntidades.js'
+import https from 'node:https'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const SALIDA = resolve(AQUI, '../public/rankings-contratistas.json')
@@ -67,6 +71,26 @@ async function consultar(dataset, soql) {
       await new Promise((r) => setTimeout(r, intento * 3000))
     }
   }
+}
+
+// Para consultas que tardan más de 5 minutos: fetch de Node corta a los 300 s
+// esperando la cabecera (UND_ERR_HEADERS_TIMEOUT), y el GROUP BY nacional de
+// entidades tardó 237 s un día lento (30 nov 2026). Aquí se espera hasta 20.
+function consultarSinApuro(dataset, soql) {
+  const url = `${BASE}/${dataset}.json?${new URLSearchParams({ $query: soql })}`
+  return new Promise((resolver, rechazar) => {
+    const req = https.get(url, { headers: TOKEN ? { 'X-App-Token': TOKEN } : {} }, (res) => {
+      let cuerpo = ''
+      res.setEncoding('utf8')
+      res.on('data', (c) => { cuerpo += c })
+      res.on('end', () => {
+        if (res.statusCode !== 200) return rechazar(new Error(`HTTP ${res.statusCode}: ${cuerpo.slice(0, 200)}`))
+        try { resolver(JSON.parse(cuerpo)) } catch (e) { rechazar(e) }
+      })
+    })
+    req.setTimeout(20 * 60 * 1000, () => req.destroy(new Error('20 minutos sin respuesta')))
+    req.on('error', rechazar)
+  })
 }
 
 // Barrido genérico: pagina el dataset por keyset ordenando por `campoId`,
@@ -292,8 +316,29 @@ async function main() {
     enriquecerSecop1(docsSecop1),
   ])
 
+  // "Quién entrega más" (ranking de entidades), la misma consulta que la página
+  // hace en vivo con un lugar elegido. Nacional tardaba 184 s en el navegador;
+  // aquí no hay apuro. Si falla, se conserva la de ayer: no vale tumbar el
+  // ranking de contratistas por esta.
+  console.error('Ranking de entidades…')
+  const previoEntidades = leerAnterior(SALIDA)?.entidades ?? null
+  let entidades = previoEntidades
+  try {
+    const e2 = await consultarSinApuro(DATASETS.CONTRATOS, soqlRankingEntidades({}, { conProveedores: false }))
+    const distintos = await consultarSinApuro(DATASETS.CONTRATOS, soqlProveedoresDistintos(e2))
+    const clave = (f) => `${f.nombre_entidad}|${f.nit_entidad}`
+    const porEntidad = new Map(distintos.map((f) => [clave(f), f.proveedores_distintos]))
+    for (const f of e2) f.proveedores_distintos = porEntidad.get(clave(f)) ?? null
+    const e1 = await consultarSinApuro(DATASETS.PROCESOS_SECOP1, soqlRankingEntidadesSecop1())
+    if (e2.length >= TOP_ENTIDADES && e1.length >= TOP_ENTIDADES) entidades = { secop2: e2, secop1: e1 }
+    else console.error(`  entidades incompletas (${e2.length}/${e1.length}): se deja la de ayer`)
+  } catch (e) {
+    console.error(`  ranking de entidades falló (${e.message.slice(0, 200)}): se deja la de ayer`)
+  }
+
   const salida = {
     generadoEn: new Date().toISOString(),
+    entidades,
     secop2: {
       porValor: filasSecop2(s2Valor, mapaSecop2, enriquecidoSecop2),
       porCantidad: filasSecop2(s2Cantidad, mapaSecop2, enriquecidoSecop2),

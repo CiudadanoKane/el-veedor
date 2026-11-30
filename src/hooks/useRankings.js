@@ -12,6 +12,7 @@ import { MODALIDADES_SIN_COMPETENCIA, NO_ES_CREDITO } from '../lib/dashboardQuer
 import { TIPO_CREDITO_PUBLICO } from '../lib/catalogos.js'
 import { sinEntidadesPublicas, JUSTIFICACIONES_INTERADMINISTRATIVAS } from '../lib/contratistasPublicos.js'
 import { useRankingsContratistasPrecalculados } from './useRankingsContratistasPrecalculados.js'
+import { soqlRankingEntidades, soqlRankingEntidadesSecop1 } from '../lib/rankingEntidades.js'
 
 const DS = DATASETS.CONTRATOS
 const DS1 = DATASETS.PROCESOS_SECOP1
@@ -243,60 +244,43 @@ export function useRankingContratistas(filters = {}, orderBy = 'valor_total', fu
   return directo
 }
 
-function rankingEntidadesQuery(filters = {}) {
-  const where = buildWhere(whereFromFilters(filters, [soloContratosValidos()]))
-  return socrataQuery(
-    DS,
-    `SELECT nombre_entidad, nit_entidad,
-            count(id_contrato) as total_contratos,
-            sum(valor_del_contrato) as valor_total,
-            count(distinct documento_proveedor) as proveedores_distintos
-     ${where}
-     GROUP BY nombre_entidad, nit_entidad
-     ORDER BY valor_total DESC
-     LIMIT 30`,
-  )
-}
+// Ranking de entidades por valor comprometido ("Quién entrega más"). Sin
+// filtro, sale del precálculo diario (rankings-contratistas.json, clave
+// `entidades`): en vivo, la consulta nacional de SECOP II tardaba 184 s. Si el
+// archivo todavía no trae la clave, se consulta en vivo como antes.
+const selectEntidades = (rows) =>
+  rows.map((r) => ({
+    entidad: r.nombre_entidad,
+    nit: r.nit_entidad,
+    contratos: parseInt(r.total_contratos, 10),
+    valorTotal: parseFloat(r.valor_total ?? 0),
+    proveedores: parseInt(r.proveedores_distintos ?? 0, 10),
+  }))
 
-// Ranking de entidades de SECOP I. El NIT de entidad es un catálogo controlado
-// —mucho más limpio que los documentos de contratista—, así que aquí sí se
-// ordena por valor; solo se excluyen las cuantías imposibles (van a Errores).
-//
-// No trae "proveedores distintos": ese count(distinct) sobre 5,8M filas
-// agrupadas dispara la consulta a >150s (sin él baja a ~16s, viable en vivo
-// como su gemela de SECOP II). La columna se oculta para esta fuente.
-function rankingEntidadesQuerySecop1(filters = {}) {
-  const where = buildWhere(
-    whereFromFiltrosSecop1(filters, [soloContratosValidosSecop1(), cuantiaPosibleSecop1(), valorCoherenteConElPresupuestoSecop1()]),
-  )
-  return socrataQuery(
-    DS1,
-    `SELECT nombre_entidad, nit_de_la_entidad as nit_entidad,
-            count(uid) as total_contratos,
-            sum(${VALOR_SECOP1_SOQL}) as valor_total
-     ${where}
-     GROUP BY nombre_entidad, nit_de_la_entidad
-     ORDER BY valor_total DESC
-     LIMIT 30`,
-  )
-}
-
-// Ranking de entidades por valor comprometido. Sin endpoint cacheado en ninguna
-// fuente (la de SECOP II tampoco lo tenía).
 export function useRankingEntidades(filters = {}, fuente = 'secop2') {
   const esSecop1 = fuente === 'secop1'
-  return useQuery({
+  const sinFiltros = !filters.department && !filters.city && !filters.entity
+  const usarPrecalculo = !import.meta.env.DEV && sinFiltros
+  const precalculado = useRankingsContratistasPrecalculados()
+  const filasPrecalculadas = precalculado.data?.entidades?.[esSecop1 ? 'secop1' : 'secop2']
+
+  const directo = useQuery({
     queryKey: ['rank', 'entidades', fuente, filters],
-    queryFn: () => (esSecop1 ? rankingEntidadesQuerySecop1(filters) : rankingEntidadesQuery(filters)),
-    select: (rows) =>
-      rows.map((r) => ({
-        entidad: r.nombre_entidad,
-        nit: r.nit_entidad,
-        contratos: parseInt(r.total_contratos, 10),
-        valorTotal: parseFloat(r.valor_total ?? 0),
-        proveedores: parseInt(r.proveedores_distintos ?? 0, 10),
-      })),
+    queryFn: () => socrataQuery(
+      esSecop1 ? DS1 : DS,
+      esSecop1 ? soqlRankingEntidadesSecop1(filters) : soqlRankingEntidades(filters),
+    ),
+    select: selectEntidades,
+    enabled: !usarPrecalculo || (!precalculado.isLoading && !filasPrecalculadas),
   })
+
+  if (usarPrecalculo && filasPrecalculadas) {
+    return { data: selectEntidades(filasPrecalculadas), isLoading: false, isError: false, refetch: precalculado.refetch }
+  }
+  if (usarPrecalculo && precalculado.isLoading) {
+    return { data: undefined, isLoading: true, isError: false, refetch: precalculado.refetch }
+  }
+  return directo
 }
 
 // Resuelve nombre y tipo de documento de un conjunto de contratistas por su
