@@ -4,6 +4,7 @@ import { useFilters } from '../../context/FiltersContext'
 import { useDepartamentos, useCiudades } from '../../hooks/useGeoOptions'
 import { SIN_GEOGRAFIA } from '../../lib/departamentos'
 import { useEsMovil } from '../../hooks/useEsMovil'
+import { Link } from 'react-router-dom'
 
 const CLAVE_ULTIMO = 'veedor_ultimo_lugar_v1'
 const CLAVE_OCULTO = 'veedor_elegir_lugar_oculto_v1'
@@ -67,7 +68,6 @@ export function ElegirLugar() {
     } catch { /* sin almacenamiento se pierde al cerrar: no es grave */ }
   }, [hayLugar, filters.department, filters.city])
 
-  const [abierto, setAbierto] = useState(false)
   const departamentos = useDepartamentos()
   const esMovil = useEsMovil()
   const ciudades = useCiudades(filters.department)
@@ -88,8 +88,12 @@ export function ElegirLugar() {
   // selectores medía media pantalla del teléfono, y el primer dato del
   // Panorama solo aparecía al bajar o al cerrarla: la invitación tapaba
   // justo lo que invitaba a ver (oct 2026). Ahora es una franja que dice de
-  // qué son las cifras y ofrece el cambio a un toque; los selectores solo se
-  // abren cuando alguien lo pide.
+  // qué son las cifras y ofrece el cambio a un toque.
+  //
+  // Nov 2026: la revisión del sitio encontró que en el teléfono la portada son
+  // siete pantallas de cifras nacionales sin nada que invite a lo propio. La
+  // franja pasa a ser una pregunta con los dos selectores ya a la vista (un
+  // toque menos), sin volver a la tarjeta: dos renglones en el teléfono.
   const selectorDepartamento = (
     <select
       aria-label="Departamento"
@@ -138,28 +142,21 @@ export function ElegirLugar() {
           {faltaMunicipio ? (
             <>Todo es de <strong>{filters.department}</strong>. ¿Bajar a un municipio?</>
           ) : (
-            <>Las cifras son de <strong>todo Colombia</strong>.</>
+            <>
+              <strong className="font-bold">¿Cómo contrata tu municipio?</strong>{' '}
+              <span className="text-textSecondary">Ahora ves todo Colombia.</span>
+            </>
           )}
         </p>
 
-        {!faltaMunicipio && !abierto && (
-          <>
-            <button
-              onClick={() => setAbierto(true)}
-              className="toque text-cuerpo font-bold text-primary enlace-visible"
-            >
-              Ver mi municipio →
-            </button>
-            {/* La vuelta rápida para quien ya estuvo: un toque en vez de dos. */}
-            {nombreUltimo && (
-              <button
-                onClick={() => setAmbito(ultimo.departamento, ultimo.ciudad)}
-                className="toque text-cuerpo font-semibold text-textSecondary hover:text-textPrimary underline"
-              >
-                Volver a {nombreUltimo}
-              </button>
-            )}
-          </>
+        {/* La vuelta rápida para quien ya estuvo: un toque en vez de dos. */}
+        {!faltaMunicipio && nombreUltimo && (
+          <button
+            onClick={() => setAmbito(ultimo.departamento, ultimo.ciudad)}
+            className="toque text-cuerpo font-semibold text-primary enlace-visible"
+          >
+            Volver a {nombreUltimo}
+          </button>
         )}
 
         <button
@@ -171,8 +168,8 @@ export function ElegirLugar() {
         </button>
       </div>
 
-      {(abierto || faltaMunicipio) && (
-        <div className="mt-2 grid grid-cols-2 gap-3 max-w-xl">
+      <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="grid grid-cols-2 gap-3 w-full max-w-xl">
           {faltaMunicipio ? <div className="col-span-2">{selectorMunicipio}</div> : (
             <>
               {selectorDepartamento}
@@ -180,7 +177,14 @@ export function ElegirLugar() {
             </>
           )}
         </div>
-      )}
+        {/* El dato del día para quien no tiene un lugar en mente. En el
+            teléfono Señales ya está en la barra inferior. */}
+        {!faltaMunicipio && (
+          <Link to="/senales" className="hidden sm:inline toque text-cuerpo font-semibold text-primary enlace-visible pb-2">
+            O mira las señales del día →
+          </Link>
+        )}
+      </div>
     </section>
   )
 }
