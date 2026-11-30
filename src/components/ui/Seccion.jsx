@@ -45,7 +45,7 @@ export function Seccion({
               {titulo}
             </h2>
             {etiqueta && (
-              <span className="text-micro uppercase tracking-label text-textSecondary/70 font-medium whitespace-nowrap">
+              <span className="text-nota text-textSecondary/70 font-medium whitespace-nowrap">
                 {etiqueta}
               </span>
             )}

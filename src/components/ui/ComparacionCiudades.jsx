@@ -100,7 +100,7 @@ function FilaCiudad({ posicion, nombre, valorTexto, detalle, ancho, color, onQui
             <span className="text-textPrimary">{nombre}</span>
           )}
           {esAmbito && (
-            <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold">
+            <span className="block text-nota text-textSecondary font-semibold">
               viendo
             </span>
           )}
@@ -211,7 +211,7 @@ export function ComparacionCiudades() {
       </div>
 
       <div className="mt-2.5 flex items-center gap-2 flex-wrap">
-        <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+        <span className="text-nota text-textSecondary font-semibold">
           Entidades
         </span>
         <Segmented
@@ -432,7 +432,7 @@ export function ComparacionCiudades() {
 
                 {(anadidasConDatos.length > 0 || anadidasSinDatos.length > 0) && (
                   <div className="mt-1">
-                    <p className="pt-2 pb-0.5 text-micro uppercase tracking-label text-textSecondary font-semibold border-t border-dashed border-border">
+                    <p className="pt-2 pb-0.5 text-nota text-textSecondary font-semibold border-t border-dashed border-border">
                       Añadidas para comparar
                     </p>
                     <ul>
@@ -478,7 +478,7 @@ export function ComparacionCiudades() {
                   <div className="mt-4 flex items-center gap-3 flex-wrap">
                     <label
                       htmlFor="comparacion-ciudades-selector"
-                      className="text-micro uppercase tracking-label text-textSecondary font-semibold"
+                      className="text-nota text-textSecondary font-semibold"
                     >
                       Comparar con otra ciudad
                     </label>

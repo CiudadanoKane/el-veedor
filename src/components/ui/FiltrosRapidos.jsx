@@ -39,7 +39,7 @@ export function FiltrosRapidos({ facetas, refino, onCambiar, visibles, total }) 
 
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1.5" aria-label="Acotar la lista">
-      <span className="mr-1 text-micro uppercase tracking-label text-textSecondary font-semibold">Acotar</span>
+      <span className="mr-1 text-nota text-textSecondary font-semibold">Acotar</span>
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}

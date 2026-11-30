@@ -15,7 +15,7 @@ export function IndiceSecciones({ secciones }) {
 
   return (
     <nav aria-label="Secciones de esta página" className="lg:hidden -mt-2">
-      <div className="text-micro uppercase tracking-label text-textSecondary font-semibold mb-2">
+      <div className="text-nota text-textSecondary font-semibold mb-2">
         Ir a
       </div>
       <div className="flex flex-wrap gap-1.5">

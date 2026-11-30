@@ -94,7 +94,7 @@ export function Ayuda({ termino, definicion, className = '' }) {
                      border border-textPrimary bg-bg p-3 text-left font-normal normal-case
                      tracking-normal shadow-lg ${aLaIzquierda ? 'right-0' : 'left-0'}`}
         >
-          <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold">
+          <span className="block text-nota text-textSecondary font-semibold">
             {termino}
           </span>
           <span className="mt-1 block text-cuerpo text-textPrimary leading-snug">

@@ -64,7 +64,7 @@ export function BarraFiltro() {
   // debajo, que es donde cabe.
   return (
     <div className="flex items-center gap-x-3 gap-y-1 flex-wrap pb-2.5 lg:py-2.5 lg:shrink-0 lg:order-1">
-      <span className="hidden sm:inline text-micro uppercase tracking-label text-sideSoft font-semibold">
+      <span className="hidden sm:inline text-nota text-sideSoft font-semibold">
         Viendo
       </span>
 

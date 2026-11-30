@@ -33,7 +33,7 @@ function Tasa({ etiqueta, valor, referencia, casos, total, decimales = 2 }) {
 
   return (
     <div>
-      <div className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+      <div className="text-nota text-textSecondary font-semibold">
         {etiqueta}
       </div>
       <div className={`font-display text-[1.75rem] leading-none font-extrabold tracking-[-0.04em] mt-3 ${tono}`}>

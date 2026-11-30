@@ -101,8 +101,11 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
               {cols.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-3 pb-2.5 font-semibold text-micro uppercase tracking-label
-                              text-textSecondary text-left whitespace-nowrap
+                  // Puede partirse en dos renglones: con el rótulo en minúsculas
+                  // y a 12,5 px, "Días vencido" en una línea empujaba la tabla
+                  // 2 px fuera de una pantalla de 1366 (nov 2026).
+                  className={`px-3 pb-2.5 font-semibold text-nota align-bottom
+                              text-textSecondary text-left
                               border-b border-textPrimary/80 ${c.className || ''}`}
                 >
                   {c.header}

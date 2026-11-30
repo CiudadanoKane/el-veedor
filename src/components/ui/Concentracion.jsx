@@ -25,7 +25,7 @@ function BarrasPareadas({ pctContratistas, etiquetaContratistas, pctValor, etiqu
   const fila = (titulo, pctReal, texto, tono) => (
     <div>
       <div className="flex items-baseline justify-between gap-3 mb-1">
-        <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+        <span className="text-nota text-textSecondary font-semibold">
           {titulo}
         </span>
         <span className="text-cuerpo font-bold tabular-nums text-textPrimary">{texto}</span>
@@ -125,7 +125,7 @@ export function Concentracion({ filters = {}, contratistas, tieneSecop1 }) {
             return (
               <>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
-                  <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+                  <span className="text-nota text-textSecondary font-semibold">
                     Parte del valor
                   </span>
                   <Segmented

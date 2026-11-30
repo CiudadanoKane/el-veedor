@@ -18,7 +18,7 @@ export function BuscadorEntidad() {
     <div className="border-b border-border pb-7 mb-8">
       <label
         htmlFor="buscar-entidad"
-        className="text-micro uppercase tracking-label text-textSecondary font-semibold"
+        className="text-nota text-textSecondary font-semibold"
       >
         Buscar una entidad
       </label>

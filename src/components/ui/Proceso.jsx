@@ -39,7 +39,7 @@ export function Proceso({ etapas }) {
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 max-w-3xl">
             <div className="border-l-2 border-success pl-3 py-0.5">
-              <p className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+              <p className="text-nota text-textSecondary font-semibold">
                 Cuando va bien
               </p>
               <p className="text-cuerpo text-textPrimary leading-snug mt-1">
@@ -47,7 +47,7 @@ export function Proceso({ etapas }) {
               </p>
             </div>
             <div className="border-l-2 border-warning pl-3 py-0.5">
-              <p className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+              <p className="text-nota text-textSecondary font-semibold">
                 Qué puede fallar
               </p>
               <p className="text-cuerpo text-textPrimary leading-snug mt-1">

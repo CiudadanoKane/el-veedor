@@ -101,7 +101,7 @@ export function ModificationHistory({
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
-        <span className="text-nota uppercase tracking-wide text-warning">
+        <span className="text-nota text-warning">
           Historial de modificaciones ({mods.length})
         </span>
         <span className="text-nota text-textSecondary">

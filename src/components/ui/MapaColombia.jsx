@@ -307,7 +307,7 @@ export function MapaColombia() {
           ver "todas". No aplica a Adiciones (precálculo sin orden). */}
       {esSecop && (
         <div className="mt-2.5 flex items-center gap-2 flex-wrap">
-          <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+          <span className="text-nota text-textSecondary font-semibold">
             Entidades
           </span>
           <Segmented
@@ -492,7 +492,7 @@ export function MapaColombia() {
                 const d = porDepto.get(activo.clave)
                 return (
                   <>
-                    <div className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+                    <div className="text-nota text-textSecondary font-semibold">
                       {activo.nombre}
                     </div>
                     {d ? (
@@ -545,7 +545,7 @@ export function MapaColombia() {
           {/* Escala de color */}
           {porDepto.size > 0 && (
             <div className="mt-4">
-              <div className="text-micro uppercase tracking-label text-textSecondary font-semibold mb-2">
+              <div className="text-nota text-textSecondary font-semibold mb-2">
                 {registro.leyenda(perCapita)}
               </div>
               <div className="flex h-2.5 w-full">

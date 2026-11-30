@@ -48,7 +48,7 @@ export function PanelPrensa({ consulta }) {
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-1.5 whitespace-nowrap text-micro uppercase tracking-label text-textSecondary font-semibold">
+          <h2 className="flex items-center gap-1.5 whitespace-nowrap text-nota text-textSecondary font-semibold">
             <Icon name="noticias" className="h-4 w-4 shrink-0" />
             En la prensa
           </h2>

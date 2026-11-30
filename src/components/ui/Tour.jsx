@@ -205,7 +205,7 @@ function Overlay({ paso, index, total, onAnterior, onSiguiente, onCerrar }) {
                    bg-bg border border-textPrimary p-5"
         style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, visibility: pos ? 'visible' : 'hidden' }}
       >
-        <div className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+        <div className="text-nota text-textSecondary font-semibold">
           {index + 1} / {total}
         </div>
         <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] leading-snug mt-1.5">

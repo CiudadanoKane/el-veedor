@@ -42,6 +42,53 @@ export function limpiarTexto(texto) {
   )
 }
 
+// Nombres escritos enteros en mayúsculas ("DISTRITO ESPECIAL INDUSTRIAL Y
+// PORTUARIO DE BARRANQUILLA"): en tablas y listas se leen como gritos y
+// cansan (revisión de nov 2026). Se pasan a mayúscula inicial, con los
+// conectores en minúscula y las siglas intactas. Solo si el nombre viene casi
+// todo en mayúsculas: "Fe y Alegría" ya está como debe.
+const SIGLAS = new Set(`SAS SA SCA ESP ESE IPS EPS ICBF SENA DIAN DANE INVIAS ANI IDU EAAB EPM ETB
+  EMCALI UNGRD ICETEX ADRES FINDETER FONADE INPEC USPEC IGAC UAE UT CI ONG JAC ARL EICE ICA INS FNA
+  UNP SAE DPS EDUBAR ESAP UAESP IDRD SDIS CAR CRA CVC CAS DAPRE MINTIC TIC NIT BID ONU OEI PNUD FAO
+  OIM IPSE ISA EAT EMSA EMPAS AMB SITP TM IDIGER IDPC IDEAM INCI INSOR COLDEPORTES RTVC SIC UGPP
+  DNP DAFP CNSC FGN SAS. LTDA. II III IV VI VII VIII IX XI XII`.split(/\s+/))
+const CONECTORES = new Set('de del y e en para por a al con o u sin sobre entre'.split(' '))
+// Los artículos solo tras una preposición: "Secretaría de la Mujer", pero
+// "Club PFC Las Palmas", donde son parte del nombre propio.
+const ARTICULOS = new Set('la las los el'.split(' '))
+const PREPOSICIONES = new Set('de en para por a con sin sobre entre'.split(' '))
+
+function mayusculaInicial(palabra) {
+  return palabra.charAt(0).toUpperCase() + palabra.slice(1).toLowerCase()
+}
+
+function aTitulo(nombre) {
+  const letras = nombre.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) || []
+  const mayusculas = nombre.match(/[A-ZÁÉÍÓÚÜÑ]/g) || []
+  if (letras.length < 4 || mayusculas.length / letras.length < 0.8) return nombre
+  const tokens = nombre.split(' ')
+  return tokens
+    .map((token, i) =>
+      // Cada trozo entre guiones, barras o paréntesis por separado.
+      token.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.&]+/g, (w) => {
+        const sinPunto = w.replace(/\.$/, '')
+        if (/\d/.test(w)) return w
+        if (/[A-Za-zÑ]\.[A-Za-zÑ]/.test(w)) return w.toUpperCase() // S.A.S., D.C.
+        if (SIGLAS.has(w.toUpperCase()) || SIGLAS.has(sinPunto.toUpperCase())) {
+          return /^LTDA/i.test(w) ? mayusculaInicial(w) : w.toUpperCase()
+        }
+        const minuscula = w.toLowerCase()
+        if (i > 0 && token === w) {
+          if (CONECTORES.has(minuscula)) return minuscula
+          if (ARTICULOS.has(minuscula) && PREPOSICIONES.has(tokens[i - 1].toLowerCase())) return minuscula
+        }
+        if (!/[AEIOUÁÉÍÓÚÜaeiouáéíóúü]/.test(w)) return w.toUpperCase() // sin vocales: sigla
+        return mayusculaInicial(w)
+      }),
+    )
+    .join(' ')
+}
+
 export function limpiarNombre(nombre) {
   if (nombre == null) return nombre
   let s = limpiarTexto(nombre)
@@ -58,5 +105,5 @@ export function limpiarNombre(nombre) {
   // ("PÚBLICOS."), pero no el de una sigla ("S.A.", "LTDA.").
   s = s.replace(/\.{2,}$/, '.')
   if (/[A-Za-zÁÉÍÓÚÑáéíóúñ]{5,}\.$/.test(s) && !/\b(LTDA|Ltda)\.$/.test(s)) s = s.slice(0, -1)
-  return s
+  return aTitulo(s)
 }

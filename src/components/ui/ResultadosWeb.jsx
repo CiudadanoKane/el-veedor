@@ -61,7 +61,7 @@ export function ResultadosWeb({ consulta }) {
             <li key={r.url} className="border-l-2 border-textSecondary/50 pl-4 py-1">
               {/* "Fuente oficial": lo que publica una alcaldía de su propia
                   obra es su versión, no la de la prensa. */}
-              <div className="text-micro uppercase tracking-label text-textSecondary">
+              <div className="text-nota text-textSecondary">
                 {esFuenteOficial(r.dominio) ? 'Fuente oficial' : 'Noticia'} · <span className="font-semibold text-textPrimary">{r.fuente}</span>
                 {r.fecha && <> · {formatDate(r.fecha)}</>}
               </div>

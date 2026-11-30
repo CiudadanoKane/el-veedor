@@ -34,7 +34,7 @@ export function BuscadorContratista() {
     <div className="border-b border-border pb-7 mb-8">
       <label
         htmlFor="buscar-contratista"
-        className="text-micro uppercase tracking-label text-textSecondary font-semibold"
+        className="text-nota text-textSecondary font-semibold"
       >
         Buscar un contratista
       </label>

@@ -162,7 +162,7 @@ export function Transparencia() {
                 {['Conjunto de datos', 'Identificador', 'Para qué lo usamos'].map((h) => (
                   <th
                     key={h}
-                    className="text-left font-semibold text-micro uppercase tracking-label text-textSecondary pb-2.5 border-b border-textPrimary/80 px-3"
+                    className="text-left font-semibold text-nota text-textSecondary pb-2.5 border-b border-textPrimary/80 px-3"
                   >
                     {h}
                   </th>

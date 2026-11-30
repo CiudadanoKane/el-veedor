@@ -242,7 +242,7 @@ const ESTADOS_FILTRO = [...ESTADOS_CONTRATO, ...ESTADOS_SOLO_SECOP1]
 function Campo({ label, value, onChange, options, placeholder, etiqueta = (o) => o }) {
   return (
     <div className="flex flex-col gap-1 w-full sm:w-auto">
-      <label className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+      <label className="text-nota text-textSecondary font-semibold">
         {label}
       </label>
       <select
@@ -268,7 +268,7 @@ function Campo({ label, value, onChange, options, placeholder, etiqueta = (o) =>
 function Chips({ label, seleccionados, onToggle, options }) {
   return (
     <div className="flex flex-col gap-1 w-full">
-      <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+      <span className="text-nota text-textSecondary font-semibold">
         {label}
       </span>
       <div className="flex flex-wrap gap-1.5">
@@ -400,7 +400,7 @@ function FiltrosAplicados({ criterios, actualizar }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
-      <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+      <span className="text-nota text-textSecondary font-semibold">
         Filtros
       </span>
       {etiquetas.map((e) => (
@@ -435,7 +435,7 @@ function Rangos({ criterios, actualizar }) {
     'w-full sm:w-auto sm:min-w-[150px] cursor-text'
   const commit = (campo, valor) => actualizar({ [campo]: valor })
   const Etiqueta = ({ children }) => (
-    <label className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+    <label className="text-nota text-textSecondary font-semibold">
       {children}
     </label>
   )
@@ -976,14 +976,14 @@ export function Buscar() {
             {/* SECOP II es la fuente por defecto y la gran mayoría de los
                 resultados; solo se anota lo distinto de lo esperado. */}
             {r.source === 'SECOP I' && (
-              <span className="whitespace-nowrap text-micro uppercase tracking-label
+              <span className="whitespace-nowrap text-nota
                                  text-textSecondary border border-border px-1.5 py-0.5">
                 SECOP I
               </span>
             )}
             {esContratoMarco(r.description) && (
               <span
-                className="whitespace-nowrap text-micro uppercase tracking-label
+                className="whitespace-nowrap text-nota
                            text-textSecondary border border-border px-1.5 py-0.5"
                 title="Un solo contrato para muchas obras en todo el lugar"
               >
@@ -1081,7 +1081,7 @@ export function Buscar() {
           >
             <label
               htmlFor="busqueda"
-              className={`text-micro uppercase tracking-label text-textSecondary font-semibold ${
+              className={`text-nota text-textSecondary font-semibold ${
                 activa || hayPregunta ? 'sr-only' : 'block mb-1'
               }`}
             >
@@ -1199,7 +1199,7 @@ export function Buscar() {
             {criterios.terminos.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {!(criterios.pregunta && criterios.texto) && (
-                  <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+                  <span className="text-nota text-textSecondary font-semibold">
                     También busca
                   </span>
                 )}
@@ -1256,7 +1256,7 @@ export function Buscar() {
                 <button
                   type="button"
                   onClick={() => setAvanzados((v) => !v)}
-                  className="toque text-micro uppercase tracking-label font-semibold text-textSecondary
+                  className="toque text-nota font-semibold text-textSecondary
                              hover:text-textPrimary transition-colors"
                 >
                   {avanzados ? '– Filtros avanzados' : '+ Filtros avanzados'}

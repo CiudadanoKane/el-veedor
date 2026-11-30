@@ -262,7 +262,7 @@ export function ConstructorGraficos() {
 
       <div className="space-y-3">
         <div>
-          <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold mb-1.5">
+          <span className="block text-nota text-textSecondary font-semibold mb-1.5">
             Métrica
           </span>
           <Segmented
@@ -272,7 +272,7 @@ export function ConstructorGraficos() {
           />
         </div>
         <div>
-          <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold mb-1.5">
+          <span className="block text-nota text-textSecondary font-semibold mb-1.5">
             Agrupar por
           </span>
           <Segmented
@@ -283,7 +283,7 @@ export function ConstructorGraficos() {
         </div>
         <div className="flex flex-wrap items-end gap-5">
           <div>
-            <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold mb-1.5">
+            <span className="block text-nota text-textSecondary font-semibold mb-1.5">
               Tipo de gráfico
             </span>
             <Segmented
@@ -294,7 +294,7 @@ export function ConstructorGraficos() {
           </div>
           {mostrarOrden && (
             <div>
-              <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold mb-1.5">
+              <span className="block text-nota text-textSecondary font-semibold mb-1.5">
                 Entidades
               </span>
               <Segmented

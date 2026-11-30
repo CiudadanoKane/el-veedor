@@ -49,7 +49,7 @@ export default {
       // —que es justo lo que hace text-xs/text-sm de Tailwind y lo que vuelve
       // sorpresivo sustituirlos—.
       fontSize: {
-        micro:      '11px',     // etiqueta versalita (uppercase tracking-label)
+        micro:      '11px',     // sello con recuadro ("SECOP I"); los rótulos van en text-nota desde nov 2026
         nota:       '12.5px',   // nota al pie, metodología, aclaración
         cuerpo:     '14px',     // interfaz densa: tablas, listas, controles
         lectura:    '15px',     // prosa que se lee de corrido

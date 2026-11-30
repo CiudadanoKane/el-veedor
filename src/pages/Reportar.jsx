@@ -29,7 +29,7 @@ const SECCIONES = [
 function Campo({ etiqueta, ayuda, children, requerido }) {
   return (
     <label className="block">
-      <span className="block text-micro uppercase tracking-label text-textSecondary font-semibold mb-1.5">
+      <span className="block text-nota text-textSecondary font-semibold mb-1.5">
         {etiqueta}
         {requerido && <span className="text-danger ml-1">*</span>}
       </span>

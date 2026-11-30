@@ -11,7 +11,7 @@ export function SelectorTema() {
 
   return (
     <fieldset className="mt-3 lg:mt-5">
-      <legend className="text-micro uppercase tracking-label text-sideSoft mb-1.5">Tema</legend>
+      <legend className="text-nota text-sideSoft mb-1.5">Tema</legend>
       <div className="flex border border-sideSoft/30">
         {TEMAS.map((t) => (
           <label key={t.valor} title={t.descripcion} className="flex-1 cursor-pointer">

@@ -108,7 +108,7 @@ export function SugerenciasBusqueda({ consultaPrensa, texto, filtrosGeo, activo 
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2" aria-live="polite">
-      <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+      <span className="text-nota text-textSecondary font-semibold">
         Prueba también
       </span>
       {sugerencias.slice(0, MAX).map((s) => (

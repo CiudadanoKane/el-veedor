@@ -45,7 +45,7 @@ export function AlertCard({
               <div className={`font-display font-bold text-3xl leading-none ${t.texto}`}>
                 {count.toLocaleString('es-CO')}
               </div>
-              <div className="text-micro uppercase tracking-label text-textSecondary mt-1.5">
+              <div className="text-nota text-textSecondary mt-1.5">
                 {count === 1 ? 'caso' : 'casos'}
               </div>
               {valueAtRisk && (

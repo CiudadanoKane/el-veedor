@@ -99,7 +99,7 @@ export function ContractDetail({ contract: c }) {
     <div className="bg-muted rounded-none p-4 space-y-4">
       {/* Interpretación neutral generada a partir de los datos */}
       <div className="rounded-none bg-primary/5 border border-primary/20 p-4">
-        <div className="text-nota uppercase tracking-wide text-primary mb-2">
+        <div className="text-nota text-primary mb-2">
           En palabras simples
         </div>
         <div className="space-y-1.5 text-cuerpo text-textPrimary leading-relaxed">

@@ -19,7 +19,7 @@ export function NotaCard({ categoria, icon, tono = 'neutral', cargando, secundar
     <article className={`border-l-2 ${t.borde} pl-4 py-1`}>
       <div className={`flex items-center gap-1.5 ${t.texto}`}>
         {icon && <Icon name={icon} className="h-3.5 w-3.5" />}
-        <span className="text-micro uppercase tracking-label font-semibold">{categoria}</span>
+        <span className="text-nota font-semibold">{categoria}</span>
       </div>
 
       {cargando ? (
@@ -37,7 +37,7 @@ export function NotaCard({ categoria, icon, tono = 'neutral', cargando, secundar
               atípico. */}
           {secundarios && secundarios.length > 0 && (
             <div className="mt-2.5">
-              <span className="text-micro uppercase tracking-label text-textSecondary font-semibold">
+              <span className="text-nota text-textSecondary font-semibold">
                 También
               </span>
               <ul className="mt-1 space-y-1">
