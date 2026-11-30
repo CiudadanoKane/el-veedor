@@ -20,7 +20,10 @@ const RANGOS = ['recientes', 'medios', 'antiguos', 'todos']
 
 export function ContratosVencidos() {
   const { filters } = useFilters()
-  const [orden, setOrden] = useState('fecha')
+  // Por valor: con "Más antiguos" dentro de los últimos 6 meses, la lista
+  // abría con contratos de $7 millones vencidos hace justo 180 días, lo menos
+  // interesante de todo (revisión de nov 2026).
+  const [orden, setOrden] = useState('valor')
 
   // El rango viaja en la URL porque otras pantallas necesitan apuntar a uno
   // concreto. El índice de calidad enlaza aquí a los vencidos hace más de un

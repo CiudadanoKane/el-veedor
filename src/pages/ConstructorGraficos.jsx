@@ -197,7 +197,17 @@ export function ConstructorGraficos() {
 
   const dims = dimensionesDisponibles(metrica)
   const dimPedida = params.get('dim')
-  const dim = dims.includes(dimPedida) ? dimPedida : dims[0]
+  // Con un lugar elegido, agrupar por ese mismo nivel da una sola barra
+  // ("Atlántico"): se baja al nivel siguiente. Con una ciudad, por lo que se
+  // contrata en ella.
+  const dimPorDefecto = (lista) => {
+    if (filters.city) {
+      return ['sector', 'modalidad'].find((d) => lista.includes(d)) ?? lista[0]
+    }
+    if (filters.department && lista.includes('ciudad')) return 'ciudad'
+    return lista[0]
+  }
+  const dim = dims.includes(dimPedida) ? dimPedida : dimPorDefecto(dims)
 
   const tipos = tiposGraficoDisponibles(metrica, dim)
   const tipoPedido = params.get('tipo')
@@ -221,7 +231,7 @@ export function ConstructorGraficos() {
 
   const cambiarMetrica = (v) => {
     const nuevasDims = dimensionesDisponibles(v)
-    const nuevaDim = nuevasDims.includes(dim) ? dim : nuevasDims[0]
+    const nuevaDim = nuevasDims.includes(dim) ? dim : dimPorDefecto(nuevasDims)
     actualizar({ metrica: v, dim: nuevaDim, tipo: tipoGraficoPorDefecto(nuevaDim), orden: '' })
   }
   const cambiarDimension = (v) => actualizar({ dim: v, tipo: tipoGraficoPorDefecto(v), orden: '' })
