@@ -341,18 +341,13 @@ export function MapaColombia() {
         <p className="mt-3 text-nota text-textSecondary leading-snug max-w-2xl">
           {territorial ? (
             <>
-              Solo <strong>SECOP II</strong> y solo <strong>gobiernos locales</strong> (alcaldías y gobernaciones). Excluye toda la
-              contratación nacional —incluidas instituciones regionales como el SENA o el ICBF, que
-              sí operan en el departamento—, así que <strong>sobre-corrige</strong>: los
-              departamentos pequeños pueden quedar con pocos datos o ninguno.
+              Solo alcaldías y gobernaciones de SECOP II. Los departamentos pequeños pueden quedar
+              con pocos datos.
             </>
           ) : (
             <>
-              <strong>Todas las entidades de SECOP II.</strong> La mayoría está bien ubicada (p. ej. SENA e
-              ICBF regionales). Pero en SECOP el departamento es la <strong>sede</strong> de la
-              entidad: las grandes entidades nacionales centralizadas se cuentan en su ciudad-sede
-              —una vía de INVÍAS en el Guaviare se suma en Bogotá—, así que <strong>Bogotá aparece
-              inflada</strong> (por eso sale de la escala de color).
+              Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá
+              aparece inflada y sale de la escala de color.
             </>
           )}
         </p>
@@ -360,6 +355,12 @@ export function MapaColombia() {
 
       <Methodology>
         {registro.metodologia}
+        <br />
+        <br />
+        <strong>Solo locales</strong> excluye toda la contratación nacional, incluidas
+        instituciones regionales como el SENA o el ICBF, que sí operan en el departamento: por
+        eso sobre-corrige, y los departamentos pequeños pueden quedar con pocos datos o ninguno.
+        Con <strong>Todas</strong>, una vía de INVÍAS en el Guaviare se suma en Bogotá.
         <br />
         <br />
         <strong>Sede, no destino:</strong> en SECOP II el <code>departamento</code> es dónde está

@@ -240,24 +240,26 @@ export function ComparacionCiudades() {
       <p className="mt-3 text-nota text-textSecondary leading-snug max-w-2xl">
         {territorial ? (
           <>
-            Solo <strong>SECOP II</strong> y solo <strong>gobiernos locales</strong> (alcaldías y gobernaciones), donde la ciudad
-            ubica bien el gasto. Aun así, una <strong>gobernación</strong> contrata para todo el
-            departamento y se cuenta en su sede, que suele ser la capital: esas ciudades quedan
-            algo infladas. No siempre es la capital: la Gobernación de Bolívar tiene su sede en
-            Turbaco, y por eso Turbaco aparece tan arriba. Al entrar a una ciudad verás una cifra mayor:
-            allí se suman las entidades nacionales con sede en ella y SECOP I.
+            Solo alcaldías y gobernaciones de SECOP II. Cada gobernación se cuenta en su sede: por
+            eso Turbaco, sede de la de Bolívar, sale tan arriba.
           </>
         ) : (
           <>
-            <strong>Todas las entidades de SECOP II.</strong> En SECOP la ciudad es la <strong>sede</strong> de
-            la entidad: como todas las entidades nacionales tienen sede en Bogotá, aquí{' '}
-            <strong>Bogotá absorbe la contratación de medio país</strong>. Útil para ver el
-            fenómeno, no para comparar ciudades.
+            Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá
+            absorbe la contratación de medio país.
           </>
         )}
       </p>
 
       <Methodology>
+        <strong>Solo locales</strong> deja solo SECOP II y solo alcaldías y gobernaciones,
+        donde la ciudad ubica bien el gasto. Aun así, una gobernación contrata para todo el
+        departamento y se cuenta en su sede, que suele ser la capital: esas ciudades quedan algo
+        infladas. Al entrar a una ciudad verás una cifra mayor: allí se suman las entidades
+        nacionales con sede en ella y SECOP I. <strong>Todas</strong> sirve para ver ese
+        fenómeno, no para comparar ciudades.
+        <br />
+        <br />
         Agrupa los contratos válidos por <strong>ciudad</strong> (se excluyen borradores,
         cancelados y sin formalizar) y las ordena por la métrica elegida. Se comparan las{' '}
         <strong>{NUM_CIUDADES} principales ciudades</strong> del país —las más pobladas y las

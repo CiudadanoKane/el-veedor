@@ -45,7 +45,7 @@ export function Alertas() {
       // verdad confunde, porque las dos secciones usan la misma tabla y varios
       // temas —prórrogas, adiciones— aparecen en ambas. La diferencia no es de
       // tema sino de unidad: aquí cada fila es UN contrato; allá, un actor.
-      intro="Cada fila es un contrato concreto que puedes abrir y revisar. Si lo que quieres es ver quién destaca en el conjunto —qué contratista prorroga más, qué entidad adiciona más— eso está en Rankings (actores). Y si buscas errores en el registro de los datos —fechas imposibles, contratos sin identificar— están en Errores en SECOP."
+      intro="Cada fila es un contrato que puedes abrir y revisar. Quién destaca en el conjunto está en Rankings; los errores de registro, en Errores en SECOP."
       items={ALERTAS}
     />
   )

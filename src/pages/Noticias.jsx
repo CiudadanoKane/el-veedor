@@ -338,7 +338,7 @@ export function Noticias() {
     <div className="space-y-6">
       <PageHeader
         title="Señales del día"
-        subtitle="Observaciones que la plataforma genera automáticamente a partir de los datos de SECOP, no noticias de prensa. Cada una enlaza a la evidencia para que la verifiques. Son descripciones de hechos, no juicios."
+        subtitle="Observaciones automáticas sobre los datos de SECOP, no noticias de prensa. Cada una enlaza a la evidencia: describen hechos, no hacen juicios."
       />
 
       <p className="text-nota text-textSecondary -mt-2">
