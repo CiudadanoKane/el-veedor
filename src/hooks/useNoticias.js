@@ -126,6 +126,8 @@ export function useNoticiasData(filters = {}) {
 
   if (dev) {
     return {
+      // En desarrollo todo se consulta en vivo: los datos son de ahora.
+      generadoEn: new Date().toISOString(),
       adicion: { lista: adicion },
       obra: { lista: obraDev },
       cerrado: { conteo: cerradoDev },
@@ -139,6 +141,9 @@ export function useNoticiasData(filters = {}) {
   }
 
   return {
+    // Fecha del cálculo cacheado. Falta en los payloads anteriores a nov 2026
+    // (hasta el siguiente cron) y entonces no se muestra.
+    generadoEn: api.data?.generadoEn,
     adicion: { lista: adicion },
     obra: { lista: pick('obra', adaptObraParalizada) },
     cerrado: { conteo: pick('cerrado', selectConteoValor) },

@@ -5,7 +5,7 @@ import { NotaCard } from '../components/ui/NotaCard'
 import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { useFilters } from '../context/FiltersContext'
 import { useNoticiasData } from '../hooks/useNoticias'
-import { formatCOP, daysSince, humanDuration, formatPct } from '../lib/formatters'
+import { formatCOP, daysSince, humanDuration, formatPct, formatDate } from '../lib/formatters'
 import { esPersonaJuridica } from '../lib/identidad'
 import { PESTANAS_ALERTAS, PESTANAS_ERRORES } from '../lib/pestanas'
 
@@ -53,7 +53,7 @@ export function Noticias() {
   // (la caché se reaprovecha al navegar entre secciones). En producción,
   // una sola petición cacheada a /api/noticias — ver useNoticias.js.
   const {
-    adicion, obra, cerrado, sinContratista, fechas,
+    adicion, obra, cerrado, sinContratista, fechas, generadoEn,
     competencia, prorrogas, concentracion, directa,
   } = useNoticiasData(filters)
 
@@ -338,8 +338,14 @@ export function Noticias() {
     <div className="space-y-6">
       <PageHeader
         title="Señales del día"
-        subtitle="Observaciones que la plataforma genera automáticamente a partir de los datos de SECOP de hoy, no noticias de prensa. Cada una enlaza a la evidencia para que la verifiques. Son descripciones de hechos, no juicios."
+        subtitle="Observaciones que la plataforma genera automáticamente a partir de los datos de SECOP, no noticias de prensa. Cada una enlaza a la evidencia para que la verifiques. Son descripciones de hechos, no juicios."
       />
+
+      <p className="text-nota text-textSecondary -mt-2">
+        {generadoEn
+          ? <>Calculadas con los datos de SECOP del <strong className="font-semibold text-textPrimary">{formatDate(generadoEn)}</strong>. Se recalculan cada día.</>
+          : 'Se recalculan cada día con los datos de SECOP.'}
+      </p>
 
       {notas.length === 0 && !algoCargando ? (
         <p className="text-textSecondary py-12">

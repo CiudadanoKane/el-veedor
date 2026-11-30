@@ -76,7 +76,9 @@ export default async function handler(req, res) {
       ? (await leerEdgeConfig('panorama'))?.generales ?? null
       : await socrataQuery(DATASETS.CONTRATOS, soqlGenerales(filters))
 
-    const payload = { obra, cerrado, sinContratista, generales }
+    // Cuándo se calculó: Señales lo muestra arriba. Sin fecha, una nota sobre
+    // un error de registro parecía hablar de hoy (revisión de nov 2026).
+    const payload = { obra, cerrado, sinContratista, generales, generadoEn: new Date().toISOString() }
 
     let escrito = 'skip'
     if (sinFiltros) escrito = await escribirEdgeConfig(CLAVE, payload)
