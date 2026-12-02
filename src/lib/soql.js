@@ -437,10 +437,37 @@ export function sinRegistrosDePruebaSecop1() {
 // ponía $139,7 billones en la portada. Sigue visible en el Buscador.
 const UID_SIN_CONTRATACION_SECOP1 = ['22-22-40040-12277957']
 
+// Convenios registrados por las dos partes: mismo número, valor y fecha de
+// firma, cada entidad con la otra como contratista (o dos entidades del mismo
+// grupo con el mismo contratista). Sumados, cuentan dos veces el mismo dinero.
+// Se excluye una copia y la otra queda. Medido el 2 dic 2026 sobre SECOP I
+// desde $1.000 millones (debajo, 36 grupos que suman $0,04 billones; SECOP II
+// no tiene casos en espejo):
+//   202401193       Gobernación del Atlántico / Alcaldía de Barranquilla,
+//                   plan de seguridad metropolitano a 10 años, $1,09 billones.
+//                   Queda la de la Gobernación.
+//   FNV-005-2023    MinVivienda / Fonvivienda con Vigía del Fuerte, $15.800 M
+//   2201087         Enterritorio / Puerres, $2.700 M
+//   2018-1332       Infivalle / Beneficencia del Valle (crédito), $2.500 M
+//   019-2024        iNNpulsa / Cámara de Comercio de Pereira, $2.300 M
+//   CONVENIO 010-2023  iNNpulsa / Cámara de Comercio de Pereira, $1.000 M
+// Quedan fuera los dudosos: Sura y EPS Sura con Sodexo, Cenit y Oleoducto de
+// Colombia con un mismo proveedor (pueden ser dos contratos de dos empresas).
+// Para buscar casos nuevos: agrupar por numero_de_contrato, cuantia_contrato y
+// fecha_de_firma_del_contrato con count(distinct nombre_entidad) > 1.
+const UID_REGISTRO_DOBLE_SECOP1 = [
+  '24-22-91435-13040024',
+  '23-22-66000-12634808',
+  '21-12-11535705-10673311',
+  '18-4-8680109-7892422',
+  '24-4-14075788-13048612',
+  '23-4-13825708-12807023',
+]
+
 // Medido con el barrido de SECOP I y con la exclusión: Barranquilla 0,5 s,
 // Colombia 8,8 s. No encarece las consultas.
 export function soloContratosValidosSecop1() {
-  const uids = UID_SIN_CONTRATACION_SECOP1.map((u) => `'${esc(u)}'`).join(', ')
+  const uids = [...UID_SIN_CONTRATACION_SECOP1, ...UID_REGISTRO_DOBLE_SECOP1].map((u) => `'${esc(u)}'`).join(', ')
   return `${contratosListablesSecop1()} AND uid NOT IN (${uids})`
 }
 
