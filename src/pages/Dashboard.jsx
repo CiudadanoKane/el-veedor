@@ -22,8 +22,9 @@ import { SECTOR_COLORS } from '../lib/chartTheme'
 import { ESTADO_ACTIVO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
-import { Seccion, Subseccion } from '../components/ui/Seccion'
-import { Respuesta, BarraComparada, BarraPartida, Desgloses } from '../components/panorama/Preguntas'
+import { Subseccion } from '../components/ui/Seccion'
+import { Icon } from '../components/ui/Icon'
+import { useConcentracion } from '../hooks/useConcentracion'
 import { deCada } from '../lib/deCada'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
@@ -638,159 +639,147 @@ export function Dashboard() {
   )
 }
 
-// El Panorama ordenado por preguntas (laboratorio, dic 2026). Reemplaza las
-// dos rejillas de cuatro tarjetas iguales: cada bloque contesta una pregunta
-// con una sola cifra o frase grande, y lo demás la acompaña. El orden va de lo
-// general a lo particular: cuánto, en cuántas manos, cómo se escoge, si se
-// cumplen los plazos, si queda bien registrado, cuándo y frente a otros.
+// El Panorama ordenado por preguntas (laboratorio, dic 2026).
+//
+// Un tablero de tarjetas con UNA sola anatomía: la pregunta, la cifra que la
+// contesta, una línea y, si hay lugar elegido, la barra frente al país. Tres
+// tamaños de letra en total. La primera versión ponía cada pregunta en un
+// bloque de página con su frase, su explicación y su nota: se leía como un
+// informe y costaba pasar de un bloque al siguiente. Lo que explica va en el
+// desglose de cada tarjeta.
+function TarjetaPregunta({ pregunta, cifra, linea, children, enlace, ancha, cargando }) {
+  return (
+    <div className={`bg-muted p-5 sm:p-6 flex flex-col ${ancha ? 'lg:col-span-2' : ''}`}>
+      <div className="text-cuerpo font-semibold text-textSecondary">{pregunta}</div>
+      {cargando ? (
+        <div className="h-9 w-40 bg-border/60 animate-pulse mt-3" />
+      ) : (
+        <>
+          <div className="font-display font-extrabold tracking-[-0.03em] leading-none text-primary text-[2rem] sm:text-[2.25rem] mt-3">
+            {cifra ?? '—'}
+          </div>
+          <div className="text-cuerpo text-textPrimary leading-snug mt-2">{linea}</div>
+        </>
+      )}
+      {children}
+      {enlace && <div className="mt-auto pt-4">{enlace}</div>}
+    </div>
+  )
+}
+
+// La barra de la tarjeta: largo = la proporción del lugar; la marca negra, el
+// promedio del país. Debajo, las dos cifras en un solo renglón.
+function BarraPais({ valor, pais }) {
+  if (valor == null) return null
+  const v = Math.max(0, Math.min(100, valor))
+  return (
+    <div className="mt-4">
+      <div className="relative h-2.5 bg-surface" aria-hidden="true">
+        <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${v}%` }} />
+        {pais != null && (
+          <div className="absolute -top-1 -bottom-1 w-[3px] bg-textPrimary" style={{ left: `calc(${Math.min(100, pais)}% - 1.5px)` }} />
+        )}
+      </div>
+      <div className="text-nota text-textSecondary mt-1.5">
+        {formatPct(valor)}{pais != null && <> · promedio del país {formatPct(pais)}</>}
+      </div>
+    </div>
+  )
+}
+
 function PanoramaPorPreguntas({
   g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
   nacional, aqui, activa, alternar, detalles, filters, tieneSecop1, hayLugar, lugar,
 }) {
   const cargando = generales.isLoading
-  const donde = hayLugar ? `en ${lugar}` : 'en Colombia'
-  const etiquetaFuente = tieneSecop1 ? 'SECOP II y SECOP I' : null
-  const solo2 = tieneSecop1 ? 'solo SECOP II' : null
   const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
-  const detalleDe = (claves) => (claves.includes(activa) ? detalles[activa] : null)
-  const desgloses = (opciones) => (
-    <Desgloses opciones={opciones} activa={activa} onAlternar={alternar} />
-  )
+  const conc = useConcentracion(filters, contratistasActores.data ?? null)
+  const mitad = conc.data?.umbrales?.[50]?.k ?? conc.data?.k50
 
-  // Diferencia entre la proporción de contratos y la de dinero sin concurso:
-  // es el hallazgo del bloque, y en la tarjeta vieja se perdía en letra chica.
-  const brecha = aqui.directa != null && aqui.valorDirecta != null ? aqui.directa - aqui.valorDirecta : null
+  const enlace = (clave, texto) => {
+    const abierta = activa === clave
+    return (
+      <button
+        type="button"
+        onClick={() => alternar(clave)}
+        aria-expanded={abierta}
+        className="toque inline-flex items-center gap-1 text-nota font-semibold text-primary enlace-visible"
+      >
+        {abierta ? 'Ocultar' : texto}
+        <Icon name="chevronAbajo" className={`h-3.5 w-3.5 transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`} />
+      </button>
+    )
+  }
+  const enlaces = (...pares) => (
+    <div className="flex flex-wrap gap-x-5 gap-y-2">{pares.map(([c, tx]) => <span key={c}>{enlace(c, tx)}</span>)}</div>
+  )
 
   return (
     <>
-      <Seccion titulo="¿Cuánto se contrata?" etiqueta={etiquetaFuente}>
-        <Respuesta cifra={g ? formatCOPCorto(g.valor) : null} cargando={cargando}>
-          en <strong className="font-bold">{n(g?.total)} contratos</strong> registrados {donde}, en
-          todo el historial de SECOP.
-          {ejecucion.data && (
-            <span className="block text-lectura text-textSecondary mt-2">
-              Siguen con el plazo corriendo {n(ejecucion.data.nVigente)} contratos, por{' '}
-              {formatCOPCorto(ejecucion.data.valorVigente)}.
-            </span>
-          )}
-        </Respuesta>
-        {desgloses([['valor', 'Ver qué se contrata'], ['contratos', 'Ver en qué estado están']])}
-        {detalleDe(['valor', 'contratos'])}
-      </Seccion>
-
-      <Concentracion
-        filters={filters}
-        contratistas={contratistasActores}
-        tieneSecop1={tieneSecop1}
-        titulo="¿En cuántas manos está el dinero?"
-        entrada={
-          contratistasActores.data != null && (
-            <span className="block text-lectura text-textPrimary font-normal mb-1">
-              Aquí contratan {n(entidadesActoras.data)} entidades con {n(contratistasActores.data)}{' '}
-              contratistas distintos, pero el dinero no se reparte parejo.
-            </span>
-          )
-        }
-      />
-
-      <Seccion titulo="¿Cómo se escoge a quién contratar?" etiqueta={solo2}>
-        <Respuesta cargando={cargando}>
-          {aqui.directa != null ? (
+      <div className="grid lg:grid-cols-2 gap-3 sm:gap-4">
+        <TarjetaPregunta
+          ancha
+          pregunta={`¿Cuánto se contrata${hayLugar ? ` en ${lugar}` : ''}?`}
+          cifra={g ? formatCOPCorto(g.valor) : null}
+          cargando={cargando}
+          linea={
             <>
-              <strong className="font-bold">{deCada(aqui.directa)}</strong> contratos se dan sin
-              concurso abierto.
+              en {n(g?.total)} contratos, en todo el historial de SECOP.
+              {ejecucion.data && <> Siguen vigentes {n(ejecucion.data.nVigente)}, por {formatCOPCorto(ejecucion.data.valorVigente)}.</>}
             </>
-          ) : '—'}
-          {brecha != null && brecha >= 15 && (
-            <span className="block text-lectura text-textSecondary mt-2">
-              Pero en dinero son {deCada(aqui.valorDirecta)}: los contratos sin concurso suelen ser los
-              más pequeños, y los grandes van más a concurso.
-            </span>
-          )}
-        </Respuesta>
-        <div className="grid sm:grid-cols-2 gap-x-10 gap-y-5 mt-6 max-w-3xl">
-          <BarraComparada etiqueta="En número de contratos" valor={aqui.directa} pais={nacional?.directa} />
-          <BarraComparada etiqueta="En dinero" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
-        </div>
-        <p className="text-nota text-textSecondary mt-4 max-w-2xl">
-          La ley permite contratar sin concurso en muchos casos, como los servicios profesionales.
-          Lo que dice algo es cuánto pesa.
-        </p>
-        {desgloses([['competencia', 'Ver por modalidad']])}
-        {detalleDe(['competencia'])}
-      </Seccion>
+          }
+          enlace={enlaces(['valor', 'Qué se contrata'], ['contratos', 'En qué estado están'])}
+        />
 
-      <Seccion titulo="¿Se cumplen los plazos?" etiqueta={solo2}>
-        <Respuesta cargando={cargando || mora.isLoading}>
-          {aqui.recientes != null ? (
-            <>
-              <strong className="font-bold">{deCada(aqui.recientes)}</strong> contratos que debían estar
-              en curso ya pasaron su fecha de fin sin cerrarse.
-            </>
-          ) : '—'}
-          {mora.data && (
-            <span className="block text-lectura text-textSecondary mt-2">
-              Son {n(mora.data.recientes)} contratos vencidos en los últimos 6 meses, con{' '}
-              {formatCOPCorto(mora.data.riesgoRecientes)} sin ejecutar.
-            </span>
-          )}
-        </Respuesta>
-        <div className="grid sm:grid-cols-2 gap-x-10 gap-y-5 mt-6 max-w-3xl">
-          <BarraComparada etiqueta="Contratos vencidos hace poco" valor={aqui.recientes} pais={nacional?.recientes} />
-          <BarraComparada etiqueta="Su valor sin ejecutar" valor={aqui.riesgo} pais={nacional?.riesgo} />
-        </div>
-        <p className="text-nota text-textSecondary mt-4 max-w-2xl">
-          No todos son retrasos reales: a veces la entidad no actualizó el registro.
-        </p>
-        {desgloses([['vencidos', 'Ver cuánto llevan vencidos'], ['riesgo', 'Ver cuánto se pagó']])}
-        {detalleDe(['vencidos', 'riesgo'])}
-      </Seccion>
+        <TarjetaPregunta
+          pregunta="¿En cuántas manos está el dinero?"
+          cifra={mitad ? `${n(mitad)} contratistas` : null}
+          cargando={conc.isLoading}
+          linea={<>reciben la mitad del dinero, de {n(contratistasActores.data)} que han contratado con {n(entidadesActoras.data)} entidades.</>}
+          enlace={
+            <a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">
+              Ver la concentración ↓
+            </a>
+          }
+        />
 
-      <Seccion
-        titulo="¿Queda bien registrado lo que termina?"
-        etiqueta={solo2}
-        metodologia={
-          <>
-            Solo entran los contratos <strong>cuyo plazo ya terminó</strong>. Uno cuenta como{' '}
-            <strong>cierre completo</strong> cuando su estado es "Cerrado" o "terminado" y el
-            pago registrado cubre su valor.
-            <br />
-            <br />
-            <strong>Esto mide el registro, no la ejecución.</strong> Un contrato puede haberse
-            pagado completo y figurar sin pago porque la entidad nunca subió el dato. Por eso la
-            etiqueta dice "sin registrar" y no "sin pagar".
-          </>
-        }
-      >
-        <Respuesta cargando={cierre.isLoading}>
-          {aqui.cierre != null ? (
-            <>
-              Solo <strong className="font-bold">{deCada(aqui.cierre)}</strong> contratos que ya
-              terminaron tienen el cierre completo en SECOP.
-            </>
-          ) : '—'}
-          {nacional?.cierre != null && (
-            <span className="block text-lectura text-textSecondary mt-2">
-              En el país: {deCada(nacional.cierre)}.
-            </span>
-          )}
-        </Respuesta>
-        {cierre.data && (
-          <div className="mt-6 max-w-3xl">
-            <BarraPartida
-              total={cierre.data.total}
-              partes={[
-                { clave: 'completo', label: 'cerrados con el pago completo', valor: cierre.data.completo, color: 'rgb(var(--c-primary))' },
-                { clave: 'parcial', label: 'cerrados con pago parcial', valor: cierre.data.parcial, color: 'rgb(var(--c-primary) / 0.55)' },
-                { clave: 'sinPago', label: 'cerrados sin ningún pago registrado', valor: cierre.data.sinPago, color: 'rgb(var(--c-primary) / 0.3)' },
-                { clave: 'sinCerrar', label: 'siguen figurando "en ejecución"', valor: cierre.data.sinCerrar, color: 'rgb(var(--c-warning))' },
-                { clave: 'otros', label: 'otros estados o sin valor', valor: cierre.data.otros, color: 'rgb(var(--c-border))' },
-              ]}
-            />
-          </div>
-        )}
-      </Seccion>
+        <TarjetaPregunta
+          pregunta="¿Cómo se escoge a quién contratar?"
+          cifra={deCada(aqui.directa)}
+          cargando={cargando}
+          linea={<>contratos se dan sin concurso. En dinero, {deCada(aqui.valorDirecta) ?? '—'}.</>}
+          enlace={enlaces(['competencia', 'Por modalidad'])}
+        >
+          <BarraPais valor={aqui.directa} pais={nacional?.directa} />
+        </TarjetaPregunta>
 
+        <TarjetaPregunta
+          pregunta="¿Se cumplen los plazos?"
+          cifra={deCada(aqui.recientes)}
+          cargando={cargando || mora.isLoading}
+          linea={<>contratos en curso ya pasaron su fecha de fin. Tienen {mora.data ? formatCOPCorto(mora.data.riesgoRecientes) : '—'} sin ejecutar.</>}
+          enlace={enlaces(['vencidos', 'Cuánto llevan vencidos'], ['riesgo', 'Cuánto se pagó'])}
+        >
+          <BarraPais valor={aqui.recientes} pais={nacional?.recientes} />
+        </TarjetaPregunta>
+
+        <TarjetaPregunta
+          pregunta="¿Queda bien registrado lo que termina?"
+          cifra={deCada(aqui.cierre)}
+          cargando={cierre.isLoading}
+          linea="contratos que ya terminaron tienen el cierre completo en SECOP."
+          enlace={enlaces(['cierre', 'Cómo terminan'])}
+        >
+          <BarraPais valor={aqui.cierre} pais={nacional?.cierre} />
+        </TarjetaPregunta>
+      </div>
+
+      {activa && detalles[activa] && <div className="mt-6">{detalles[activa]}</div>}
+
+      <div className="mt-10" />
+      <div id="concentracion" className="scroll-mt-8">
+        <Concentracion filters={filters} contratistas={contratistasActores} tieneSecop1={tieneSecop1} />
+      </div>
       <EvolucionMensual filters={filters} />
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
