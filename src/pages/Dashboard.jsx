@@ -641,51 +641,73 @@ export function Dashboard() {
 
 // El Panorama ordenado por preguntas (laboratorio, dic 2026).
 //
-// Un tablero de tarjetas con UNA sola anatomía: la pregunta, la cifra que la
-// contesta, una línea y, si hay lugar elegido, la barra frente al país. Tres
-// tamaños de letra en total. La primera versión ponía cada pregunta en un
-// bloque de página con su frase, su explicación y su nota: se leía como un
-// informe y costaba pasar de un bloque al siguiente. Lo que explica va en el
-// desglose de cada tarjeta.
-function TarjetaPregunta({ pregunta, cifra, linea, children, enlace, ancha, cargando }) {
-  return (
-    <div className={`bg-muted p-5 sm:p-6 flex flex-col ${ancha ? 'lg:col-span-2' : ''}`}>
-      <div className="text-cuerpo font-semibold text-textSecondary">{pregunta}</div>
-      {cargando ? (
-        <div className="h-9 w-40 bg-border/60 animate-pulse mt-3" />
-      ) : (
-        <>
-          <div className="font-display font-extrabold tracking-[-0.03em] leading-none text-primary text-[2rem] sm:text-[2.25rem] mt-3">
-            {cifra ?? '—'}
-          </div>
-          <div className="text-cuerpo text-textPrimary leading-snug mt-2">{linea}</div>
-        </>
-      )}
-      {children}
-      {enlace && <div className="mt-auto pt-4">{enlace}</div>}
-    </div>
-  )
-}
+// Cada pregunta se muestra con la forma que mejor la explica, no con una
+// tarjeta igual para todas: el tamaño como una barra de lo vivo frente a lo
+// histórico, la concentración y la competencia como pares de barras que se
+// comparan, los plazos como diez cuadros ("4 de cada 10" se VE) y el registro
+// como una barra partida. Los módulos no pesan lo mismo: ocupan distinto
+// ancho según cuánto dicen, y el que más se aparta del país lleva una marca.
+// Tres tamaños de letra: la pregunta, la cifra y el texto.
 
-// La barra de la tarjeta: largo = la proporción del lugar; la marca negra, el
-// promedio del país. Debajo, las dos cifras en un solo renglón.
-function BarraPais({ valor, pais }) {
-  if (valor == null) return null
-  const v = Math.max(0, Math.min(100, valor))
+const Modulo = ({ pregunta, marca, className = '', children, pie }) => (
+  <div className={`bg-muted p-5 sm:p-6 flex flex-col ${className}`}>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 className="text-cuerpo font-bold text-textPrimary">{pregunta}</h2>
+      {marca && (
+        <span className="text-nota font-semibold text-warning border border-warning/50 px-1.5 leading-5">{marca}</span>
+      )}
+    </div>
+    <div className="mt-3 flex-1">{children}</div>
+    {pie && <div className="pt-4">{pie}</div>}
+  </div>
+)
+
+const Cifra = ({ children }) => (
+  <div className="font-display font-extrabold tracking-[-0.03em] leading-none text-primary text-[2rem] sm:text-[2.25rem]">
+    {children}
+  </div>
+)
+
+// Barra con rótulo a la izquierda y cifra a la derecha; la marca negra es el
+// promedio del país.
+function Fila({ etiqueta, valor, texto, pais, tenue }) {
+  const v = Math.max(0, Math.min(100, valor ?? 0))
   return (
-    <div className="mt-4">
-      <div className="relative h-2.5 bg-surface" aria-hidden="true">
-        <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${v}%` }} />
+    <div>
+      <div className="flex justify-between gap-3 text-cuerpo">
+        <span>{etiqueta}</span>
+        <span className="font-bold tabular-nums">{texto ?? formatPct(valor)}</span>
+      </div>
+      <div className="relative h-3 bg-surface mt-1" aria-hidden="true">
+        <div className={`absolute inset-y-0 left-0 ${tenue ? 'bg-primary/40' : 'bg-primary'}`} style={{ width: `${Math.max(v, 0.6)}%` }} />
         {pais != null && (
           <div className="absolute -top-1 -bottom-1 w-[3px] bg-textPrimary" style={{ left: `calc(${Math.min(100, pais)}% - 1.5px)` }} />
         )}
       </div>
-      <div className="text-nota text-textSecondary mt-1.5">
-        {formatPct(valor)}{pais != null && <> · promedio del país {formatPct(pais)}</>}
-      </div>
     </div>
   )
 }
+
+// Diez cuadros: "4 de cada 10" dibujado. El último se llena en parte para no
+// redondear a ojo.
+function DiezCuadros({ valor }) {
+  if (valor == null) return null
+  const llenos = valor / 10
+  return (
+    <div className="flex gap-1.5" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => {
+        const f = Math.max(0, Math.min(1, llenos - i))
+        return (
+          <div key={i} className="relative h-7 flex-1 max-w-[2.25rem] bg-surface">
+            <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${f * 100}%` }} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2">{children}</p>
 
 function PanoramaPorPreguntas({
   g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
@@ -694,84 +716,120 @@ function PanoramaPorPreguntas({
   const cargando = generales.isLoading
   const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
   const conc = useConcentracion(filters, contratistasActores.data ?? null)
-  const mitad = conc.data?.umbrales?.[50]?.k ?? conc.data?.k50
+  const u50 = conc.data?.umbrales?.[50] ?? (conc.data?.k50 ? { k: conc.data.k50, pctContr: conc.data.pctContr50 } : null)
+
+  // Qué se aparta más del país (en puntos), mirado en la dirección "mala" de
+  // cada indicador. Solo con lugar elegido, y solo si la diferencia es clara.
+  const desvios = nacional
+    ? [
+        ['competencia', aqui.directa - nacional.directa],
+        ['plazos', aqui.recientes - nacional.recientes],
+        ['registro', nacional.cierre - aqui.cierre],
+      ].filter(([, d]) => Number.isFinite(d) && d >= 5)
+    : []
+  const masAlto = desvios.sort((a, b) => b[1] - a[1])[0]?.[0]
+  const marca = (k) => (k === masAlto ? 'Lo que más se aparta del país' : null)
 
   const enlace = (clave, texto) => {
     const abierta = activa === clave
     return (
       <button
+        key={clave}
         type="button"
         onClick={() => alternar(clave)}
         aria-expanded={abierta}
-        className="toque inline-flex items-center gap-1 text-nota font-semibold text-primary enlace-visible"
+        className="toque inline-flex items-center gap-1 text-nota font-semibold text-primary enlace-visible mr-5"
       >
         {abierta ? 'Ocultar' : texto}
         <Icon name="chevronAbajo" className={`h-3.5 w-3.5 transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`} />
       </button>
     )
   }
-  const enlaces = (...pares) => (
-    <div className="flex flex-wrap gap-x-5 gap-y-2">{pares.map(([c, tx]) => <span key={c}>{enlace(c, tx)}</span>)}</div>
-  )
+
+  const vivo = ejecucion.data && g?.valor ? (ejecucion.data.valorVigente / g.valor) * 100 : null
 
   return (
     <>
-      <div className="grid lg:grid-cols-2 gap-3 sm:gap-4">
-        <TarjetaPregunta
-          ancha
+      <div className="grid lg:grid-cols-6 gap-3 sm:gap-4">
+        <Modulo
+          className="lg:col-span-6"
           pregunta={`¿Cuánto se contrata${hayLugar ? ` en ${lugar}` : ''}?`}
-          cifra={g ? formatCOPCorto(g.valor) : null}
-          cargando={cargando}
-          linea={
-            <>
-              en {n(g?.total)} contratos, en todo el historial de SECOP.
-              {ejecucion.data && <> Siguen vigentes {n(ejecucion.data.nVigente)}, por {formatCOPCorto(ejecucion.data.valorVigente)}.</>}
-            </>
-          }
-          enlace={enlaces(['valor', 'Qué se contrata'], ['contratos', 'En qué estado están'])}
-        />
+          pie={<>{enlace('valor', 'Qué se contrata')}{enlace('contratos', 'En qué estado están')}</>}
+        >
+          {cargando ? <div className="h-9 w-48 bg-border/60 animate-pulse" /> : (
+            <div className="grid lg:grid-cols-[auto_1fr] gap-x-10 gap-y-4 items-end">
+              <div>
+                <Cifra>{formatCOPCorto(g?.valor)}</Cifra>
+                <p className="text-cuerpo mt-2">en {n(g?.total)} contratos, en todo el historial de SECOP</p>
+              </div>
+              {vivo != null && (
+                <div className="max-w-xl">
+                  <Fila etiqueta="Sigue vigente" texto={formatCOPCorto(ejecucion.data.valorVigente)} valor={vivo} />
+                  <Leyenda>{n(ejecucion.data.nVigente)} contratos con el plazo corriendo; el resto ya terminó.</Leyenda>
+                </div>
+              )}
+            </div>
+          )}
+        </Modulo>
 
-        <TarjetaPregunta
+        <Modulo
+          className="lg:col-span-3"
           pregunta="¿En cuántas manos está el dinero?"
-          cifra={mitad ? `${n(mitad)} contratistas` : null}
-          cargando={conc.isLoading}
-          linea={<>reciben la mitad del dinero, de {n(contratistasActores.data)} que han contratado con {n(entidadesActoras.data)} entidades.</>}
-          enlace={
-            <a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">
-              Ver la concentración ↓
-            </a>
-          }
-        />
+          pie={<a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">Ver la concentración ↓</a>}
+        >
+          {u50 ? (
+            <div className="space-y-3">
+              <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
+              <Fila etiqueta={`Se lo llevan ${n(u50.k)} contratistas`} valor={u50.pctContr} tenue />
+              <Leyenda>{n(u50.k)} de {n(contratistasActores.data)} contratistas ({formatPct(u50.pctContr, 2)}), que trabajan con {n(entidadesActoras.data)} entidades.</Leyenda>
+            </div>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
 
-        <TarjetaPregunta
+        <Modulo
+          className="lg:col-span-3"
           pregunta="¿Cómo se escoge a quién contratar?"
-          cifra={deCada(aqui.directa)}
-          cargando={cargando}
-          linea={<>contratos se dan sin concurso. En dinero, {deCada(aqui.valorDirecta) ?? '—'}.</>}
-          enlace={enlaces(['competencia', 'Por modalidad'])}
+          marca={marca('competencia')}
+          pie={enlace('competencia', 'Por modalidad')}
         >
-          <BarraPais valor={aqui.directa} pais={nacional?.directa} />
-        </TarjetaPregunta>
+          {aqui.directa != null ? (
+            <div className="space-y-3">
+              <Fila etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
+              <Fila etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+              <Leyenda>{nacional ? 'La marca negra es el promedio del país. ' : ''}Los contratos sin concurso suelen ser los más pequeños.</Leyenda>
+            </div>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
 
-        <TarjetaPregunta
+        <Modulo
+          className="lg:col-span-2"
           pregunta="¿Se cumplen los plazos?"
-          cifra={deCada(aqui.recientes)}
-          cargando={cargando || mora.isLoading}
-          linea={<>contratos en curso ya pasaron su fecha de fin. Tienen {mora.data ? formatCOPCorto(mora.data.riesgoRecientes) : '—'} sin ejecutar.</>}
-          enlace={enlaces(['vencidos', 'Cuánto llevan vencidos'], ['riesgo', 'Cuánto se pagó'])}
+          marca={marca('plazos')}
+          pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se pagó')}</>}
         >
-          <BarraPais valor={aqui.recientes} pais={nacional?.recientes} />
-        </TarjetaPregunta>
+          {aqui.recientes != null ? (
+            <>
+              <Cifra>{deCada(aqui.recientes)}</Cifra>
+              <p className="text-cuerpo mt-2 mb-3">contratos en curso ya pasaron su fecha de fin</p>
+              <DiezCuadros valor={aqui.recientes} />
+              <Leyenda>
+                {mora.data && <>{formatCOPCorto(mora.data.riesgoRecientes)} sin ejecutar. </>}
+                {nacional?.recientes != null && <>País: {deCada(nacional.recientes)}.</>}
+              </Leyenda>
+            </>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
 
-        <TarjetaPregunta
+        <Modulo
+          className="lg:col-span-4"
           pregunta="¿Queda bien registrado lo que termina?"
-          cifra={deCada(aqui.cierre)}
-          cargando={cierre.isLoading}
-          linea="contratos que ya terminaron tienen el cierre completo en SECOP."
-          enlace={enlaces(['cierre', 'Cómo terminan'])}
+          marca={marca('registro')}
+          pie={enlace('cierre', 'Cómo se mide')}
         >
-          <BarraPais valor={aqui.cierre} pais={nacional?.cierre} />
-        </TarjetaPregunta>
+          {cierre.data?.total ? (
+            <BarraCierre d={cierre.data} pais={nacional?.cierre} />
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
       </div>
 
       {activa && detalles[activa] && <div className="mt-6">{detalles[activa]}</div>}
@@ -784,6 +842,33 @@ function PanoramaPorPreguntas({
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
       {hayLugar && <RetratoDeLugar lugar={lugar} />}
+    </>
+  )
+}
+
+// Los contratos que ya terminaron, partidos en cómo quedaron en SECOP.
+function BarraCierre({ d, pais }) {
+  const partes = [
+    { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-primary' },
+    { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-primary/50' },
+    { k: 'sinPago', t: 'Sin pago registrado', v: d.sinPago, c: 'bg-primary/25' },
+    { k: 'sinCerrar', t: 'Sigue "en ejecución"', v: d.sinCerrar, c: 'bg-warning' },
+    { k: 'otros', t: 'Otros', v: d.otros, c: 'bg-border' },
+  ]
+  return (
+    <>
+      <div className="flex h-7 w-full overflow-hidden" aria-hidden="true">
+        {partes.map((p) => <div key={p.k} className={p.c} style={{ width: `${(p.v / d.total) * 100}%` }} />)}
+      </div>
+      <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-cuerpo">
+        {partes.map((p) => (
+          <li key={p.k} className="flex items-center gap-2">
+            <span className={`h-3 w-3 shrink-0 ${p.c}`} aria-hidden="true" />
+            <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}</span>
+          </li>
+        ))}
+      </ul>
+      {pais != null && <Leyenda>Cierre completo en el país: {formatPct(pais, 0)}.</Leyenda>}
     </>
   )
 }
