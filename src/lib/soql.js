@@ -1,6 +1,6 @@
 import { ESTADO_ACTIVO, HOY, CUANTIA_IMPOSIBLE } from './constants.js'
 import { departamentoSecop1, municipiosSecop1 } from './lugaresSecop1.js'
-import { CEROS_DE_MAS_FRENTE_AL_PROCESO } from './cerosDeMas.js'
+import { TODOS_LOS_CEROS_DE_MAS } from './cerosDeMas.js'
 
 // Escapa comillas simples para SoQL (se duplican)
 export function esc(value) {
@@ -180,7 +180,7 @@ export function soloContratosValidosSinListas() {
 // proceso vive en otro dataset (p6dx-8zbt) y SoQL no cruza datasets. Medido el 3
 // nov 2026: la exclusión no encarece las consultas (15-23 s contra 24-48 s sin
 // ella en el total nacional; la fuente varía más que eso).
-const LISTA_CEROS_DE_MAS = CEROS_DE_MAS_FRENTE_AL_PROCESO.map(([id]) => `'${id}'`).join(', ')
+const LISTA_CEROS_DE_MAS = TODOS_LOS_CEROS_DE_MAS.map(([id]) => `'${id}'`).join(', ')
 
 export function sinCerosDeMasFrenteAlProceso() {
   return LISTA_CEROS_DE_MAS ? `id_contrato NOT IN (${LISTA_CEROS_DE_MAS})` : 'true'

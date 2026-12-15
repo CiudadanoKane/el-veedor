@@ -144,3 +144,24 @@ export const CEROS_DE_MAS_FRENTE_AL_PROCESO = [
   ['CO1.PCCNTR.8571754', 17180800],
 ]
 // --- fin de la lista generada ---
+
+// Revisados a mano (dic 2026). La regla de arriba no los ve porque el error se
+// copió también al proceso: precio base y adjudicación traen los mismos ceros
+// de más que el contrato. Quedaban como "Valor desproporcionado" pero sumaban
+// en todas las cifras. Los tres sin un peso pagado ni facturado, y con un
+// objeto que no admite ese valor:
+// - Codechocó, $876 mil millones: un plan de manejo y acuerdos de pesca
+//   artesanal (el presupuesto anual de la corporación es mucho menor).
+// - Gobernación de Boyacá → Cubará, $600 mil millones: el PAE de un municipio de
+//   7.500 habitantes.
+// - Aquitania → Fondo Mixto de Cultura, $300 mil millones: actividades
+//   culturales de un municipio de 15.000 habitantes.
+// El segundo número es el valor probable: el registrado entre mil.
+// No los toca el script, que solo reescribe la lista generada.
+export const CEROS_DE_MAS_REVISADOS_A_MANO = [
+  ['CO1.PCCNTR.3711191', 876000000],
+  ['CO1.PCCNTR.2066937', 600728884],
+  ['CO1.PCCNTR.5119947', 299757710],
+]
+
+export const TODOS_LOS_CEROS_DE_MAS = [...CEROS_DE_MAS_FRENTE_AL_PROCESO, ...CEROS_DE_MAS_REVISADOS_A_MANO]

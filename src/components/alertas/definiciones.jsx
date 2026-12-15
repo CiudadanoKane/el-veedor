@@ -182,7 +182,7 @@ export function AlertaErrorDigitacion() {
   const frenteAlProceso = (procesoQuery.data ?? []).map((c) => ({
     ...c,
     valorOriginal: c.valorProceso,
-    motivo: 'Ceros de más frente al proceso',
+    motivo: c.revisadoAMano ? 'Ceros de más, revisado a mano (sin pagos)' : 'Ceros de más frente al proceso',
   }))
   const filas = [
     ...imposibles, ...persona, ...frenteAlPago, ...frenteAlProceso, ...frentePresupuesto, ...digitacion,

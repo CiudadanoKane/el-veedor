@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CEROS_DE_MAS_FRENTE_AL_PROCESO, multiploDeCerosDeMas } from './cerosDeMas'
+import { TODOS_LOS_CEROS_DE_MAS, multiploDeCerosDeMas } from './cerosDeMas'
 import { soloContratosValidos, soloContratosValidosSinListas } from './soql'
 
 describe('multiploDeCerosDeMas', () => {
@@ -25,6 +25,6 @@ describe('la lista en las consultas', () => {
   it('soloContratosValidos excluye cada contrato de la lista', () => {
     const w = soloContratosValidos()
     expect(w).toContain(soloContratosValidosSinListas())
-    for (const [id] of CEROS_DE_MAS_FRENTE_AL_PROCESO) expect(w).toContain(`'${id}'`)
+    for (const [id] of TODOS_LOS_CEROS_DE_MAS) expect(w).toContain(`'${id}'`)
   })
 })

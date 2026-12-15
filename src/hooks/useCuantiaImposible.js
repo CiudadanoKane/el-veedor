@@ -10,7 +10,7 @@ import {
   soloContratosValidosSinListas, conCerosDeMasFrenteAlProceso,
   esc as escSoql,
 } from '../lib/soql.js'
-import { CEROS_DE_MAS_FRENTE_AL_PROCESO } from '../lib/cerosDeMas.js'
+import { TODOS_LOS_CEROS_DE_MAS, CEROS_DE_MAS_REVISADOS_A_MANO } from '../lib/cerosDeMas.js'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter.js'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter.js'
 
@@ -222,8 +222,11 @@ export function useCerosDeMasFrenteAlProceso(filters = {}) {
         DS,
         `SELECT ${CONTRACT_FIELDS} ${where} ORDER BY valor_del_contrato DESC LIMIT 200`,
       )
-      const proceso = new Map(CEROS_DE_MAS_FRENTE_AL_PROCESO)
-      return adaptListSecop2(filas).map((c) => ({ ...c, valorProceso: proceso.get(c.id) ?? null }))
+      const proceso = new Map(TODOS_LOS_CEROS_DE_MAS)
+      const aMano = new Set(CEROS_DE_MAS_REVISADOS_A_MANO.map(([id]) => id))
+      return adaptListSecop2(filas).map((c) => ({
+        ...c, valorProceso: proceso.get(c.id) ?? null, revisadoAMano: aMano.has(c.id),
+      }))
     },
   })
 }
