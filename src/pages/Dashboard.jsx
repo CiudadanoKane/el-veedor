@@ -649,28 +649,47 @@ export function Dashboard() {
 // ancho según cuánto dicen, y el que más se aparta del país lleva una marca.
 // Tres tamaños de letra: la pregunta, la cifra y el texto.
 
-const Modulo = ({ pregunta, marca, className = '', children, pie }) => (
-  <div className={`bg-muted p-5 sm:p-6 flex flex-col ${className}`}>
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h2 className="text-cuerpo font-bold text-textPrimary">{pregunta}</h2>
-      {marca && (
-        <span className="text-nota font-semibold text-warning border border-warning/50 px-1.5 leading-5">{marca}</span>
-      )}
-    </div>
-    <div className="mt-3 flex-1">{children}</div>
-    {pie && <div className="pt-4">{pie}</div>}
-  </div>
-)
+// Cada módulo lleva el color de su tema, siempre el mismo: azul para el
+// dinero y su reparto, ámbar para la competencia, rojo para los plazos y verde
+// para el registro. Fondo apenas teñido, filete arriba y un ícono: se
+// distinguen de un vistazo sin gritar.
+const TONO = {
+  primary: { fondo: 'bg-primary/[0.05]', filete: 'border-primary', icono: 'bg-primary/15 text-primary', texto: 'text-primary', barra: 'bg-primary' },
+  warning: { fondo: 'bg-warning/[0.06]', filete: 'border-warning', icono: 'bg-warning/15 text-warning', texto: 'text-warning', barra: 'bg-warning' },
+  danger:  { fondo: 'bg-danger/[0.05]',  filete: 'border-danger',  icono: 'bg-danger/15 text-danger',   texto: 'text-danger',  barra: 'bg-danger' },
+  success: { fondo: 'bg-success/[0.06]', filete: 'border-success', icono: 'bg-success/15 text-success', texto: 'text-success', barra: 'bg-success' },
+}
 
-const Cifra = ({ children }) => (
-  <div className="font-display font-extrabold tracking-[-0.03em] leading-none text-primary text-[2rem] sm:text-[2.25rem]">
+const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
+  const c = TONO[tono]
+  return (
+    <div className={`${c.fondo} border-t-[3px] ${c.filete} rounded-b-lg p-5 sm:p-6 flex flex-col ${className}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {icono && (
+          <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
+            <Icon name={icono} className="h-4 w-4" />
+          </span>
+        )}
+        <h2 className="text-cuerpo font-bold text-textPrimary">{pregunta}</h2>
+        {marca && (
+          <span className="text-nota font-bold text-bg bg-warning rounded-full px-2.5 leading-6">{marca}</span>
+        )}
+      </div>
+      <div className="mt-4 flex-1">{children}</div>
+      {pie && <div className="pt-4">{pie}</div>}
+    </div>
+  )
+}
+
+const Cifra = ({ children, tono = 'primary', grande }) => (
+  <div className={`font-display font-extrabold tracking-[-0.03em] leading-none ${TONO[tono].texto} ${grande ? 'text-[2.5rem] sm:text-[3rem]' : 'text-[2rem] sm:text-[2.25rem]'}`}>
     {children}
   </div>
 )
 
 // Barra con rótulo a la izquierda y cifra a la derecha; la marca negra es el
-// promedio del país.
-function Fila({ etiqueta, valor, texto, pais, tenue }) {
+// promedio del país. Las barras crecen al aparecer (ver .crecer en index.css).
+function Fila({ etiqueta, valor, texto, pais, tenue, tono = 'primary' }) {
   const v = Math.max(0, Math.min(100, valor ?? 0))
   return (
     <div>
@@ -678,10 +697,13 @@ function Fila({ etiqueta, valor, texto, pais, tenue }) {
         <span>{etiqueta}</span>
         <span className="font-bold tabular-nums">{texto ?? formatPct(valor)}</span>
       </div>
-      <div className="relative h-3 bg-surface mt-1" aria-hidden="true">
-        <div className={`absolute inset-y-0 left-0 ${tenue ? 'bg-primary/40' : 'bg-primary'}`} style={{ width: `${Math.max(v, 0.6)}%` }} />
+      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+        <div
+          className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra} ${tenue ? 'opacity-45' : ''}`}
+          style={{ width: `${Math.max(v, 0.8)}%` }}
+        />
         {pais != null && (
-          <div className="absolute -top-1 -bottom-1 w-[3px] bg-textPrimary" style={{ left: `calc(${Math.min(100, pais)}% - 1.5px)` }} />
+          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${Math.min(100, pais)}% - 1.5px)` }} />
         )}
       </div>
     </div>
@@ -690,7 +712,7 @@ function Fila({ etiqueta, valor, texto, pais, tenue }) {
 
 // Diez cuadros: "4 de cada 10" dibujado. El último se llena en parte para no
 // redondear a ojo.
-function DiezCuadros({ valor }) {
+function DiezCuadros({ valor, tono = 'danger' }) {
   if (valor == null) return null
   const llenos = valor / 10
   return (
@@ -698,8 +720,11 @@ function DiezCuadros({ valor }) {
       {Array.from({ length: 10 }, (_, i) => {
         const f = Math.max(0, Math.min(1, llenos - i))
         return (
-          <div key={i} className="relative h-7 flex-1 max-w-[2.25rem] bg-surface">
-            <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${f * 100}%` }} />
+          <div key={i} className="relative h-8 flex-1 max-w-[2.25rem] bg-surface rounded-md overflow-hidden">
+            <div
+              className={`crecer absolute inset-y-0 left-0 ${TONO[tono].barra}`}
+              style={{ width: `${f * 100}%`, animationDelay: `${i * 60}ms` }}
+            />
           </div>
         )
       })}
@@ -753,13 +778,14 @@ function PanoramaPorPreguntas({
       <div className="grid lg:grid-cols-6 gap-3 sm:gap-4">
         <Modulo
           className="lg:col-span-6"
+          icono="billete"
           pregunta={`¿Cuánto se contrata${hayLugar ? ` en ${lugar}` : ''}?`}
           pie={<>{enlace('valor', 'Qué se contrata')}{enlace('contratos', 'En qué estado están')}</>}
         >
           {cargando ? <div className="h-9 w-48 bg-border/60 animate-pulse" /> : (
             <div className="grid lg:grid-cols-[auto_1fr] gap-x-10 gap-y-4 items-end">
               <div>
-                <Cifra>{formatCOPCorto(g?.valor)}</Cifra>
+                <Cifra grande>{formatCOPCorto(g?.valor)}</Cifra>
                 <p className="text-cuerpo mt-2">en {n(g?.total)} contratos, en todo el historial de SECOP</p>
               </div>
               {vivo != null && (
@@ -774,6 +800,7 @@ function PanoramaPorPreguntas({
 
         <Modulo
           className="lg:col-span-3"
+          icono="rankings"
           pregunta="¿En cuántas manos está el dinero?"
           pie={<a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">Ver la concentración ↓</a>}
         >
@@ -789,13 +816,15 @@ function PanoramaPorPreguntas({
         <Modulo
           className="lg:col-span-3"
           pregunta="¿Cómo se escoge a quién contratar?"
+          tono="warning"
+          icono="categorias"
           marca={marca('competencia')}
           pie={enlace('competencia', 'Por modalidad')}
         >
           {aqui.directa != null ? (
             <div className="space-y-3">
-              <Fila etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
-              <Fila etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+              <Fila tono="warning" etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
+              <Fila tono="warning" etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
               <Leyenda>{nacional ? 'La marca negra es el promedio del país. ' : ''}Los contratos sin concurso suelen ser los más pequeños.</Leyenda>
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
@@ -804,12 +833,14 @@ function PanoramaPorPreguntas({
         <Modulo
           className="lg:col-span-2"
           pregunta="¿Se cumplen los plazos?"
+          tono="danger"
+          icono="reloj"
           marca={marca('plazos')}
           pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se pagó')}</>}
         >
           {aqui.recientes != null ? (
             <>
-              <Cifra>{deCada(aqui.recientes)}</Cifra>
+              <Cifra tono="danger">{deCada(aqui.recientes)}</Cifra>
               <p className="text-cuerpo mt-2 mb-3">contratos en curso ya pasaron su fecha de fin</p>
               <DiezCuadros valor={aqui.recientes} />
               <Leyenda>
@@ -823,6 +854,8 @@ function PanoramaPorPreguntas({
         <Modulo
           className="lg:col-span-4"
           pregunta="¿Queda bien registrado lo que termina?"
+          tono="success"
+          icono="noticias"
           marca={marca('registro')}
           pie={enlace('cierre', 'Cómo se mide')}
         >
@@ -849,21 +882,21 @@ function PanoramaPorPreguntas({
 // Los contratos que ya terminaron, partidos en cómo quedaron en SECOP.
 function BarraCierre({ d, pais }) {
   const partes = [
-    { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-primary' },
-    { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-primary/50' },
-    { k: 'sinPago', t: 'Sin pago registrado', v: d.sinPago, c: 'bg-primary/25' },
+    { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-success' },
+    { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-success/55' },
+    { k: 'sinPago', t: 'Sin pago registrado', v: d.sinPago, c: 'bg-success/25' },
     { k: 'sinCerrar', t: 'Sigue "en ejecución"', v: d.sinCerrar, c: 'bg-warning' },
     { k: 'otros', t: 'Otros', v: d.otros, c: 'bg-border' },
   ]
   return (
     <>
-      <div className="flex h-7 w-full overflow-hidden" aria-hidden="true">
-        {partes.map((p) => <div key={p.k} className={p.c} style={{ width: `${(p.v / d.total) * 100}%` }} />)}
+      <div className="flex h-8 w-full overflow-hidden rounded-md bg-surface" aria-hidden="true">
+        {partes.map((p) => <div key={p.k} className={`crecer ${p.c}`} style={{ width: `${(p.v / d.total) * 100}%` }} />)}
       </div>
       <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-cuerpo">
         {partes.map((p) => (
           <li key={p.k} className="flex items-center gap-2">
-            <span className={`h-3 w-3 shrink-0 ${p.c}`} aria-hidden="true" />
+            <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />
             <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}</span>
           </li>
         ))}
