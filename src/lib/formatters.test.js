@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCOP, formatCOPCorto, formatCOPLista, formatEje, humanDuration, formatDate, formatCOPFull, partirUnidad } from './formatters'
+import { formatCOP, formatCOPCorto, formatCOPLista, formatEje, humanDuration, formatDate, formatFechaCorta, formatCOPFull, partirUnidad } from './formatters'
 
 describe('decimales de las cifras', () => {
   it('quita el decimal desde 100 en su unidad, truncando', () => {
@@ -48,6 +48,11 @@ describe('humanDuration y formatDate', () => {
   })
   it('la fecha sin cero delante del día', () => {
     expect(formatDate('2026-11-08')).toMatch(/^8 de nov/)
+  })
+  it('en tablas, corta y sin partirse', () => {
+    expect(formatFechaCorta('2026-06-03')).toBe('3\u00a0jun\u00a02026')
+    expect(formatFechaCorta('2024-12-31T00:00:00.000')).toBe('31\u00a0dic\u00a02024')
+    expect(formatFechaCorta(null)).toBe('—')
   })
 })
 

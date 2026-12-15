@@ -92,7 +92,7 @@ export function AdicionesTiempo() {
         return (
           <span>
             {r.plazoOriginal.toLocaleString('es-CO')} d
-            {h && <span className="text-textSecondary"> ({h})</span>}
+            {h && <span className="block text-micro text-textSecondary">{h}</span>}
           </span>
         )
       },
@@ -108,7 +108,7 @@ export function AdicionesTiempo() {
         return (
           <span className="text-warning font-medium">
             +{r.diasAcumulados?.toLocaleString('es-CO')}
-            {h && <span className="text-textSecondary font-normal"> ({h})</span>}
+            {h && <span className="block text-micro text-textSecondary font-normal">{h}</span>}
             {r.prorrogas > 1 && (
               <span className="block text-micro text-textSecondary font-normal">
                 en {r.prorrogas} prórrogas

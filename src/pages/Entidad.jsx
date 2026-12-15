@@ -12,7 +12,7 @@ import { usePerfilEntidad } from '../hooks/usePerfilEntidad'
 import { ERRORES, INCOMPLETOS, useCalidadDatos } from '../hooks/useCalidadDatos'
 import { etiquetaModalidad, MODALIDADES } from '../lib/catalogos'
 import { SIN_GEOGRAFIA } from '../lib/departamentos'
-import { formatCOP, formatCOPLista, formatDate, pct, formatPct } from '../lib/formatters'
+import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta } from '../lib/formatters'
 import { EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { IndiceSecciones } from '../components/ui/IndiceSecciones'
 import { Seccion } from '../components/ui/Seccion'
@@ -114,7 +114,7 @@ function Perfil({ perfil, refNacional }) {
       render: (r) => copContratos(r.contractValue),
     },
     { key: 'modality', header: 'Modalidad', render: (r) => etiquetaModalidad(r.modality) || '—' },
-    { key: 'signDate', header: 'Firma', render: (r) => formatDate(r.signDate) },
+    { key: 'signDate', header: 'Firma', render: (r) => formatFechaCorta(r.signDate) },
   ]
 
   const defectos = [

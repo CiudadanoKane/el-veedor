@@ -14,7 +14,7 @@ describe('limpiarNombre', () => {
   it('quita el punto final de una palabra, no el de una sigla', () => {
     expect(limpiarNombre('EMPRESA DE SERVICIOS PÚBLICOS.')).toBe('Empresa de Servicios Públicos')
     expect(limpiarNombre('CONSTRUCTORA XYZ S.A.S..')).toBe('Constructora XYZ S.A.S.')
-    expect(limpiarNombre('INVERSIONES ABC S.A.')).toBe('Inversiones Abc S.A.')
+    expect(limpiarNombre('INVERSIONES ABC S.A.')).toBe('Inversiones ABC S.A.')
     expect(limpiarNombre('SERVICIOS INTEGRALES LTDA.')).toBe('Servicios Integrales Ltda.')
   })
 

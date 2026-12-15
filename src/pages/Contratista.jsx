@@ -11,7 +11,7 @@ import { ListaBarra } from '../components/ui/ListaBarra'
 import { Methodology } from '../components/ui/Methodology'
 import { usePerfilContratista } from '../hooks/usePerfilContratista'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
-import { formatCOP, formatCOPLista, formatDate, pct, formatPct } from '../lib/formatters'
+import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta } from '../lib/formatters'
 import { EnlaceEntidad } from '../components/ui/EnlacePerfil'
 import { IndiceSecciones } from '../components/ui/IndiceSecciones'
 import { Seccion } from '../components/ui/Seccion'
@@ -100,7 +100,7 @@ function Perfil({ perfil }) {
       render: (r) => copContratos(r.contractValue),
     },
     { key: 'modality', header: 'Modalidad', render: (r) => etiquetaModalidad(r.modality) || '—' },
-    { key: 'signDate', header: 'Firma', render: (r) => formatDate(r.signDate) },
+    { key: 'signDate', header: 'Firma', render: (r) => formatFechaCorta(r.signDate) },
   ]
 
   return (

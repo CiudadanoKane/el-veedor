@@ -18,7 +18,7 @@ import {
   useCuantiaImposible, useDigitacionFrenteAlPago, useDigitacionFrentePresupuestoSecop1, useValorDesproporcionado,
   usePersonaConValorImposible, useCerosDeMasFrenteAlProceso,
 } from '../../hooks/useCuantiaImposible'
-import { formatCOP, formatDate, daysSince, humanDuration } from '../../lib/formatters'
+import { formatCOP, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { etiquetaModalidad, etiquetaTipo } from '../../lib/catalogos'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { FuenteBadge } from '../ui/FuenteBadge'
@@ -56,11 +56,11 @@ export function AlertaFechasInconsistentes() {
       className: 'text-right tabular-nums',
       render: (r) => formatCOP(r.contractValue),
     },
-    { key: 'startDate', header: 'Inicio', render: (r) => formatDate(r.startDate) },
+    { key: 'startDate', header: 'Inicio', render: (r) => formatFechaCorta(r.startDate) },
     {
       key: 'endDate',
       header: 'Fin',
-      render: (r) => <span className="text-danger">{formatDate(r.endDate)}</span>,
+      render: (r) => <span className="text-danger">{formatFechaCorta(r.endDate)}</span>,
     },
     {
       key: 'dias',
@@ -422,7 +422,7 @@ export function AlertaCerradoSinPago() {
       className: 'text-right tabular-nums',
       render: () => <span className="text-danger font-medium">$0</span>,
     },
-    { key: 'endDate', header: 'Fecha fin', render: (r) => formatDate(r.endDate) },
+    { key: 'endDate', header: 'Fecha fin', render: (r) => formatFechaCorta(r.endDate) },
   ]
 
   return (
@@ -690,7 +690,7 @@ export function AlertaObraParalizada() {
         <span className="text-danger font-medium">{formatCOP(r.sinEjecutar)}</span>
       ),
     },
-    { key: 'endDate', header: 'Debió terminar', render: (r) => formatDate(r.endDate) },
+    { key: 'endDate', header: 'Debió terminar', render: (r) => formatFechaCorta(r.endDate) },
     {
       key: 'dias',
       header: 'Vencida hace',

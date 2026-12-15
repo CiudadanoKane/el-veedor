@@ -35,7 +35,7 @@ import { contarFuentes } from '../lib/busquedaWeb'
 import { useContratosPorId } from '../hooks/useContratosPorId'
 import { Icon } from '../components/ui/Icon'
 import { lugarAlFinal, lugarAlFinalDeLaFrase, lugarNombrado, municipioUnico, resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
-import { formatCOP, formatDate } from '../lib/formatters'
+import { formatCOP, formatDate, formatFechaCorta } from '../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { ResultadosWeb, ID_PRENSA } from '../components/ui/ResultadosWeb'
 import { esMovilAhora } from '../hooks/useEsMovil'
@@ -1045,7 +1045,7 @@ export function Buscar() {
       render: (r) => (
         <div className="whitespace-nowrap">
           <div className="tabular-nums text-textPrimary">{formatCOP(r.contractValue)}</div>
-          {r.signDate && <div className="text-nota text-textSecondary">{formatDate(r.signDate)}</div>}
+          {r.signDate && <div className="text-nota text-textSecondary">{formatFechaCorta(r.signDate)}</div>}
           {r.department && <div className="text-micro text-textSecondary">{r.department}</div>}
         </div>
       ),

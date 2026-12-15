@@ -10,7 +10,7 @@ import { Segmented } from '../ui/Segmented'
 import { FilaControl } from '../ui/FilaControl'
 import { useFilters } from '../../context/FiltersContext'
 import { useMora } from '../../hooks/useMora'
-import { formatCOP, formatDate, daysSince, humanDuration } from '../../lib/formatters'
+import { formatCOP, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 
 // Antes era una pestaña propia del menú. Es una alerta como las demás — un
@@ -77,7 +77,7 @@ export function ContratosVencidos() {
           className: 'text-right tabular-nums',
           render: (r) => formatCOP(r.valuePending),
         }]),
-    { key: 'endDate', header: 'Fecha fin', render: (r) => formatDate(r.endDate) },
+    { key: 'endDate', header: 'Fecha fin', render: (r) => formatFechaCorta(r.endDate) },
     {
       key: 'dias',
       header: 'Días vencido',

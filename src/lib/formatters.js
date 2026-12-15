@@ -134,6 +134,17 @@ export function formatDate(dateStr) {
   })
 }
 
+// Para celdas de tabla: «3 jun 2026», con espacios que no se parten. La forma
+// larga («3 de jun de 2026») se partía en tres renglones en columnas angostas.
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+export function formatFechaCorta(dateStr) {
+  if (!dateStr) return '—'
+  const s = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T00:00:00` : dateStr
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return '—'
+  return `${d.getDate()}\u00a0${MESES_CORTOS[d.getMonth()]}\u00a0${d.getFullYear()}`
+}
+
 // Convierte un número de días a una forma humana (meses / años).
 // Devuelve null si el número de días ya es fácil de leer por sí solo.
 export function humanDuration(days) {
