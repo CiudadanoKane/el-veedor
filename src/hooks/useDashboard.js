@@ -36,9 +36,10 @@ async function fetchPanoramaApi(filters) {
 // /api/panorama, cacheado 24h en el edge de Vercel y refrescado por un cron
 // diario: el visitante nunca paga el costo de la consulta contra 5,3M de
 // registros. Ver ROADMAP.md.
-function usePanoramaRaw(filters) {
+function usePanoramaRaw(filters, enabled = true) {
   return useQuery({
     queryKey: ['dash', 'panorama', filters],
+    enabled,
     queryFn: async () => {
       if (import.meta.env.DEV) {
         const [resultados, resultados1] = await Promise.all([
@@ -104,8 +105,10 @@ export function useSinCompetencia(filters = {}) {
 // `abiertas` es el conjunto de cifras desplegadas. Las consultas de detalle
 // solo se disparan cuando el usuario abre la cifra correspondiente: así el
 // Panorama carga más rápido y no gasta peticiones en lo que nadie mira.
-export function useDashboardStats(filters = {}, abiertas = new Set()) {
-  const panorama = usePanoramaRaw(filters)
+// `activo: false` no consulta nada: el Panorama la llama siempre con el país
+// para tener la referencia nacional, pero solo la necesita con un lugar elegido.
+export function useDashboardStats(filters = {}, abiertas = new Set(), { activo = true } = {}) {
+  const panorama = usePanoramaRaw(filters, activo)
   const archivoRepetidos = useRepetidosSecop1()
   const repetidos = repetidosDelAmbito(archivoRepetidos.data, filters)
 

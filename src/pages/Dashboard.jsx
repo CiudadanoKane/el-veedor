@@ -1,9 +1,8 @@
-import { Fragment, useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/layout/Layout'
-import { StatCard } from '../components/ui/StatCard'
 import { QueryState } from '../components/ui/QueryState'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { Segmented } from '../components/ui/Segmented'
@@ -18,35 +17,14 @@ import { VideoTutorial } from '../components/ui/VideoTutorial'
 import { ElegirLugar } from '../components/ui/ElegirLugar'
 import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
-import { useColumnas } from '../hooks/useColumnas'
 import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
 import { ESTADO_ACTIVO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
 import { Seccion, Subseccion } from '../components/ui/Seccion'
-
-// Bajo el total histórico, cuánto está realmente vivo: los contratos con el plazo
-// corriendo. No se muestra "En ejecución": en SECOP II el 79,5% de esos contratos
-// ya venció, y en SECOP I el estado no existe.
-function SubVivo({ data, tipo, nota }) {
-  if (!data) return null
-  return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
-        {/* El número a la izquierda, en columna de ancho fijo, para que quede
-            alineado bajo la cifra grande. En móvil, donde las tarjetas van a dos
-            columnas, esa reserva no cabe: el número y su etiqueta se apilan en
-            vez de partir la etiqueta en tres renglones. */}
-        <span className="tabular-nums font-medium text-textPrimary sm:min-w-[5.5rem]">
-          {tipo === 'valor' ? formatCOPCorto(data.valorVigente) : data.nVigente.toLocaleString('es-CO')}
-        </span>
-        <span>Con plazo vigente</span>
-      </div>
-      {nota && <div className="mt-1.5 text-nota">{nota}</div>}
-    </div>
-  )
-}
+import { Respuesta, BarraComparada, BarraPartida, Desgloses } from '../components/panorama/Preguntas'
+import { deCada } from '../lib/deCada'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
 //
@@ -127,11 +105,33 @@ const NOTAS_TIPO = {
   [SIN_CLASIFICAR]: 'Contratos sin un código válido en SECOP',
 }
 
+// Las proporciones de los bloques, calculadas igual para el lugar y para el
+// país (la referencia). Mismas bases que las tarjetas de siempre.
+const SIN_ABIERTAS = new Set()
+
+function indicadores({ generales, mora, ejecucion, cierre }) {
+  const g = generales.data
+  const recientes = tasaVencidos({
+    vencidos: mora.data?.recientes ?? 0,
+    vigentes: ejecucion.data?.nVigenteSecop2,
+  })
+  const baseRiesgo =
+    ejecucion.data && mora.data?.valorRecientes != null
+      ? ejecucion.data.valorVigenteSecop2 + mora.data.valorRecientes
+      : null
+  return {
+    directa: pct(g?.directa, g?.totalCompetencia),
+    valorDirecta: pct(g?.valorDirecta, g?.valorCompetencia),
+    recientes,
+    riesgo: mora.data?.riesgoRecientes != null ? pct(mora.data.riesgoRecientes, baseRiesgo) : null,
+    cierre: cierre.data?.total ? pct(cierre.data.completo, cierre.data.total) : null,
+  }
+}
+
 export function Dashboard() {
   const { filters, clearFilters, rutaConAmbito } = useFilters()
   // Acordeón: una sola cifra desplegada a la vez. Abrir otra cierra la anterior.
   const [activa, setActiva] = useState(null)
-  const columnas = useColumnas()
 
   const alternar = useCallback((clave) => {
     setActiva((prev) => (prev === clave ? null : clave))
@@ -145,6 +145,10 @@ export function Dashboard() {
     ejecucionVencidos, queSeContrata, entidadesMora, porModalidad, cierre, ejecucion, repetidos,
   } = useDashboardStats(filters, abiertas)
 
+  // Referencia nacional: solo se consulta con un lugar elegido (ver indicadores).
+  const tieneAmbito = !!(filters.department || filters.city)
+  const nacional = useDashboardStats({}, SIN_ABIERTAS, { activo: tieneAmbito })
+
   // Con un departamento o municipio activo, la página deja de ser el panorama
   // nacional y pasa a ser el retrato de ese lugar: cambia el título, se ocultan
   // los dos gráficos que son siempre nacionales y se añaden el ranking local y
@@ -153,46 +157,14 @@ export function Dashboard() {
   // Para mostrar: el nombre con tildes (ver nombreLugar.js).
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const hayLugar = !!lugar
-  // Cuando el alcance trae SECOP I, cada tarjeta rotula su fuente: las tres que
-  // combinan ("SECOP II + I") y las que solo se pueden medir en SECOP II. Si no
-  // hay SECOP I en el alcance, la distinción no existe y no se rotula nada.
   const tieneSecop1 = generales.data?.tieneSecop1
-  const fuenteAmbas = tieneSecop1 ? 'SECOP II y SECOP I' : undefined
-  const fuenteSolo2 = tieneSecop1 ? 'solo SECOP II' : undefined
 
   // Solo los contratos En ejecución pueden tener el plazo vencido.
   const enEjecucion = porEstado.data?.enEjecucion
-  // La tasa de los recientes se mide sobre quienes siguen activos o acaban de
-  // vencer, la misma base del mapa y las ciudades (ver tasaVencidos).
-  const pctRecienteNum = tasaVencidos({
-    vencidos: mora.data?.recientes ?? 0,
-    vigentes: ejecucion.data?.nVigenteSecop2,
-  })
-  const pctReciente = pctRecienteNum != null ? formatPct(pctRecienteNum) : null
   // El total de vencidos sí se lee contra "En ejecución": dice cuánto de lo que
   // figura activo ya pasó su plazo.
   const pctVencidosNum = pct(mora.data?.total, enEjecucion)
   const pctVencidos = pctVencidosNum != null ? formatPct(pctVencidosNum) : null
-  // El riesgo es lo pendiente en los vencidos de los últimos 6 meses, sobre el
-  // valor de la misma base que la tarjeta de al lado: los contratos con plazo
-  // vigente más los recién vencidos, ambos de SECOP II (el pendiente solo existe
-  // ahí). Antes sumaba los vencidos de cualquier antigüedad y lo dividía entre
-  // todo lo contratado en la historia de SECOP II.
-  const riesgo = mora.data?.riesgoRecientes
-  const baseRiesgo =
-    ejecucion.data && mora.data?.valorRecientes != null
-      ? ejecucion.data.valorVigenteSecop2 + mora.data.valorRecientes
-      : null
-  const pctRiesgoNum = riesgo != null ? pct(riesgo, baseRiesgo) : null
-  const pctRiesgo = pctRiesgoNum != null ? formatPct(pctRiesgoNum) : null
-  // Solo SECOP II: la modalidad de SECOP I no permite compararlo. Ver la
-  // consulta en soqlGeneralesSecop1.
-  const pctDirectaNum = pct(generales.data?.directa, generales.data?.totalCompetencia)
-  const pctDirecta = pctDirectaNum != null ? formatPct(pctDirectaNum) : null
-  const pctValorDirectaNum = pct(generales.data?.valorDirecta, generales.data?.valorCompetencia)
-  const pctValorDirecta = pctValorDirectaNum != null ? formatPct(pctValorDirectaNum) : null
-
-  const abierta = (k) => activa === k
   const pctSinPlazoNum = pct(enEjecucion - (ejecucion.data?.nVigenteSecop2 ?? 0), enEjecucion)
   const pctSinPlazo = ejecucion.data && pctSinPlazoNum != null ? formatPct(pctSinPlazoNum) : null
 
@@ -216,223 +188,6 @@ export function Dashboard() {
         nota: 'Sus estados son otros (celebrado, liquidado, terminado) y no equivalen uno a uno a los de SECOP II',
       }]
     : []
-
-  // Las tarjetas van en una lista para poder intercalar el detalle en la
-  // posición correcta. Las dos últimas no despliegan nada.
-  // Primero los totales: qué hay. Después los indicadores: qué tan bien va.
-  // Mezclarlos obligaba a saltar entre dos tipos de lectura en la misma fila.
-  // Las cifras van en dos bloques con título, no en una rejilla de ocho: ocho
-  // números seguidos, todos con el mismo peso visual, no se leen —hay que
-  // recorrerlos uno a uno para descubrir cuáles describen el tamaño y cuáles
-  // son una señal—. La partición no se inventó aquí: es la que ya usaba "Mi
-  // municipio" ("El tamaño de lo que se contrata" / "Qué conviene mirar"), y
-  // fusionar las dos páginas la trajo al Panorama.
-  //
-  // Dentro del primer bloque, las dos cifras de "cuánto" van juntas y después
-  // las dos de "quién", en vez de alternarlas.
-  const tarjetasTamano = [
-    {
-      clave: 'contratos',
-      nodo: (
-        <StatCard
-          label="Contratos registrados"
-          fuente={fuenteAmbas}
-          value={generales.data?.total?.toLocaleString('es-CO') ?? '—'}
-          sub={
-            <SubVivo
-              data={ejecucion.data}
-              tipo="conteo"
-              nota={tieneSecop1 ? null : 'Excluye borradores y cancelados.'}
-            />
-          }
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('contratos')}
-          abierta={abierta('contratos')}
-          detalle="Ver composición"
-          reservaPct={false}
-        />
-      ),
-    },
-    {
-      clave: 'valor',
-      nodo: (
-        <StatCard
-          label="Valor contratado"
-          principal
-          fuente={fuenteAmbas}
-          value={formatCOPCorto(generales.data?.valor)}
-          sub={
-            <SubVivo
-              data={ejecucion.data}
-              tipo="valor"
-              nota={null}
-            />
-          }
-          tone="primary"
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('valor')}
-          abierta={abierta('valor')}
-          detalle="Ver qué se contrata"
-          reservaPct={false}
-        />
-      ),
-    },
-    {
-      clave: null,
-      nodo: (
-        <StatCard
-          label="Contratistas"
-          fuente={fuenteSolo2}
-          value={contratistasActores.data?.toLocaleString('es-CO') ?? '—'}
-          sub="Personas y empresas distintas"
-          loading={contratistasActores.isLoading}
-          error={sinFuente}
-          reservaPct={false}
-          accion={
-            <Link
-              to="/buscar?modo=contratistas"
-              className="toque text-nota font-semibold text-primary enlace-visible"
-            >
-              Buscar un contratista
-            </Link>
-          }
-        />
-      ),
-    },
-    {
-      clave: null,
-      nodo: (
-        <StatCard
-          label="Entidades contratantes"
-          fuente={fuenteSolo2}
-          value={entidadesActoras.data?.toLocaleString('es-CO') ?? '—'}
-          sub="Organismos con NIT propio"
-          loading={entidadesActoras.isLoading}
-          error={sinFuente}
-          reservaPct={false}
-          accion={
-            <Link
-              to="/buscar?modo=entidades"
-              className="toque text-nota font-semibold text-primary enlace-visible"
-            >
-              Buscar una entidad
-            </Link>
-          }
-        />
-      ),
-    },
-  ]
-
-  // Las cuatro que no describen el tamaño sino que señalan algo que mirar. Cada
-  // una conserva su detalle desplegable: la diferencia con las "señales" de Mi
-  // municipio es justo esa —aquí la cifra es la puerta de entrada a su
-  // desglose, no un dato de solo lectura—.
-  const tarjetasSenales = [
-    {
-      clave: 'vencidos',
-      nodo: (
-        <StatCard
-          label="Vencidos hace poco"
-          fuente={fuenteSolo2}
-          value={mora.data?.recientes?.toLocaleString('es-CO') ?? '—'}
-          pct={pctReciente ? `${pctReciente} de los activos o recién vencidos` : null}
-          // La tarjeta se lee de un vistazo. El porqué del estado "Celebrado"
-          // pasó al detalle de "¿En qué estado están esos contratos?", y la
-          // ventana de 6 meses ya estaba en el de antigüedad. Lo único que se
-          // queda aquí es la advertencia de lectura —sin ella la cifra se
-          // malinterpreta sola—, en su forma más corta.
-          sub={
-            <div>
-              {mora.data?.recientesSecop1 ? (
-                <div className="mb-1 text-textPrimary">
-                  <span className="tabular-nums font-medium">
-                    {mora.data.recientesSecop1.toLocaleString('es-CO')}
-                  </span>{' '}
-                  más en SECOP I
-                </div>
-              ) : null}
-              <div>No todos son retrasos reales.</div>
-            </div>
-          }
-          tone="danger"
-          loading={mora.isLoading || porEstado.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('vencidos')}
-          abierta={abierta('vencidos')}
-          detalle="Ver antigüedad"
-        />
-      ),
-    },
-    {
-      clave: 'riesgo',
-      nodo: (
-        <StatCard
-          label="Valor en riesgo"
-          fuente={fuenteSolo2}
-          value={formatCOPCorto(riesgo)}
-          pct={pctRiesgo ? `${pctRiesgo} de lo activo o recién vencido` : null}
-          sub="Sin ejecutar en contratos vencidos en los últimos 6 meses"
-          tone="warning"
-          loading={mora.isLoading || generales.isLoading || ejecucion.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('riesgo')}
-          abierta={abierta('riesgo')}
-          detalle="Ver ejecución"
-        />
-      ),
-    },
-    {
-      clave: 'competencia',
-      nodo: (
-        <StatCard
-          label="Sin competencia"
-          fuente={fuenteSolo2}
-          value={pctDirecta ?? '—'}
-          // Un porcentaje suelto no dice nada: la base va en la misma línea que
-          // en las demás tarjetas, para que las cinco se lean igual. El valor va
-          // al lado porque cuenta otra historia: los directos son muchos y pequeños.
-          pct={generales.data?.totalSecop2 ? 'de los contratos' : null}
-          sub={
-            pctValorDirecta
-              ? `${pctValorDirecta} del valor, sin concurso abierto`
-              : 'Adjudicados sin concurso'
-          }
-          tone="warning"
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('competencia')}
-          abierta={abierta('competencia')}
-          detalle="Ver modalidades"
-        />
-      ),
-    },
-    {
-      clave: 'cierre',
-      nodo: (
-        <StatCard
-          label="Se cierran bien"
-          fuente={fuenteSolo2}
-          value={
-            cierre.data ? formatPct(pct(cierre.data.completo, cierre.data.total)) : '—'
-          }
-          pct={cierre.data?.total ? 'de los que ya vencieron' : null}
-          sub={
-            cierre.data
-              ? `${cierre.data.completo.toLocaleString('es-CO')} de ${cierre.data.total.toLocaleString('es-CO')}, con el pago registrado`
-              : 'Cerrados y con el pago registrado'
-          }
-          tone="success"
-          loading={cierre.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('cierre')}
-          abierta={abierta('cierre')}
-          detalle="Ver cómo terminan"
-        />
-      ),
-    },
-  ]
 
   const detalles = {
     cierre: (
@@ -638,7 +393,7 @@ export function Dashboard() {
 
     competencia: (
       <Detalle
-        titulo="¿Cómo se escoge a quién contrata el Estado?"
+        titulo="Por modalidad de contratación"
         intro="Cuánto se adjudica por concurso y cuánto de forma directa, en SECOP II."
         metodologia={
           <>
@@ -826,37 +581,6 @@ export function Dashboard() {
     ),
   }
 
-  // El detalle se intercala al final de la fila donde está la tarjeta abierta,
-  // para que salga justo debajo de su cifra y no al pie de su bloque. Se
-  // resuelve por bloque —cada uno es su propia rejilla— y no una sola vez para
-  // las ocho.
-  const bloqueCifras = (tarjetas, atributos = {}) => {
-    const indiceActiva = tarjetas.findIndex((t) => t.clave && t.clave === activa)
-    const finDeFila =
-      indiceActiva < 0
-        ? -1
-        : Math.min((Math.floor(indiceActiva / columnas) + 1) * columnas - 1, tarjetas.length - 1)
-    return (
-      // Dos columnas ya en móvil: apiladas de una en una, las cifras ocupaban
-      // 1.580 px —casi un tercio de la página— y empujaban el primer gráfico
-      // fuera de alcance; en dos columnas bajan a 1.114. La cifra más ancha
-      // mide 129 px y la columna da 158 px, así que ninguna se parte.
-      <div
-        {...atributos}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-8"
-      >
-        {tarjetas.map((t, i) => (
-          <Fragment key={t.clave ?? `fija-${i}`}>
-            {t.nodo}
-            {i === finDeFila && activa && (
-              <div className="col-span-full">{detalles[activa]}</div>
-            )}
-          </Fragment>
-        ))}
-      </div>
-    )
-  }
-
   return (
     <div>
       {/* "nacional" explícito en el título y no solo en el subtítulo: con un
@@ -902,32 +626,175 @@ export function Dashboard() {
           llega sin saber qué es esto. */}
       <VideoTutorial />
 
-      {/* Cifras clave: cada una es la puerta de entrada a su detalle. El alcance
-          de fuente (SECOP II + I / solo SECOP II) viaja rotulado en cada tarjeta,
-          no en un banner arriba. */}
-      <Seccion titulo="El tamaño de lo que se contrata">
-        {bloqueCifras(tarjetasTamano, { 'data-tour': 'cifras' })}
+      <PanoramaPorPreguntas
+        {...{
+          g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
+          nacional: tieneAmbito ? indicadores(nacional) : null,
+          aqui: indicadores({ generales, mora, ejecucion, cierre }),
+          activa, alternar, detalles, filters, tieneSecop1, hayLugar, lugar,
+        }}
+      />
+    </div>
+  )
+}
+
+// El Panorama ordenado por preguntas (laboratorio, dic 2026). Reemplaza las
+// dos rejillas de cuatro tarjetas iguales: cada bloque contesta una pregunta
+// con una sola cifra o frase grande, y lo demás la acompaña. El orden va de lo
+// general a lo particular: cuánto, en cuántas manos, cómo se escoge, si se
+// cumplen los plazos, si queda bien registrado, cuándo y frente a otros.
+function PanoramaPorPreguntas({
+  g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
+  nacional, aqui, activa, alternar, detalles, filters, tieneSecop1, hayLugar, lugar,
+}) {
+  const cargando = generales.isLoading
+  const donde = hayLugar ? `en ${lugar}` : 'en Colombia'
+  const etiquetaFuente = tieneSecop1 ? 'SECOP II y SECOP I' : null
+  const solo2 = tieneSecop1 ? 'solo SECOP II' : null
+  const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
+  const detalleDe = (claves) => (claves.includes(activa) ? detalles[activa] : null)
+  const desgloses = (opciones) => (
+    <Desgloses opciones={opciones} activa={activa} onAlternar={alternar} />
+  )
+
+  // Diferencia entre la proporción de contratos y la de dinero sin concurso:
+  // es el hallazgo del bloque, y en la tarjeta vieja se perdía en letra chica.
+  const brecha = aqui.directa != null && aqui.valorDirecta != null ? aqui.directa - aqui.valorDirecta : null
+
+  return (
+    <>
+      <Seccion titulo="¿Cuánto se contrata?" etiqueta={etiquetaFuente}>
+        <Respuesta cifra={g ? formatCOPCorto(g.valor) : null} cargando={cargando}>
+          en <strong className="font-bold">{n(g?.total)} contratos</strong> registrados {donde}, en
+          todo el historial de SECOP.
+          {ejecucion.data && (
+            <span className="block text-lectura text-textSecondary mt-2">
+              Siguen con el plazo corriendo {n(ejecucion.data.nVigente)} contratos, por{' '}
+              {formatCOPCorto(ejecucion.data.valorVigente)}.
+            </span>
+          )}
+        </Respuesta>
+        {desgloses([['valor', 'Ver qué se contrata'], ['contratos', 'Ver en qué estado están']])}
+        {detalleDe(['valor', 'contratos'])}
+      </Seccion>
+
+      <Concentracion
+        filters={filters}
+        contratistas={contratistasActores}
+        tieneSecop1={tieneSecop1}
+        titulo="¿En cuántas manos está el dinero?"
+        entrada={
+          contratistasActores.data != null && (
+            <span className="block text-lectura text-textPrimary font-normal mb-1">
+              Aquí contratan {n(entidadesActoras.data)} entidades con {n(contratistasActores.data)}{' '}
+              contratistas distintos, pero el dinero no se reparte parejo.
+            </span>
+          )
+        }
+      />
+
+      <Seccion titulo="¿Cómo se escoge a quién contratar?" etiqueta={solo2}>
+        <Respuesta cargando={cargando}>
+          {aqui.directa != null ? (
+            <>
+              <strong className="font-bold">{deCada(aqui.directa)}</strong> contratos se dan sin
+              concurso abierto.
+            </>
+          ) : '—'}
+          {brecha != null && brecha >= 15 && (
+            <span className="block text-lectura text-textSecondary mt-2">
+              Pero en dinero son {deCada(aqui.valorDirecta)}: los contratos sin concurso suelen ser los
+              más pequeños, y los grandes van más a concurso.
+            </span>
+          )}
+        </Respuesta>
+        <div className="grid sm:grid-cols-2 gap-x-10 gap-y-5 mt-6 max-w-3xl">
+          <BarraComparada etiqueta="En número de contratos" valor={aqui.directa} pais={nacional?.directa} />
+          <BarraComparada etiqueta="En dinero" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+        </div>
+        <p className="text-nota text-textSecondary mt-4 max-w-2xl">
+          La ley permite contratar sin concurso en muchos casos, como los servicios profesionales.
+          Lo que dice algo es cuánto pesa.
+        </p>
+        {desgloses([['competencia', 'Ver por modalidad']])}
+        {detalleDe(['competencia'])}
+      </Seccion>
+
+      <Seccion titulo="¿Se cumplen los plazos?" etiqueta={solo2}>
+        <Respuesta cargando={cargando || mora.isLoading}>
+          {aqui.recientes != null ? (
+            <>
+              <strong className="font-bold">{deCada(aqui.recientes)}</strong> contratos que debían estar
+              en curso ya pasaron su fecha de fin sin cerrarse.
+            </>
+          ) : '—'}
+          {mora.data && (
+            <span className="block text-lectura text-textSecondary mt-2">
+              Son {n(mora.data.recientes)} contratos vencidos en los últimos 6 meses, con{' '}
+              {formatCOPCorto(mora.data.riesgoRecientes)} sin ejecutar.
+            </span>
+          )}
+        </Respuesta>
+        <div className="grid sm:grid-cols-2 gap-x-10 gap-y-5 mt-6 max-w-3xl">
+          <BarraComparada etiqueta="Contratos vencidos hace poco" valor={aqui.recientes} pais={nacional?.recientes} />
+          <BarraComparada etiqueta="Su valor sin ejecutar" valor={aqui.riesgo} pais={nacional?.riesgo} />
+        </div>
+        <p className="text-nota text-textSecondary mt-4 max-w-2xl">
+          No todos son retrasos reales: a veces la entidad no actualizó el registro.
+        </p>
+        {desgloses([['vencidos', 'Ver cuánto llevan vencidos'], ['riesgo', 'Ver cuánto se pagó']])}
+        {detalleDe(['vencidos', 'riesgo'])}
       </Seccion>
 
       <Seccion
-        titulo={`Qué conviene mirar${hayLugar ? ' aquí' : ''}`}
-        intro="Cuatro lecturas que suelen decir algo. Ninguna es una acusación: son proporciones que, cuando se salen de lo corriente, merecen que alguien las revise."
+        titulo="¿Queda bien registrado lo que termina?"
+        etiqueta={solo2}
+        metodologia={
+          <>
+            Solo entran los contratos <strong>cuyo plazo ya terminó</strong>. Uno cuenta como{' '}
+            <strong>cierre completo</strong> cuando su estado es "Cerrado" o "terminado" y el
+            pago registrado cubre su valor.
+            <br />
+            <br />
+            <strong>Esto mide el registro, no la ejecución.</strong> Un contrato puede haberse
+            pagado completo y figurar sin pago porque la entidad nunca subió el dato. Por eso la
+            etiqueta dice "sin registrar" y no "sin pagar".
+          </>
+        }
       >
-        {bloqueCifras(tarjetasSenales)}
+        <Respuesta cargando={cierre.isLoading}>
+          {aqui.cierre != null ? (
+            <>
+              Solo <strong className="font-bold">{deCada(aqui.cierre)}</strong> contratos que ya
+              terminaron tienen el cierre completo en SECOP.
+            </>
+          ) : '—'}
+          {nacional?.cierre != null && (
+            <span className="block text-lectura text-textSecondary mt-2">
+              En el país: {deCada(nacional.cierre)}.
+            </span>
+          )}
+        </Respuesta>
+        {cierre.data && (
+          <div className="mt-6 max-w-3xl">
+            <BarraPartida
+              total={cierre.data.total}
+              partes={[
+                { clave: 'completo', label: 'cerrados con el pago completo', valor: cierre.data.completo, color: 'rgb(var(--c-primary))' },
+                { clave: 'parcial', label: 'cerrados con pago parcial', valor: cierre.data.parcial, color: 'rgb(var(--c-primary) / 0.55)' },
+                { clave: 'sinPago', label: 'cerrados sin ningún pago registrado', valor: cierre.data.sinPago, color: 'rgb(var(--c-primary) / 0.3)' },
+                { clave: 'sinCerrar', label: 'siguen figurando "en ejecución"', valor: cierre.data.sinCerrar, color: 'rgb(var(--c-warning))' },
+                { clave: 'otros', label: 'otros estados o sin valor', valor: cierre.data.otros, color: 'rgb(var(--c-border))' },
+              ]}
+            />
+          </div>
+        )}
       </Seccion>
 
-      {/* Los gráficos que aportan lo que una lista no puede: concentración,
-          geografía y tiempo */}
-      <Concentracion filters={filters} contratistas={contratistasActores} tieneSecop1={tieneSecop1} />
-      {/* El mapa y la comparación de ciudades son SIEMPRE nacionales —no
-          reciben el filtro, ver panoramaGeoQueries.js—, así que con un ámbito
-          activo se ocultan: dejarlos ahí mostraba gráficos de todo el país
-          bajo un título que decía «Barranquilla», sin nada que lo advirtiera.
-          Quien quiera compararse con el resto tiene el enlace de abajo. */}
+      <EvolucionMensual filters={filters} />
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
-      <EvolucionMensual filters={filters} />
       {hayLugar && <RetratoDeLugar lugar={lugar} />}
-    </div>
+    </>
   )
 }

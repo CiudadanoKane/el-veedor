@@ -51,7 +51,7 @@ function BarrasPareadas({ pctContratistas, etiquetaContratistas, pctValor, etiqu
 // llana ("el 0,1% se lleva la mitad") y una barra que hace ver la brecha, no con
 // un índice abstracto. Normalizado por el total de contratistas del ámbito, que
 // viene del Panorama (mismo conteo que la tarjeta "Contratistas").
-export function Concentracion({ filters = {}, contratistas, tieneSecop1 }) {
+export function Concentracion({ filters = {}, contratistas, tieneSecop1, titulo, entrada }) {
   const total = contratistas?.data ?? null // total de contratistas del ámbito (M)
   const query = useConcentracion(filters, total)
   const ambito = ambitoDe(filters)
@@ -70,11 +70,13 @@ export function Concentracion({ filters = {}, contratistas, tieneSecop1 }) {
 
   return (
     <Seccion
-      titulo="Concentración: en cuántas manos está el dinero"
+      titulo={titulo || 'Concentración: en cuántas manos está el dinero'}
       etiqueta={tieneSecop1 ? 'solo SECOP II' : null}
       intro={
         <>
-          Qué tan pocos contratistas acaparan el valor contratado. Cuanto más corta sea la barra de
+          {entrada}
+          {!entrada && 'Qué tan pocos contratistas acaparan el valor contratado. '}
+          Cuanto más corta sea la barra de
           contratistas frente a la de valor, en menos manos está la plata.
         </>
       }
