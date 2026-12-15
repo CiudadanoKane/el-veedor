@@ -13,6 +13,7 @@ import { condicionVencido, condicionVigente, tasaVencidos } from './panoramaGeoQ
 import { primerDiaAnio, primerDiaMes } from './evolucionQueries.js'
 import { nombreSegmento } from './unspsc.js'
 import { claveCiudad, poblacionCiudadDe } from './poblacionCiudades.js'
+import { nombreCiudad } from './nombreLugar.js'
 
 export const DS = DATASETS.CONTRATOS
 
@@ -96,7 +97,9 @@ export const METRICAS = {
   valor: { label: 'Valor contratado', tipo: 'dinero', calcular: (r) => r.valor },
   promedio: {
     label: 'Valor promedio', tipo: 'dinero',
-    calcular: (r) => (r.n > 0 ? r.valor / r.n : null),
+    // Con pocos contratos, uno solo decide el promedio: Piojó salía primero en
+    // Atlántico con $1.911 millones porque tiene un único contrato en SECOP II.
+    calcular: (r) => (r.n >= MIN_MUESTRA ? r.valor / r.n : null),
   },
   sinCompetencia: {
     label: '% sin competencia', tipo: 'porcentaje',
@@ -234,7 +237,7 @@ export function normalizarFilas(rows, dimensionKey, soloLocales) {
       if (!id) continue
       if (!porClave.has(id)) {
         porClave.set(id, {
-          etiqueta: r.clave, depto: r.departamento, todas: filaCero(), territorial: filaCero(),
+          etiqueta: dim.conDepto ? nombreCiudad(r.clave, r.departamento) : r.clave, depto: r.departamento, todas: filaCero(), territorial: filaCero(),
         })
       }
       const acc = porClave.get(id)

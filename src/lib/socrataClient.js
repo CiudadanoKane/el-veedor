@@ -8,9 +8,29 @@ const nodeEnv = (typeof process !== 'undefined' && process.env) || {}
 const BASE = env.VITE_SOCRATA_BASE || nodeEnv.SOCRATA_BASE || nodeEnv.VITE_SOCRATA_BASE
 const TOKEN = env.VITE_SOCRATA_TOKEN || nodeEnv.SOCRATA_TOKEN
 
+// datos.gov.co responde a veces 502/503/504 en menos de un segundo y a la
+// siguiente consulta responde bien. Sin reintento, el buscador mostraba solo
+// SECOP I ("Algunas consultas a SECOP no respondieron") porque había fallado
+// la consulta principal de SECOP II (dic 2026). Se reintenta dos veces, con
+// pausa creciente; un tiempo agotado no se reintenta: ya se esperó bastante.
+const PASAJEROS = new Set([429, 500, 502, 503, 504])
+const PAUSAS = [800, 2500]
+
+async function pedir(url, tiempoMaximo) {
+  for (let intento = 0; ; intento++) {
+    try {
+      return await pedirUnaVez(url, tiempoMaximo)
+    } catch (err) {
+      const pasajero = PASAJEROS.has(err.status) || err.name === 'TypeError'
+      if (!pasajero || intento >= PAUSAS.length) throw err
+      await new Promise((r) => setTimeout(r, PAUSAS[intento]))
+    }
+  }
+}
+
 // `tiempoMaximo` (ms): abandonar la consulta si no responde. Sin él, se
 // espera lo que tarde.
-async function pedir(url, tiempoMaximo) {
+async function pedirUnaVez(url, tiempoMaximo) {
   const res = await fetch(url, {
     headers: TOKEN ? { 'X-App-Token': TOKEN } : {},
     ...(tiempoMaximo && { signal: AbortSignal.timeout(tiempoMaximo) }),
@@ -19,7 +39,9 @@ async function pedir(url, tiempoMaximo) {
     throw err
   })
   if (!res.ok) {
-    throw new Error(`Socrata error ${res.status}: ${await res.text()}`)
+    const err = new Error(`Socrata error ${res.status}: ${await res.text()}`)
+    err.status = res.status
+    throw err
   }
   return res.json()
 }

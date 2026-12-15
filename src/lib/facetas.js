@@ -1,3 +1,4 @@
+import { limpiarNombre } from './textoVisible.js'
 // Filtros rápidos sobre una lista de contratos ya cargada: cuántos hay de cada
 // tipo y de cada entidad, para acotar con un toque.
 //
@@ -35,9 +36,19 @@ export function facetas(filas = []) {
 // ("…de Santa Marta- EDUS" → "EDUS"), o el nombre recortado.
 export function nombreCorto(entidad) {
   const t = String(entidad || '').replace(/[*/]+$/, '').trim()
-  const sigla = t.match(/[-–]\s*([A-ZÁÉÍÓÚÑ.]{2,10})\s*$/)
+  // Primero se limpia: en un nombre todo en mayúsculas de SECOP I
+  // ("ATLÁNTICO - ALCALDÍA DE MALAMBO") cualquier palabra final parecía sigla.
+  const limpio = limpiarNombre(t)
+  const sigla = limpio.match(/[-–]\s*([A-ZÁÉÍÓÚÑ.]{2,10})\s*$/)
   if (sigla) return sigla[1]
-  return t.length > 34 ? `${t.slice(0, 32).trim()}…` : t
+  return limpio.length > 34 ? `${limpio.slice(0, 32).trim()}…` : limpio
+}
+
+// "Prestación de Servicios", "Otro Tipo de Contrato": SECOP I pone mayúscula
+// a cada palabra. En el chip, solo la primera.
+export function tipoCorto(tipo) {
+  const t = String(tipo || '')
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()
 }
 
 export function aplicarFacetas(filas, { tipo = '', entidad = '' } = {}) {

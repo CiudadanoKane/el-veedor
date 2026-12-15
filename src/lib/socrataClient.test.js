@@ -19,3 +19,26 @@ describe('socrataBusqueda con tiempo máximo', () => {
     expect(fetch.mock.calls[0][1].signal).toBeUndefined()
   })
 })
+
+describe('errores pasajeros de datos.gov.co', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+
+  it('reintenta un 503 y devuelve la respuesta buena', async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 503, text: async () => 'ocupado' })
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ n: 1 }] })
+    vi.stubGlobal('fetch', fetch)
+    const p = socrataBusqueda('ds', { q: 'x' })
+    await vi.runAllTimersAsync()
+    await expect(p).resolves.toEqual([{ n: 1 }])
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('no reintenta un error de la consulta (400)', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, text: async () => 'mal' })
+    vi.stubGlobal('fetch', fetch)
+    await expect(socrataBusqueda('ds', { q: 'x' })).rejects.toThrow('400')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})

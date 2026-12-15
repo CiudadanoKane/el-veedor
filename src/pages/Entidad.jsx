@@ -12,7 +12,7 @@ import { usePerfilEntidad } from '../hooks/usePerfilEntidad'
 import { ERRORES, INCOMPLETOS, useCalidadDatos } from '../hooks/useCalidadDatos'
 import { etiquetaModalidad, MODALIDADES } from '../lib/catalogos'
 import { SIN_GEOGRAFIA } from '../lib/departamentos'
-import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta } from '../lib/formatters'
+import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { IndiceSecciones } from '../components/ui/IndiceSecciones'
 import { Seccion } from '../components/ui/Seccion'
@@ -220,7 +220,7 @@ function Perfil({ perfil, refNacional }) {
             soloSecop1
               ? 'SECOP I no reporta pagos'
               : ambasFuentes
-                ? `Pagado en SECOP II: ${formatCOP(perfil.valorPagado)} · ${perfil.totalContratosSecop1.toLocaleString('es-CO')} contratos de SECOP I no reportan pagos`
+                ? `Pagado en SECOP II: ${formatCOP(perfil.valorPagado)} · ${nContratos(perfil.totalContratosSecop1)} de SECOP I sin pagos reportados`
                 : `Pagado: ${formatCOP(perfil.valorPagado)}`
           }
         />
@@ -341,7 +341,7 @@ function Perfil({ perfil, refNacional }) {
               etiqueta: <EnlaceContratista nombre={c.nombre} documento={c.documento} />,
               valor: c.valor,
               valorTexto: copActores(c.valor),
-              secundario: `${c.n.toLocaleString('es-CO')} contratos`,
+              secundario: c.credito ? `${nContratos(c.n)} · préstamo a la entidad, no una compra` : nContratos(c.n),
             }))}
           />
         </div>
@@ -428,7 +428,7 @@ export function Entidad() {
 
   return (
     <div>
-      <Volver a="/errores" etiqueta="Volver a Errores en SECOP" />
+      <Volver a="/" etiqueta="Ir al Panorama" />
       <QueryState query={query} empty="No encontramos contratos de esta entidad.">
         {(perfil) =>
           perfil.totalContratos === 0 ? (

@@ -10,6 +10,7 @@ import { SECOP1_A_MODALIDAD, MODALIDAD_SIN_COMPETENCIA_SECOP1 } from '../lib/cat
 import { ERRORES, INCOMPLETOS } from './useCalidadDatos'
 import { valorMasFrecuente, documentoIdentifica } from '../lib/identidad'
 import { condicionEntidadSecop1 } from '../lib/entidadesSecop1'
+import { TIPO_CREDITO_PUBLICO } from '../lib/catalogos'
 import { periodoValido, firmaSana } from '../lib/periodo'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
@@ -55,16 +56,25 @@ function combinarContratistas(filas2, filas1) {
     for (const r of filas) {
       const doc = r.documento
       if (!doc) continue
-      const prev = mapa.get(doc) || { documento: doc, nombre: r.nombre, n: 0, valor: 0 }
+      const prev = mapa.get(doc) || { documento: doc, nombre: r.nombre, n: 0, valor: 0, vCredito: 0 }
       if (!prev.nombre && r.nombre) prev.nombre = r.nombre
       prev.n += entero(r.n)
       prev.valor += numero(r.valor)
+      prev.vCredito += numero(r.v_credito)
       mapa.set(doc, prev)
     }
   }
   agregar(filas2)
   agregar(filas1)
-  return [...mapa.values()].sort((a, b) => b.valor - a.valor).slice(0, 15)
+  // Un banco que le presta a la entidad no es un proveedor: se marca para
+  // que la lista no lo muestre como si le vendiera algo (dic 2026: en
+  // Barranquilla, 6 de los 15 primeros eran bancos con créditos).
+  // SECOP I casi nunca usa el tipo "Crédito": los registra como "Otro Tipo de
+  // Contrato" con "empréstito" en el objeto, y por eso se busca también ahí.
+  return [...mapa.values()]
+    .map((c) => ({ ...c, credito: c.valor > 0 && c.vCredito >= c.valor / 2 }))
+    .sort((a, b) => b.valor - a.valor)
+    .slice(0, 15)
 }
 
 function combinarPorAnio(filas2, filas1) {
@@ -212,7 +222,8 @@ async function cargarSecop2(nombre) {
       socrataQuery(
         DS,
         `SELECT proveedor_adjudicado as nombre, documento_proveedor as documento,
-                count(id_contrato) as n, sum(valor_del_contrato) as valor
+                count(id_contrato) as n, sum(valor_del_contrato) as valor,
+                sum(case(tipo_de_contrato = '${TIPO_CREDITO_PUBLICO}', valor_del_contrato, true, 0)) as v_credito
          WHERE ${F} AND ${documentoIdentifica()}
          GROUP BY nombre, documento ORDER BY valor DESC LIMIT 15`,
       ),
@@ -267,7 +278,8 @@ async function cargarSecop1(filtro) {
     socrataQuery(
       DS1,
       `SELECT nom_razon_social_contratista as nombre, identificacion_del_contratista as documento,
-              count(uid) as n, sum(${VALOR_SECOP1_SOQL}) as valor
+              count(uid) as n, sum(${VALOR_SECOP1_SOQL}) as valor,
+              sum(case(tipo_de_contrato = 'Crédito' OR upper(detalle_del_objeto_a_contratar) like '%EMPR%STITO%', ${VALOR_SECOP1_SOQL}, true, 0)) as v_credito
        WHERE ${F1} AND ${documentoIdentifica('identificacion_del_contratista')}
        GROUP BY nombre, documento ORDER BY valor DESC LIMIT 15`,
     ),
@@ -351,8 +363,8 @@ function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
       s1.modalidades1.map((r) => ({ modalidad: r.modalidad, n: r.n, valor: r.valor })),
     ),
     contratistas_lista: combinarContratistas(
-      contratistas.map((r) => ({ nombre: r.nombre, documento: r.documento, n: r.n, valor: r.valor })),
-      s1.contratistas1.map((r) => ({ nombre: r.nombre, documento: r.documento, n: r.n, valor: r.valor })),
+      contratistas.map((r) => ({ nombre: r.nombre, documento: r.documento, n: r.n, valor: r.valor, v_credito: r.v_credito })),
+      s1.contratistas1.map((r) => ({ nombre: r.nombre, documento: r.documento, n: r.n, valor: r.valor, v_credito: r.v_credito })),
     ),
     porAnio: combinarPorAnio(porAnio, s1.porAnio1),
     contratos: contratosCombinados,

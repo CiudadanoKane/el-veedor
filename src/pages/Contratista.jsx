@@ -11,7 +11,7 @@ import { ListaBarra } from '../components/ui/ListaBarra'
 import { Methodology } from '../components/ui/Methodology'
 import { usePerfilContratista } from '../hooks/usePerfilContratista'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
-import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta } from '../lib/formatters'
+import { formatCOP, formatCOPLista, formatDate, pct, formatPct, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceEntidad } from '../components/ui/EnlacePerfil'
 import { IndiceSecciones } from '../components/ui/IndiceSecciones'
 import { Seccion } from '../components/ui/Seccion'
@@ -143,7 +143,7 @@ function Perfil({ perfil }) {
             // 8): "Pagado" solo cubre los contratos de SECOP II. Sin el aviso,
             // se leería como si cubriera todo el valor total de arriba.
             perfil.tieneSecop1
-              ? `Pagado en SECOP II: ${formatCOP(perfil.valorPagado)} · ${perfil.totalContratosSecop1.toLocaleString('es-CO')} contratos de SECOP I no reportan pagos`
+              ? `Pagado en SECOP II: ${formatCOP(perfil.valorPagado)} · ${nContratos(perfil.totalContratosSecop1)} de SECOP I sin pagos reportados`
               : `Pagado: ${formatCOP(perfil.valorPagado)}`
           }
         />
@@ -212,7 +212,7 @@ function Perfil({ perfil }) {
               etiqueta: <EnlaceEntidad nombre={e.entidad} />,
               valor: e.valor,
               valorTexto: copActores(e.valor),
-              secundario: `${e.n.toLocaleString('es-CO')} contratos`,
+              secundario: `${nContratos(e.n)}`,
             }))}
           />
         </div>
@@ -273,7 +273,7 @@ export function Contratista() {
 
   return (
     <div>
-      <Volver a="/rankings" etiqueta="Volver a rankings" />
+      <Volver a="/rankings" etiqueta="Ir a Rankings" />
       <QueryState query={query} empty="No encontramos contratos con este documento.">
         {(perfil) =>
           perfil.totalContratos === 0 ? (

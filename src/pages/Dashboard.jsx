@@ -19,7 +19,7 @@ import { ElegirLugar } from '../components/ui/ElegirLugar'
 import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
 import { useColumnas } from '../hooks/useColumnas'
-import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
 import { ESTADO_ACTIVO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
@@ -111,7 +111,7 @@ function DesgloseConteoCuantia({ items, colores }) {
           valor: porCuantia ? e.valor : e.n,
           valorTexto: porCuantia ? formatCOP(e.valor) : undefined,
           secundario: porCuantia
-            ? `${e.n.toLocaleString('es-CO')} contratos`
+            ? `${nContratos(e.n)}`
             : formatCOP(e.valor),
         }))}
       />
@@ -556,7 +556,7 @@ export function Dashboard() {
                 <Cierre
                   suma={items.reduce((a, e) => a + e.n, 0)}
                   total={g?.total}
-                  formato={(n) => `${n.toLocaleString('es-CO')} contratos`}
+                  formato={(n) => `${nContratos(n)}`}
                 />
               </>
             )
@@ -608,7 +608,7 @@ export function Dashboard() {
                   label: t.nombre,
                   valor: t.valor,
                   valorTexto: formatCOP(t.valor),
-                  secundario: `${t.contratos.toLocaleString('es-CO')} contratos`,
+                  secundario: `${nContratos(t.contratos)}`,
                   // Gris y sin el color de la paleta: no son un tipo más.
                   color:
                     t.segmento === SIN_CLASIFICAR || t.segmento === 'resto'
@@ -684,7 +684,7 @@ export function Dashboard() {
               <Cierre
                 suma={data.reduce((a, m) => a + m.n, 0)}
                 total={g?.totalCompetencia}
-                formato={(n) => `${n.toLocaleString('es-CO')} contratos`}
+                formato={(n) => `${nContratos(n)}`}
               />
               {g?.creditos > 0 && (
                 <p className="mt-2 text-nota text-textSecondary leading-snug">

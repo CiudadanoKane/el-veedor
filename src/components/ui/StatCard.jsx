@@ -53,7 +53,9 @@ function Cifra({ value }) {
   return (
     <>
       {numero}
-      <span className="ml-[0.2em] text-[0.5em] font-bold tracking-normal">{unidad}</span>
+      {/* El espacio va dentro, al tamaño de la unidad: así al copiar la cifra
+          queda "$15,9 billones" y no "$15,9billones". */}
+      <span className="text-[0.5em] font-bold tracking-normal">{' '}{unidad}</span>
     </>
   )
 }

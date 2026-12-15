@@ -27,7 +27,7 @@ describe('facetas', () => {
 describe('nombreCorto', () => {
   it('usa la sigla final si la hay, o recorta', () => {
     expect(nombreCorto('Empresa Distrital de Desarrollo y Renovación Urbano Sostenible de Santa Marta- EDUS')).toBe('EDUS')
-    expect(nombreCorto('GOBERNACION DEL MAGDALENA')).toBe('GOBERNACION DEL MAGDALENA')
+    expect(nombreCorto('GOBERNACION DEL MAGDALENA')).toBe('Gobernación del Magdalena')
     expect(nombreCorto('DISTRITO ESPECIAL INDUSTRIAL Y PORTUARIO DE BARRANQUILLA').endsWith('…')).toBe(true)
   })
 })

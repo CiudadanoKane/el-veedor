@@ -335,7 +335,7 @@ export function ConstructorGraficos() {
         <br />
         <strong>% plazo vencido</strong> se calcula sobre los contratos <strong>en
         ejecución</strong>, no sobre el total: no tendría sentido medirlo sobre uno ya cerrado.
-        Las demás tasas (% sin competencia, % con prórroga, adiciones) se ocultan cuando el
+        El valor promedio y las demás tasas (% sin competencia, % con prórroga, adiciones) se ocultan cuando el
         grupo tiene menos de {MIN_MUESTRA} contratos —muy pocos para que un porcentaje
         signifique algo—.
         <br />

@@ -35,7 +35,7 @@ import { contarFuentes } from '../lib/busquedaWeb'
 import { useContratosPorId } from '../hooks/useContratosPorId'
 import { Icon } from '../components/ui/Icon'
 import { lugarAlFinal, lugarAlFinalDeLaFrase, lugarNombrado, municipioUnico, resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
-import { formatCOP, formatDate, formatFechaCorta } from '../lib/formatters'
+import { formatCOP, formatDate, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { ResultadosWeb, ID_PRENSA } from '../components/ui/ResultadosWeb'
 import { esMovilAhora } from '../hooks/useEsMovil'
@@ -351,7 +351,7 @@ function SugerenciaEntidad({ quien, lugar, onElegir }) {
                 >
                   <span className="text-cuerpo text-textPrimary">{e.nombre}</span>
                   <span className="shrink-0 text-micro tabular-nums text-textSecondary">
-                    {e.contratos.toLocaleString('es-CO')} contratos
+                    {nContratos(e.contratos)}
                   </span>
                 </button>
               </li>

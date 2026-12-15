@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useBuscarContratista } from '../../hooks/useBuscarContratista'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
-import { formatCOP } from '../../lib/formatters'
+import { formatCOP, nContratos } from '../../lib/formatters'
 import { AdjudicadosSinContrato } from './AdjudicadosSinContrato'
 
 // Buscador de contratistas que lleva directo al perfil.
@@ -108,7 +108,7 @@ export function BuscadorContratista() {
                     {formatCOP(c.valor)}
                   </span>
                   <span className="block text-micro tabular-nums text-textSecondary">
-                    {c.contratos.toLocaleString('es-CO')} contratos
+                    {nContratos(c.contratos)}
                   </span>
                 </span>
               </Link>

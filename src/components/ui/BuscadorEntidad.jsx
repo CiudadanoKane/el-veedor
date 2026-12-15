@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDirectorioEntidades, filtrarEntidades } from '../../hooks/useDirectorioEntidades'
+import { nContratos } from '../../lib/formatters'
 
 // Buscador de entidades que lleva directo a su perfil.
 //
@@ -75,7 +76,7 @@ export function BuscadorEntidad() {
                   {e.nombre}
                 </span>
                 <span className="shrink-0 text-nota tabular-nums text-textSecondary">
-                  {e.contratos.toLocaleString('es-CO')} contratos
+                  {nContratos(e.contratos)}
                 </span>
               </Link>
             </li>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { nombreCorto } from '../../lib/facetas'
+import { nombreCorto, tipoCorto } from '../../lib/facetas'
 
 // Chips para acotar la lista ya cargada por tipo de contrato o por entidad,
 // con cuántos hay de cada uno (ver lib/facetas.js). Tocar uno filtra al
@@ -35,7 +35,7 @@ export function FiltrosRapidos({ facetas, refino, onCambiar, visibles, total }) 
     )
   }
   const filtrando = refino.tipo || refino.entidad
-  const elegido = [refino.tipo, refino.entidad && nombreCorto(refino.entidad)].filter(Boolean).join(' · ')
+  const elegido = [refino.tipo && tipoCorto(refino.tipo), refino.entidad && nombreCorto(refino.entidad)].filter(Boolean).join(' · ')
 
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1.5" aria-label="Acotar la lista">
@@ -53,7 +53,7 @@ export function FiltrosRapidos({ facetas, refino, onCambiar, visibles, total }) 
       {/* Desde sm, `contents`: los chips quedan en la misma fila que el
           rótulo, como siempre. */}
       <div className={`${abierto ? 'flex basis-full flex-wrap gap-1.5' : 'hidden'} sm:contents`}>
-        {tipos.map((t) => chip('tipo', t, t.valor))}
+        {tipos.map((t) => chip('tipo', t, tipoCorto(t.valor)))}
         {tipos.length > 0 && entidades.length > 0 && (
           <>
             <span className="hidden sm:inline mx-1 text-textSecondary/50" aria-hidden>|</span>

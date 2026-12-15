@@ -57,7 +57,7 @@ const SIGLAS = new Set(`SAS SA SCA ESP ESE IPS EPS ICBF SENA DIAN DANE INVIAS AN
   IMDERS IMDERT IMRD IDER IDERF IERD IRDS ICRD ICTRD IBAL EMTEL ESSMAR DAGMA IPES CIS EDU EDUR EDUP
   EDRU UNE PAP RAP DADSA DTCA DTPA DTAM ITBOY ITRC SETP ICCU CPAMS ESPD APEC ACPC CIDTCA IMTRAC AAPSA
   AMV EPU EMTSI ESPMP HMEP CRIT MADS HIDC IDCBIS IMC ABC ETCR ETCRS CONPES PTAR PTAP CDA CDI QHSE
-  BBVA BPO IBM`.split(/\s+/))
+  BBVA BPO IBM AREMCA EDUBAR`.split(/\s+/))
 const CONECTORES = new Set('de del y e en para por a al con o u sin sobre entre'.split(' '))
 // Los artículos solo tras una preposición: "Secretaría de la Mujer", pero
 // "Club PFC Las Palmas", donde son parte del nombre propio.
@@ -111,5 +111,30 @@ export function limpiarNombre(nombre) {
   // ("PÚBLICOS."), pero no el de una sigla ("S.A.", "LTDA.").
   s = s.replace(/\.{2,}$/, '.')
   if (/[A-Za-zÁÉÍÓÚÑáéíóúñ]{5,}\.$/.test(s) && !/\b(LTDA|Ltda)\.$/.test(s)) s = s.slice(0, -1)
-  return aTitulo(s)
+  return conTildes(aTitulo(s))
+}
+
+// Departamentos y capitales que SECOP escribe sin tilde ("Departamento del
+// Atlantico", "Alcaldia de Ibague"). Es una lista cerrada de nombres
+// propios, así que se puede reponer la tilde sin adivinar. Solo palabras
+// enteras y con mayúscula inicial: "BOLIVAR" ya pasó por aTitulo.
+const TILDES = Object.fromEntries(
+  `Atlántico Bolívar Boyacá Caquetá Chocó Córdoba Guainía Quindío Vaupés Nariño
+  Bogotá Medellín Ibagué Cúcuta Popayán Montería Quibdó Bucaramanga Valledupar
+  Alcaldía Gobernación Educación Institución Región Nación Rehabilitación
+  Policía Atención Corporación Administración Dirección Gestión Información
+  Electrificadora Público Pública Públicos Públicas Técnico Técnica Básica
+  Tecnológico Tecnológica Tecnología Ingeniería Asociación Fundación Construcción`
+    .split(/\s+/)
+    .map((w) => [w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), w])
+    .filter(([sin, con]) => sin !== con),
+)
+
+function conTildes(s) {
+  return s.replace(/[A-Za-z]+/g, (w) => {
+    const con = TILDES[w] ?? TILDES[w.charAt(0).toUpperCase() + w.slice(1)]
+    if (!con) return w
+    // Conserva la capitalización: "alcaldia" → "alcaldía".
+    return w.charAt(0) === w.charAt(0).toLowerCase() ? con.charAt(0).toLowerCase() + con.slice(1) : con
+  })
 }

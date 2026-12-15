@@ -165,7 +165,7 @@ export function Sidebar({ abierto, onCerrar }) {
           <p className="hidden lg:block text-micro text-sideSoft leading-relaxed mt-4">
             Datos públicos de SECOP I y II
           </p>
-          <p className="hidden lg:block text-micro text-sideSoft/60 leading-relaxed mt-1">
+          <p className="hidden lg:block text-micro text-sideSoft/80 leading-relaxed mt-1">
             La plataforma señala patrones, no acusa.
           </p>
         </div>

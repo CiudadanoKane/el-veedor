@@ -20,7 +20,7 @@ import {
 } from '../hooks/useAdicionesPrecalculadas'
 import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
-import { formatCOP, formatCOPFull, formatCOPLista, formatDate, formatPct, pct } from '../lib/formatters'
+import { formatCOP, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { CHART, tooltipProps } from '../lib/chartTheme'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
 import { PESTANAS_ALERTAS, PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
@@ -675,7 +675,7 @@ function RankingCategorias({ filters }) {
                     metric === 'valor' ? copValor(r.valor) : r.contratos.toLocaleString('es-CO'),
                   secundario:
                     metric === 'valor'
-                      ? `${r.contratos.toLocaleString('es-CO')} contratos`
+                      ? `${nContratos(r.contratos)}`
                       : copValor(r.valor),
                   nota: r.segmento !== '—' ? `UNSPSC ${r.segmento}` : null,
                 }))}

@@ -145,6 +145,12 @@ export function formatFechaCorta(dateStr) {
   return `${d.getDate()}\u00a0${MESES_CORTOS[d.getMonth()]}\u00a0${d.getFullYear()}`
 }
 
+// "1 contrato", "2 contratos": el conteo con su plural correcto.
+export function nContratos(n) {
+  const v = Number(n) || 0
+  return `${v.toLocaleString('es-CO')} ${v === 1 ? 'contrato' : 'contratos'}`
+}
+
 // Convierte un número de días a una forma humana (meses / años).
 // Devuelve null si el número de días ya es fácil de leer por sí solo.
 export function humanDuration(days) {

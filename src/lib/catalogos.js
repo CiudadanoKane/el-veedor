@@ -26,6 +26,20 @@ const MODALIDADES_A_LA_VISTA = {
   'Selección Abreviada de Menor Cuantía': 'Selección abreviada de menor cuantía',
   'Licitación pública Obra Publica': 'Licitación pública de obra',
   'Licitación Pública Acuerdo Marco de Precios': 'Licitación pública por Acuerdo Marco de Precios',
+  'Seleccion Abreviada Menor Cuantia Sin Manifestacion Interes': 'Selección abreviada de menor cuantía sin manifestación de interés',
+  // SECOP I (ver MODALIDAD_A_SECOP1)
+  'Contratación Directa (Ley 1150 de 2007)': 'Contratación directa',
+  'Régimen Especial': 'Contratación régimen especial',
+  'Contratación Mínima Cuantía': 'Mínima cuantía',
+  'Selección Abreviada de Menor Cuantía (Ley 1150 de 2007)': 'Selección abreviada de menor cuantía',
+  'Subasta': 'Selección abreviada subasta inversa',
+  'Concurso de Méritos Abierto': 'Concurso de méritos abierto',
+  'Licitación Pública': 'Licitación pública',
+  'Licitación obra pública': 'Licitación pública de obra',
+  'Selección Abreviada servicios de Salud': 'Selección abreviada de servicios de salud',
+  'Selección Abreviada del literal h del numeral 2 del artículo 2 de la Ley 1150 de 2007': 'Selección abreviada (literal h, Ley 1150)',
+  'Concurso de Méritos con Lista Corta': 'Concurso de méritos con lista corta',
+  'Concurso de diseño Arquitectónico': 'Concurso de diseño arquitectónico',
 }
 export function etiquetaModalidad(modalidad) {
   return MODALIDADES_A_LA_VISTA[modalidad] ?? modalidad
