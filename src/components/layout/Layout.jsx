@@ -1,3 +1,4 @@
+import { SelectorPaleta } from './SelectorPaleta'
 import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react'
 import { Outlet, useLocation, useNavigationType, Link } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
@@ -237,6 +238,7 @@ export function Layout() {
       </div>
 
       <NavInferior />
+      <SelectorPaleta />
     </div>
   )
 }

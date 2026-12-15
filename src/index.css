@@ -271,3 +271,63 @@ body.menu-abierto {
 .enlace-perfil {
   color: rgb(var(--c-primary));
 }
+
+
+/* ───────────────────────── LABORATORIO (rama ideas-lectura) ─────────────────
+   Paletas de prueba para comparar en vivo, con la misma letra (Manrope) y el
+   mismo azul de identidad. Las elige el selector flotante (SelectorPaleta).
+   Solo tocan el modo claro: en oscuro manda el tema de siempre. */
+:root[data-paleta='suave']:not([data-theme='dark']) {
+  --c-bg:        245 246 248;  /* gris azulado muy claro: el blanco deja de deslumbrar */
+  --c-surface:   255 255 255;  /* cada sección, una hoja blanca encima */
+  --c-muted:     238 241 245;
+  --c-border:    222 226 232;
+  --c-text-soft:  70  72  78;  /* gris más oscuro: los textos secundarios se leen sin esfuerzo */
+}
+:root[data-paleta='papel']:not([data-theme='dark']) {
+  --c-bg:        249 246 240;  /* papel cálido */
+  --c-surface:   255 255 253;
+  --c-muted:     243 239 231;
+  --c-border:    232 225 213;
+  --c-text:       28  27  24;
+  --c-text-soft:  74  71  64;
+}
+:root[data-paleta='azul']:not([data-theme='dark']) {
+  --c-bg:        240 244 250;  /* el azul de la marca, muy diluido, como fondo */
+  --c-surface:   255 255 255;
+  --c-muted:     233 239 247;
+  --c-border:    214 223 236;
+  --c-primary:    25  82 158;  /* azul algo más vivo: los enlaces se ven antes */
+  --c-text:       18  27  42;
+  --c-text-soft:  66  78  98;
+}
+
+/* Con fondo de color, cada Seccion se vuelve una hoja blanca con esquinas
+   suaves, en vez de la regla negra gruesa: el bloque se lee como una unidad y
+   la regla deja de cortar la página. */
+:root[data-paleta]:not([data-paleta='actual']):not([data-theme='dark']) .seccion {
+  border-top-width: 0;
+  background: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-border));
+  border-radius: 14px;
+  /* En el teléfono la hoja se mete en el margen de la página (−12 px) con el
+     mismo relleno: el contenido conserva su ancho y "$36,6 billones" no parte
+     en dos renglones. */
+  padding: 20px 12px 24px;
+  margin: 0 -12px 14px;
+}
+@media (min-width: 640px) {
+  :root[data-paleta]:not([data-paleta='actual']):not([data-theme='dark']) .seccion {
+    padding: 28px 32px 34px;
+    margin: 0 0 18px;
+  }
+}
+/* La barra de título de sección toma el azul de la marca. */
+:root[data-paleta='azul']:not([data-theme='dark']) .seccion h2 { color: rgb(var(--c-primary)); }
+
+/* Lectura cómoda: letra un punto más grande, sin pesos finos y con más
+   interlineado. Independiente de la paleta. */
+:root[data-lectura='comoda'] .text-nota    { font-size: 13.5px; }
+:root[data-lectura='comoda'] .text-cuerpo  { font-size: 15px; }
+:root[data-lectura='comoda'] .text-lectura { font-size: 16.5px; line-height: 1.7; }
+:root[data-lectura='comoda'] .font-light   { font-weight: 400; }

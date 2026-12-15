@@ -36,7 +36,7 @@ export function Seccion({
   return (
     <section
       id={id}
-      className={`border-t-2 border-textPrimary pt-6 pb-10 ${id ? 'scroll-mt-8' : ''} ${className}`}
+      className={`seccion border-t-2 border-textPrimary pt-6 pb-10 ${id ? 'scroll-mt-8' : ''} ${className}`}
     >
       <div className="flex items-start justify-between gap-6 flex-wrap">
         <div className="min-w-0">
