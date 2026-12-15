@@ -37,6 +37,46 @@ function diasAtraso(c) {
   return dias > 0 ? dias : null
 }
 
+// Línea de tiempo del plazo (dic 2026): una barra de inicio a fin con lo que
+// ya corrió, para ver de un vistazo en qué punto del calendario va el
+// contrato sin restar fechas de cabeza. Es solo el calendario: no dice nada
+// del avance de la obra, que SECOP no reporta. Se omite si faltan las fechas,
+// si están invertidas o si el plazo pasa de 15 años, que casi siempre es un
+// error de registro (el estadio de Barranquilla figura con fin en 2036).
+function LineaDeTiempo({ inicio, fin, atraso }) {
+  if (!inicio || !fin) return null
+  const a = new Date(inicio).getTime()
+  const b = new Date(fin).getTime()
+  if (!(b > a) || a < new Date('2000-01-01').getTime()) return null
+  if (b - a > 15 * 365.25 * 864e5) return null
+  const hoy = Date.now()
+  const frac = Math.min(1, Math.max(0, (hoy - a) / (b - a)))
+  const vencido = atraso != null
+  const estado = vencido
+    ? 'El plazo ya venció y el contrato sigue abierto'
+    : hoy > b
+      ? 'El plazo ya terminó'
+      : hoy < a
+        ? 'El plazo todavía no empieza'
+        : `Ha corrido el ${Math.round(frac * 100)}% del plazo`
+  return (
+    <div>
+      <div className="text-nota text-textSecondary mb-1">El plazo en el calendario</div>
+      <p className={`text-cuerpo font-semibold ${vencido ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
+      <div className="relative h-2 bg-border mt-2.5" aria-hidden="true">
+        <div
+          className={`absolute inset-y-0 left-0 ${vencido ? 'bg-danger' : 'bg-primary'}`}
+          style={{ width: `${frac * 100}%` }}
+        />
+      </div>
+      <div className="flex justify-between gap-3 mt-1.5 text-nota text-textSecondary">
+        <span>Inicio: {formatDate(inicio)}</span>
+        <span className="text-right">Fin: {formatDate(fin)}</span>
+      </div>
+    </div>
+  )
+}
+
 function Fact({ label, value }) {
   return (
     <div>
@@ -142,6 +182,8 @@ export function ContractDetail({ contract: c }) {
           </p>
         </div>
       )}
+
+      <LineaDeTiempo inicio={c.startDate} fin={c.endDate} atraso={atraso} />
 
       {/* Ficha de datos */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">

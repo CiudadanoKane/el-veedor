@@ -137,6 +137,7 @@ function Perfil({ perfil }) {
         />
         <StatCard
           label="Valor total"
+          principal
           value={formatCOP(perfil.valorTotal)}
           sub={
             // SECOP I no reporta ejecución financiera (ver ROADMAP.md sección

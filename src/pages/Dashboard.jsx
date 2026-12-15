@@ -259,6 +259,7 @@ export function Dashboard() {
       nodo: (
         <StatCard
           label="Valor contratado"
+          principal
           fuente={fuenteAmbas}
           value={formatCOPCorto(generales.data?.valor)}
           sub={

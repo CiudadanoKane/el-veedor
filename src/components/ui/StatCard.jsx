@@ -62,7 +62,7 @@ function Cifra({ value }) {
 
 export function StatCard({
   label, value, sub, pct, tone = 'default', loading, error,
-  onToggle, abierta, detalle, accion, reservaPct = true, fuente,
+  onToggle, abierta, detalle, accion, reservaPct = true, fuente, principal = false,
 }) {
   const desplegable = typeof onToggle === 'function'
 
@@ -166,16 +166,28 @@ export function StatCard({
   // Filas: título · cifra · porcentaje · contexto (flexible) · fuente · acción
   const rejilla = 'grid grid-rows-[auto_auto_auto_1fr_auto_auto] h-full'
 
+  // `principal`: EL dato del bloque, una sola tarjeta por fila (dic 2026).
+  // Cuando las cuatro cifras pesan igual, el ojo no sabe por dónde entrar.
+  // Esta lleva un fondo azul apenas perceptible y la regla superior en azul,
+  // sin cambiar tamaños: con el relleno compensado por margen negativo, la
+  // cifra conserva el mismo ancho que las demás y no parte en dos renglones
+  // en el teléfono.
+  const resalte = principal ? 'bg-primary/[0.06] -mx-2.5 px-2.5 pb-3 sm:-mx-3 sm:px-3' : ''
+
   if (!desplegable) {
-    return <div className={`${rejilla} border-t-2 border-transparent pt-4`}>{contenido}</div>
+    return (
+      <div className={`${rejilla} border-t-2 ${principal ? 'border-primary' : 'border-transparent'} pt-4 ${resalte}`}>
+        {contenido}
+      </div>
+    )
   }
 
   return (
     <button
       onClick={onToggle}
       aria-expanded={abierta}
-      className={`group text-left w-full border-t-2 pt-4 ${rejilla} ${
-        abierta ? 'border-textPrimary' : 'border-transparent hover:border-border'
+      className={`group text-left w-full border-t-2 pt-4 ${rejilla} ${resalte} ${
+        abierta ? 'border-textPrimary' : principal ? 'border-primary' : 'border-transparent hover:border-border'
       }`}
     >
       {contenido}
