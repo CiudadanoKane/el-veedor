@@ -31,7 +31,7 @@ const TOP = 10
 const METRICAS = {
   valor: {
     label: 'Valor contratado',
-    color: 'rgb(var(--c-text))',
+    color: 'rgb(var(--c-primary))',
     perCapita: true,
     valorDe: (f, pob, pc) => (pc ? (pob ? f.valor / pob : null) : f.valor),
     formato: (v, pc) => (pc ? formatCOP(v) : formatCOPCorto(v)),
@@ -40,7 +40,7 @@ const METRICAS = {
   },
   contratos: {
     label: 'Nº de contratos',
-    color: 'rgb(var(--c-text))',
+    color: 'rgb(var(--c-primary))',
     perCapita: true,
     valorDe: (f, pob, pc) => (pc ? (pob ? (f.n / pob) * 100000 : null) : f.n),
     formato: (v) => N(Math.round(v)),
@@ -80,7 +80,7 @@ function FilaCiudad({ posicion, nombre, valorTexto, detalle, ancho, color, onQui
   return (
     <li className="py-1">
       <div className="flex items-center gap-3">
-        <span className="w-6 shrink-0 text-micro tabular-nums text-textSecondary text-right leading-tight">
+        <span className="h-6 w-6 shrink-0 rounded-full bg-bg grid place-items-center text-micro font-bold tabular-nums text-textSecondary">
           {posicion}
         </span>
         {/* El nombre es la salida del gráfico: lleva la plataforma entera a ese
@@ -105,9 +105,9 @@ function FilaCiudad({ posicion, nombre, valorTexto, detalle, ancho, color, onQui
             </span>
           )}
         </span>
-        <span className="flex-1 h-[7px] bg-muted overflow-hidden">
+        <span className="flex-1 h-3 rounded-full bg-bg overflow-hidden">
           <span
-            className="block h-full transition-[width] duration-500 ease-out"
+            className="crecer block h-full rounded-full"
             style={{ width: `${ancho}%`, background: color }}
           />
         </span>
@@ -206,7 +206,10 @@ export function ComparacionCiudades() {
         <Segmented value={metrica} onChange={setMetrica} options={OPCIONES} />
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+      {/* Entidades y Total/Per cápita en un mismo renglón: eran tres filas de
+          botones antes de ver una sola ciudad. */}
+      <div className="mt-2.5 flex items-center gap-x-5 gap-y-2 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap">
         <span className="text-nota text-textSecondary font-semibold">
           Entidades
         </span>
@@ -221,7 +224,8 @@ export function ComparacionCiudades() {
       </div>
 
       {registro.perCapita && (
-        <div className="mt-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-nota text-textSecondary font-semibold">Medida</span>
           <Segmented
             value={modo}
             onChange={setModo}
@@ -232,8 +236,11 @@ export function ComparacionCiudades() {
           />
         </div>
       )}
+      </div>
 
-      <p className="mt-3 text-nota text-textSecondary leading-snug max-w-2xl">
+
+      <Methodology>
+        <span className="block mb-3">
         {territorial ? (
           <>
             Solo alcaldías y gobernaciones de SECOP II. Cada gobernación se cuenta en su sede: por
@@ -245,9 +252,7 @@ export function ComparacionCiudades() {
             absorbe la contratación de medio país.
           </>
         )}
-      </p>
-
-      <Methodology>
+        </span>
         <strong>Solo locales</strong> deja solo SECOP II y solo alcaldías y gobernaciones,
         donde la ciudad ubica bien el gasto. Aun así, una gobernación contrata para todo el
         departamento y se cuenta en su sede, que suele ser la capital: esas ciudades quedan algo
@@ -281,7 +286,7 @@ export function ComparacionCiudades() {
         la nota de arriba y el mapa.
       </Methodology>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <QueryState query={query} empty="Sin datos de ciudades.">
           {(porCiudad) => {
             const filas = []
@@ -412,7 +417,7 @@ export function ComparacionCiudades() {
 
             return (
               <>
-                <ul>
+                <ul className="lg:columns-2 gap-x-10 [&>li]:break-inside-avoid">
                   {top.map((c, i) => (
                     <FilaCiudad
                       key={c.clave}
@@ -487,7 +492,7 @@ export function ComparacionCiudades() {
                         const clave = e.target.value
                         if (clave) agregar(clave)
                       }}
-                      className="bg-bg border-0 border-b border-border px-0 py-1.5 text-cuerpo text-textPrimary
+                      className="bg-bg border-0 rounded-full ring-1 ring-border pl-4 pr-8 py-1.5 text-cuerpo font-semibold text-textPrimary
                                  focus:border-textPrimary focus:outline-none cursor-pointer min-w-[190px]"
                     >
                       <option value="">Elegir ciudad…</option>

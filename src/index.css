@@ -360,3 +360,6 @@ body.menu-abierto {
 /* El desglose dentro de un módulo: sin la regla de arriba (el módulo ya lo
    enmarca) y con el título del tamaño de las preguntas. */
 .modulo .subseccion { border-top: 0; padding-top: 0; padding-bottom: 0; }
+.modulo .subseccion > h3 { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.modulo .subseccion > p { font-size: 12.5px; font-weight: 400; margin-top: 6px; }
+.modulo .subseccion > div:last-child { margin-top: 16px; }

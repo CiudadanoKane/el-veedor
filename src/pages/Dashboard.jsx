@@ -762,11 +762,23 @@ function PanoramaPorPreguntas({
     )
   }
 
+  // El desglose se abre como un módulo más, con el color de la tarjeta que lo
+  // abrió: así se ve de dónde sale.
+  const panel = (claves) =>
+    activa && claves.includes(activa) && detalles[activa] ? (
+      <div className={`modulo lg:col-span-6 rounded-xl p-5 sm:p-6 ${TONO[TONO_DETALLE[activa] ?? 'primary'].fondo}`}>
+        {detalles[activa]}
+      </div>
+    ) : null
+
   const vivo = ejecucion.data && g?.valor ? (ejecucion.data.valorVigente / g.valor) * 100 : null
 
   return (
     <>
-      <div className="grid lg:grid-cols-6 gap-3 sm:gap-4">
+      {/* El desglose va en el DOM justo después de su tarjeta: en el teléfono
+          queda debajo de ella, y en pantalla ancha ocupa la fila siguiente
+          mientras grid-flow-dense sube la tarjeta vecina al hueco de al lado. */}
+      <div className="grid lg:grid-cols-6 lg:grid-flow-row-dense gap-3 sm:gap-4">
         <Modulo
           className="lg:col-span-6"
           icono="billete"
@@ -788,6 +800,7 @@ function PanoramaPorPreguntas({
             </div>
           )}
         </Modulo>
+        {panel(['valor', 'contratos'])}
 
         <Modulo
           className="lg:col-span-3"
@@ -823,6 +836,7 @@ function PanoramaPorPreguntas({
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
+        {panel(['competencia'])}
 
         <Modulo
           className="lg:col-span-3"
@@ -844,6 +858,7 @@ function PanoramaPorPreguntas({
             </>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
+        {panel(['vencidos', 'riesgo'])}
 
         <Modulo
           className="lg:col-span-3"
@@ -857,15 +872,9 @@ function PanoramaPorPreguntas({
             <BarraCierre d={cierre.data} pais={nacional?.cierre} />
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
+        {panel(['cierre'])}
       </div>
 
-      {/* El desglose se abre como un módulo más, con el color de la tarjeta
-          que lo abrió: así se ve de dónde sale. */}
-      {activa && detalles[activa] && (
-        <div className={`modulo mt-4 rounded-xl p-5 sm:p-6 ${TONO[TONO_DETALLE[activa] ?? 'primary'].fondo}`}>
-          {detalles[activa]}
-        </div>
-      )}
 
       <div className="mt-6" />
       {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
