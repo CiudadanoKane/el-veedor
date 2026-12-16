@@ -293,7 +293,9 @@ export function MapaColombia() {
   // las otras dos secciones con selector.
   return (
     <Seccion
-      titulo="Distribución por departamento"
+      titulo="¿Dónde se contrata?"
+      tono="primary"
+      icono="lugar"
       intro={registro.descripcion}
     >
       <div>

@@ -25,6 +25,7 @@ import { tasaVencidos } from '../lib/panoramaGeoQueries'
 import { Subseccion } from '../components/ui/Seccion'
 import { Icon } from '../components/ui/Icon'
 import { useConcentracion } from '../hooks/useConcentracion'
+import { TONO } from '../lib/tonos'
 import { deCada } from '../lib/deCada'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
@@ -653,12 +654,6 @@ export function Dashboard() {
 // dinero y su reparto, ámbar para la competencia, rojo para los plazos y verde
 // para el registro. Fondo apenas teñido, filete arriba y un ícono: se
 // distinguen de un vistazo sin gritar.
-const TONO = {
-  primary: { fondo: 'bg-primary/[0.05]', filete: 'border-primary', icono: 'bg-primary/15 text-primary', texto: 'text-primary', barra: 'bg-primary' },
-  warning: { fondo: 'bg-warning/[0.06]', filete: 'border-warning', icono: 'bg-warning/15 text-warning', texto: 'text-warning', barra: 'bg-warning' },
-  danger:  { fondo: 'bg-danger/[0.05]',  filete: 'border-danger',  icono: 'bg-danger/15 text-danger',   texto: 'text-danger',  barra: 'bg-danger' },
-  success: { fondo: 'bg-success/[0.06]', filete: 'border-success', icono: 'bg-success/15 text-success', texto: 'text-success', barra: 'bg-success' },
-}
 
 const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
   const c = TONO[tono]
@@ -804,7 +799,7 @@ function PanoramaPorPreguntas({
           pregunta="¿En cuántas manos está el dinero?"
           pie={<a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">Ver la concentración ↓</a>}
         >
-          {u50 ? (
+          {u50 && u50.pctContr != null && contratistasActores.data ? (
             <div className="space-y-3">
               <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
               <Fila etiqueta={`Se lo llevan ${n(u50.k)} contratistas`} valor={u50.pctContr} tenue />

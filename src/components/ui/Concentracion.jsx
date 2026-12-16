@@ -70,14 +70,14 @@ export function Concentracion({ filters = {}, contratistas, tieneSecop1, titulo,
 
   return (
     <Seccion
-      titulo={titulo || 'Concentración: en cuántas manos está el dinero'}
+      titulo={titulo || '¿Cuántos contratistas se llevan el dinero?'}
+      tono="primary"
+      icono="rankings"
       etiqueta={tieneSecop1 ? 'solo SECOP II' : null}
       intro={
         <>
           {entrada}
-          {!entrada && 'Qué tan pocos contratistas acaparan el valor contratado. '}
-          Cuanto más corta sea la barra de
-          contratistas frente a la de valor, en menos manos está la plata.
+          Cuanto más corta la barra de contratistas frente a la del dinero, en menos manos está.
         </>
       }
       metodologia={

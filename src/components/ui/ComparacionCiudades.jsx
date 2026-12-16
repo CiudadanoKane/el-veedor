@@ -197,14 +197,10 @@ export function ComparacionCiudades() {
 
   return (
     <Seccion
-      titulo="Comparación de ciudades"
-      intro={
-        <>
-          Las ciudades más pobladas del país, comparadas por una misma métrica. En{' '}
-          <strong>per cápita</strong> —por habitante— aparece lo que el total esconde: una
-          capital pequeña puede gastar por persona mucho más que Bogotá.
-        </>
-      }
+      titulo="¿Cómo se comparan las ciudades?"
+      tono="primary"
+      icono="categorias"
+      intro="Las ciudades más pobladas con una misma medida. Por habitante aparece lo que el total esconde."
     >
       <div>
         <Segmented value={metrica} onChange={setMetrica} options={OPCIONES} />

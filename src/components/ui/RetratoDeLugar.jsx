@@ -40,14 +40,10 @@ export function RetratoDeLugar({ lugar }) {
     <>
       {/* Quién recibe el dinero: la pregunta más directa de la veeduría. */}
       <Seccion
-        titulo="Quién recibe el dinero"
-        intro={
-          <>
-            Los cinco contratistas con más valor contratado en {lugar}, sin contar créditos con
-            bancos ni convenios con otras entidades públicas. Cada nombre lleva a su perfil, con
-            todo lo que ha firmado.
-          </>
-        }
+        titulo="¿Quién recibe el dinero?"
+        tono="primary"
+        icono="billete"
+        intro={<>Los cinco contratistas con más valor contratado en {lugar}, sin créditos ni convenios entre entidades.</>}
       >
         <div>
           <QueryState query={ranking} empty="Sin contratistas con datos en este ámbito.">
@@ -99,7 +95,7 @@ export function RetratoDeLugar({ lugar }) {
       </Seccion>
 
       {/* Salidas: la página resume, no reemplaza. */}
-      <Seccion titulo={`Seguir revisando ${lugar}`}>
+      <Seccion titulo={`Seguir revisando ${lugar}`} tono="primary" icono="dashboard">
         <div className="grid gap-3 sm:grid-cols-2 max-w-3xl">
           {[
             ['/senales', 'Señales del día', 'Lo que la plataforma observó hoy en este ámbito.'],

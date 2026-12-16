@@ -52,14 +52,10 @@ export function EvolucionMensual({ filters }) {
 
   return (
     <Seccion
-      titulo="Evolución de la contratación"
-      intro={
-        <>
-          Cómo cambia lo que contrata el Estado a lo largo del tiempo. Cada punto es
-          lo firmado en ese {porAnio ? 'año' : 'mes'}, no un acumulado. Se muestran las
-          dos fuentes por separado: <strong>SECOP II</strong> y <strong>SECOP I</strong>.
-        </>
-      }
+      titulo="¿Cuándo se contrata?"
+      tono="primary"
+      icono="calendario"
+      intro={<>Lo firmado cada {porAnio ? 'año' : 'mes'}, con SECOP II y SECOP I por separado.</>}
       control={
         <FilaControl etiqueta="Período:">
           <Segmented
