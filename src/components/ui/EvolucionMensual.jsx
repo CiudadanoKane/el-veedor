@@ -21,7 +21,7 @@ function formatear(valor, tipo, completo = false) {
 
 // Serie de tiempo: uno de los dos casos donde un gráfico dice algo que una
 // lista no puede. Dos líneas —SECOP II y SECOP I— sin relleno ni adornos.
-export function EvolucionMensual({ filters }) {
+export function EvolucionMensual({ filters, className = '' }) {
   // El periodo y la métrica viven en la URL —prefijo "evol" para no chocar
   // con los otros gráficos del Panorama, que también guardan su vista ahí—,
   // así el enlace reproduce exactamente lo que se estaba mirando y no solo el
@@ -53,6 +53,7 @@ export function EvolucionMensual({ filters }) {
   return (
     <Seccion
       titulo="¿Cuándo se contrata?"
+      className={className}
       tono="primary"
       icono="calendario"
       intro={<>Lo firmado cada {porAnio ? 'año' : 'mes'}, con SECOP II y SECOP I por separado.</>}
@@ -102,7 +103,7 @@ export function EvolucionMensual({ filters }) {
       {/* Ancho topado (~820px): al 100% la serie se estiraba sin límite y en
           pantallas grandes quedaba demasiado ancha. Cómodo para una línea de
           tiempo; donde el contenido ya es más angosto, no cambia nada. */}
-      <div className="mt-6 max-w-[820px]">
+      <div className="mt-4">
         <QueryState query={secop2} empty="Sin datos para este período.">
           {() => (
             <ResponsiveContainer width="100%" height={300}>

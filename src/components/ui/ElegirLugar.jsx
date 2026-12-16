@@ -104,7 +104,7 @@ export function ElegirLugar() {
       disabled={departamentos.isLoading}
       className={CLASE_SELECT}
     >
-      <option value="">{departamentos.isLoading ? 'Cargando…' : 'Departamento'}</option>
+      <option value="">{departamentos.isLoading ? 'Cargando…' : esMovil ? 'Depto.' : 'Departamento'}</option>
       {/* Fuera "No Definido": es el hueco de un registro sin diligenciar, no
           un departamento. La barra de arriba sí lo ofrece, para quien audita
           el dato en sí. */}
@@ -126,7 +126,7 @@ export function ElegirLugar() {
     >
       <option value="">
         {!filters.department
-          ? 'Municipio (opcional)'
+          ? 'Municipio'
           : ciudades.isLoading
             ? 'Cargando…'
             : esMovil ? 'Todo el depto.' : 'Todo el departamento'}
@@ -138,53 +138,46 @@ export function ElegirLugar() {
   )
 
   return (
-    // Laboratorio: con la misma anatomía que los módulos del Panorama (fondo
-    // apenas teñido, esquinas redondeadas, ícono en círculo) en vez de la
-    // franja con borde izquierdo, que desentonaba con las tarjetas de abajo.
-    <section className={`modulo ${TONO.primary.fondo} rounded-xl p-5 sm:p-6 mb-4`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${TONO.primary.icono}`} aria-hidden="true">
-          <Icon name="lugar" className="h-4 w-4" />
-        </span>
-        <p className="basis-[calc(100%-3.5rem)] sm:basis-auto text-cuerpo leading-snug min-w-0">
-          {faltaMunicipio ? (
-            <>Todo es de <strong>{filters.department}</strong>. ¿Bajar a un municipio?</>
-          ) : (
-            <>
-              <strong className="font-bold">¿Cómo contrata tu municipio?</strong>{' '}
-              <span className="text-textSecondary">Ahora ves todo Colombia.</span>
-            </>
-          )}
-        </p>
-
-        {/* La vuelta rápida para quien ya estuvo: un toque en vez de dos. */}
-        {!faltaMunicipio && nombreUltimo && (
+    // Laboratorio: con la misma anatomía que los módulos del Panorama, y en UN
+    // renglón en pantalla ancha —pregunta, los dos selectores y las salidas—:
+    // en dos renglones ocupaba casi un cuarto de pantalla sin dar un dato.
+    <section className={`modulo ${TONO.primary.fondo} rounded-xl px-4 py-3 sm:px-5 mb-4`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="flex items-center gap-3 basis-full lg:basis-auto">
+          <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${TONO.primary.icono}`} aria-hidden="true">
+            <Icon name="lugar" className="h-4 w-4" />
+          </span>
+          <p className="text-cuerpo leading-snug min-w-0 flex-1">
+            {faltaMunicipio
+              ? <>Todo es de <strong>{filters.department}</strong>. ¿Bajar a un municipio?</>
+              : <strong className="font-bold">¿Cómo contrata tu municipio?</strong>}
+          </p>
           <button
-            onClick={() => setAmbito(ultimo.departamento, ultimo.ciudad)}
-            className="toque text-cuerpo font-semibold text-primary enlace-visible"
+            onClick={ocultar}
+            aria-label={faltaMunicipio ? 'Así está bien' : 'Ocultar'}
+            className="toque shrink-0 text-nota text-textSecondary hover:text-textPrimary lg:hidden"
           >
-            Volver a {nombreUltimo}
+            {faltaMunicipio ? 'Así está bien' : '×'}
           </button>
-        )}
+        </div>
 
-        <button
-          onClick={ocultar}
-          aria-label={faltaMunicipio ? 'Así está bien' : 'Ocultar'}
-          className="toque ml-auto shrink-0 text-nota text-textSecondary hover:text-textPrimary"
-        >
-          {faltaMunicipio ? 'Así está bien' : '×'}
-        </button>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 w-full max-w-xl">
-          {faltaMunicipio ? <div className="sm:col-span-2">{selectorMunicipio}</div> : (
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex-1 lg:max-w-md">
+          {faltaMunicipio ? <div className="col-span-2">{selectorMunicipio}</div> : (
             <>
               {selectorDepartamento}
               {selectorMunicipio}
             </>
           )}
         </div>
+
+        {!faltaMunicipio && nombreUltimo && (
+          <button
+            onClick={() => setAmbito(ultimo.departamento, ultimo.ciudad)}
+            className="toque text-nota font-semibold text-primary enlace-visible"
+          >
+            Volver a {nombreUltimo}
+          </button>
+        )}
         {/* El dato del día para quien no tiene un lugar en mente. En el
             teléfono Señales ya está en la barra inferior. */}
         {!faltaMunicipio && (
@@ -192,6 +185,13 @@ export function ElegirLugar() {
             O mira las señales del día →
           </Link>
         )}
+        <button
+          onClick={ocultar}
+          aria-label={faltaMunicipio ? 'Así está bien' : 'Ocultar'}
+          className="toque ml-auto shrink-0 text-nota text-textSecondary hover:text-textPrimary hidden lg:inline"
+        >
+          {faltaMunicipio ? 'Así está bien' : '×'}
+        </button>
       </div>
     </section>
   )
@@ -199,7 +199,7 @@ export function ElegirLugar() {
 
 // py-2 y no el py-0.5 de la barra de arriba: aquí el control se toca con el
 // pulgar.
-const CLASE_SELECT = `w-full bg-bg border-0 rounded-full px-4 py-2
+const CLASE_SELECT = `w-full bg-bg border-0 rounded-full pl-3 pr-7 sm:pl-4 py-1.5
   text-cuerpo font-semibold text-textPrimary cursor-pointer
   ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none
   disabled:opacity-40 disabled:cursor-default`

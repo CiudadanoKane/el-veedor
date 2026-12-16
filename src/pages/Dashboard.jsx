@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo } from 'react'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
 import { Link, useLocation } from 'react-router-dom'
-import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { Segmented } from '../components/ui/Segmented'
@@ -594,17 +593,13 @@ export function Dashboard() {
           vista, y el subtítulo ya dice de qué va. Es el criterio de un
           periódico: la edición nacional se rotula "Nacional", la local lleva
           el nombre de la ciudad. */}
-      <PageHeader
-        title={hayLugar ? lugar : 'Panorama nacional de la contratación'}
-        subtitle={
-          hayLugar
-            ? `Todo lo que la plataforma sabe de la contratación en ${lugar}, en una sola lectura.`
-            // Ya no manda a "arriba" a buscar los selectores: elegir el lugar
-            // es ahora un bloque propio justo debajo (ver ElegirLugar). Repetir
-            // la instrucción sobraba y además señalaba al sitio equivocado.
-            : 'Cómo está contratando Colombia hoy. Cada cifra se puede desplegar para ver de dónde sale.'
-        }
-      />
+      {/* Laboratorio (dic 2026): título compacto y sin subtítulo. El
+          PageHeader con su entrada ocupaba, junto con el selector de lugar,
+          casi media pantalla antes del primer dato; las tarjetas ya dicen de
+          qué va cada cosa. */}
+      <h1 className="font-display font-extrabold text-textPrimary tracking-[-0.03em] leading-tight text-[1.75rem] sm:text-[2rem] mb-4">
+        {hayLugar ? lugar : 'Panorama nacional'}
+      </h1>
 
       {/* Las ocho cifras salen de una sola consulta (ver useDashboardStats), así
           que basta un aviso para todas —y un solo Reintentar—. Va arriba del
@@ -862,10 +857,14 @@ function PanoramaPorPreguntas({
       {activa && detalles[activa] && <div className="mt-6">{detalles[activa]}</div>}
 
       <div className="mt-6" />
-      <EvolucionMensual filters={filters} />
+      {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
+          lado: cada una sola dejaba media pantalla vacía a la derecha. */}
+      <div className="grid lg:grid-cols-2 gap-x-4">
+        <EvolucionMensual filters={filters} className={hayLugar ? '' : 'lg:col-span-2'} />
+        {hayLugar && <RetratoDeLugar lugar={lugar} />}
+      </div>
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
-      {hayLugar && <RetratoDeLugar lugar={lugar} />}
     </>
   )
 }
