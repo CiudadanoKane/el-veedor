@@ -338,6 +338,7 @@ function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
     valorTotal: numero(g.valor) + numero(g1.valor),
     // SECOP I no reporta ejecución financiera: "Pagado" solo cubre SECOP II.
     valorPagado: numero(g.pagado),
+    valorSecop2: numero(g.valor),
     // SECOP II si la entidad tiene contratos ahí: sumar las dos fuentes contaría
     // dos veces a quien está en ambas (INDER Medellín: 9.324 contra 7.148 reales)
     // y mezclaría dos formas de registrar la modalidad. Ver soqlGeneralesSecop1.

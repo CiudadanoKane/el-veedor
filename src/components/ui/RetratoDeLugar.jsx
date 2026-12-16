@@ -29,7 +29,7 @@ const N = (x) => (x ?? 0).toLocaleString('es-CO')
 // contra el primero, para que se note cuánto pesa cada uno frente a él.
 // Con `onElegir`, cada fila es un botón: tocarla la elige (y otra vez, la
 // suelta). La elegida se marca y las demás se apagan un poco.
-function TopCinco({ items, onElegir, elegido }) {
+export function TopCinco({ items, onElegir, elegido }) {
   const [p, ...resto] = items
   const max = p?.valor || 1
   const fila = (it, base) => {
