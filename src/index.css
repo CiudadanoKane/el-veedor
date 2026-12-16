@@ -356,3 +356,7 @@ body.menu-abierto {
 .modulo .lb-pista { height: 8px; border-radius: 9999px; background: rgb(var(--c-bg)); }
 .modulo .lb-barra:not([style*="var(--c-"]):not([style*="#"]) { border-radius: 9999px; }
 .modulo .lb-barra[style*="--c-text)"] { background: rgb(var(--c-primary)) !important; border-radius: 9999px; min-width: 6px; }
+
+/* El desglose dentro de un módulo: sin la regla de arriba (el módulo ya lo
+   enmarca) y con el título del tamaño de las preguntas. */
+.modulo .subseccion { border-top: 0; padding-top: 0; padding-bottom: 0; }

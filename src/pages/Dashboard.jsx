@@ -597,7 +597,7 @@ export function Dashboard() {
           PageHeader con su entrada ocupaba, junto con el selector de lugar,
           casi media pantalla antes del primer dato; las tarjetas ya dicen de
           qué va cada cosa. */}
-      <h1 className="font-display font-extrabold text-textPrimary tracking-[-0.03em] leading-tight text-[1.75rem] sm:text-[2rem] mb-4">
+      <h1 className="font-display font-extrabold text-textPrimary tracking-[-0.04em] leading-[1.05] text-titulo-1 sm:text-[2.75rem] mb-5">
         {hayLugar ? lugar : 'Panorama nacional'}
       </h1>
 
@@ -722,6 +722,8 @@ function DiezCuadros({ valor, tono = 'danger' }) {
 
 const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2 [&_b]:font-bold [&_b]:text-textPrimary [&_b]:whitespace-nowrap">{children}</p>
 
+const TONO_DETALLE = { competencia: 'warning', vencidos: 'danger', riesgo: 'danger', cierre: 'success' }
+
 function PanoramaPorPreguntas({
   g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
   nacional, aqui, activa, alternar, detalles, filters, hayLugar, lugar,
@@ -797,6 +799,9 @@ function PanoramaPorPreguntas({
             <div className="space-y-3">
               <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
               <Fila etiqueta={<>Se lo llevan <b>{n(u50.k)} contratistas</b></>} valor={u50.pctContr} tenue />
+              {conc.data?.uno != null && (
+                <Fila etiqueta={<>El más grande, <b>solo</b>, se lleva</>} valor={conc.data.uno} />
+              )}
               <Leyenda><b>{n(u50.k)}</b> de <b>{n(contratistasActores.data)}</b> contratistas ({formatPct(u50.pctContr, 2)}), que trabajan con <b>{n(entidadesActoras.data)}</b> entidades.</Leyenda>
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
@@ -820,7 +825,7 @@ function PanoramaPorPreguntas({
         </Modulo>
 
         <Modulo
-          className="lg:col-span-2"
+          className="lg:col-span-3"
           pregunta="¿Se cumplen los plazos?"
           tono="danger"
           icono="reloj"
@@ -830,7 +835,7 @@ function PanoramaPorPreguntas({
           {aqui.recientes != null ? (
             <>
               <Cifra tono="danger">{deCada(aqui.recientes)}</Cifra>
-              <p className="text-cuerpo mt-2 mb-3">contratos en curso ya pasaron su <b>fecha de fin</b></p>
+              <p className="text-cuerpo mt-2 mb-3 [&_b]:font-bold">contratos en curso ya pasaron su fecha de fin (<b>{formatPct(aqui.recientes)}</b>)</p>
               <DiezCuadros valor={aqui.recientes} />
               <Leyenda>
                 {mora.data && <><b>{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar. </>}
@@ -841,7 +846,7 @@ function PanoramaPorPreguntas({
         </Modulo>
 
         <Modulo
-          className="lg:col-span-4"
+          className="lg:col-span-3"
           pregunta="¿Queda bien registrado lo que termina?"
           tono="success"
           icono="noticias"
@@ -854,7 +859,13 @@ function PanoramaPorPreguntas({
         </Modulo>
       </div>
 
-      {activa && detalles[activa] && <div className="mt-6">{detalles[activa]}</div>}
+      {/* El desglose se abre como un módulo más, con el color de la tarjeta
+          que lo abrió: así se ve de dónde sale. */}
+      {activa && detalles[activa] && (
+        <div className={`modulo mt-4 rounded-xl p-5 sm:p-6 ${TONO[TONO_DETALLE[activa] ?? 'primary'].fondo}`}>
+          {detalles[activa]}
+        </div>
+      )}
 
       <div className="mt-6" />
       {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
@@ -883,7 +894,7 @@ function BarraCierre({ d, pais }) {
       <div className="flex h-8 w-full overflow-hidden rounded-md bg-surface" aria-hidden="true">
         {partes.map((p) => <div key={p.k} className={`crecer ${p.c}`} style={{ width: `${(p.v / d.total) * 100}%` }} />)}
       </div>
-      <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-cuerpo">
+      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-cuerpo">
         {partes.map((p) => (
           <li key={p.k} className="flex items-center gap-2">
             <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />

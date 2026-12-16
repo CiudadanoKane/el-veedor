@@ -102,7 +102,7 @@ export function Seccion({
 // Panorama.
 export function Subseccion({ titulo, intro, metodologia, children }) {
   return (
-    <section className="border-t border-border pt-5 pb-2">
+    <section className="subseccion border-t border-border pt-5 pb-2">
       <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] leading-tight">
         {titulo}
       </h3>
