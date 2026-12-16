@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from './QueryState'
 import { ListaBarra } from './ListaBarra'
-import { EnlaceContratista } from './EnlacePerfil'
+import { EnlaceContratista, EnlaceEntidad } from './EnlacePerfil'
 import { useFilters } from '../../context/FiltersContext'
-import { useRankingContratistas } from '../../hooks/useRankings'
+import { useRankingContratistas, useRankingEntidades } from '../../hooks/useRankings'
 import { formatCOPCorto, formatCOPLista } from '../../lib/formatters'
 import { Seccion } from './Seccion'
 import { socrataQuery } from '../../lib/socrataClient'
@@ -26,6 +26,7 @@ const N = (x) => (x ?? 0).toLocaleString('es-CO')
 export function RetratoDeLugar({ lugar }) {
   const { filters, rutaConAmbito } = useFilters()
   const ranking = useRankingContratistas(filters)
+  const entidades = useRankingEntidades(filters)
   // El ranking deja fuera los contratos sin contratista identificado, así que
   // su porcentaje va sobre ese mismo universo: el total de Concentración. Antes
   // se dividía entre todo SECOP II y el mismo contratista salía con dos cifras en
@@ -38,6 +39,46 @@ export function RetratoDeLugar({ lugar }) {
 
   return (
     <>
+      {/* Quién contrata: la otra mitad de la pregunta. Gemela de la de abajo. */}
+      <Seccion
+        titulo="¿Quién contrata?"
+        tono="primary"
+        icono="lugar"
+        intro={<>Las cinco entidades que más valor han contratado en {lugar}, en SECOP II.</>}
+      >
+        <QueryState query={entidades} empty="Sin entidades con datos en este ámbito.">
+          {(filas) => {
+            const top = [...filas].sort((a, b) => b.valorTotal - a.valorTotal).slice(0, 5)
+            if (!top.length) return <p className="py-8 text-center text-textSecondary">Sin datos suficientes.</p>
+            return (
+              <>
+                <ListaBarra
+                  relativa
+                  sinPorcentaje
+                  items={top.map((r, _, todos) => ({
+                    clave: r.entidad,
+                    label: r.entidad,
+                    etiqueta: <EnlaceEntidad nombre={r.entidad} />,
+                    valor: r.valorTotal,
+                    valorTexto: formatCOPLista(todos.map((x) => x.valorTotal))(r.valorTotal),
+                    secundario: `${N(r.contratos)} contratos · ${N(r.proveedores)} contratistas`,
+                  }))}
+                />
+                <p className="mt-3 text-micro text-textSecondary/80 leading-snug">
+                  Las barras comparan a las cinco entre sí: la más larga es la de la primera.
+                </p>
+                <Link
+                  to={rutaConAmbito('/rankings')}
+                  className="mt-4 inline-block text-nota font-semibold text-primary enlace-sutil"
+                >
+                  Ver todas las entidades →
+                </Link>
+              </>
+            )
+          }}
+        </QueryState>
+      </Seccion>
+
       {/* Quién recibe el dinero: la pregunta más directa de la veeduría. */}
       <Seccion
         titulo="¿Quién recibe el dinero?"
@@ -96,7 +137,14 @@ export function RetratoDeLugar({ lugar }) {
         </div>
       </Seccion>
 
-      {/* Salidas: la página resume, no reemplaza. */}
+    </>
+  )
+}
+
+// Salidas: la página resume, no reemplaza.
+export function SeguirRevisando({ lugar }) {
+  const { rutaConAmbito } = useFilters()
+  return (
       <Seccion titulo={`Seguir revisando ${lugar}`} tono="primary" icono="dashboard" className="lg:col-span-2">
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -120,6 +168,5 @@ export function RetratoDeLugar({ lugar }) {
           ))}
         </div>
       </Seccion>
-    </>
   )
 }

@@ -9,7 +9,6 @@ import { FilaControl } from '../components/ui/FilaControl'
 import { EvolucionMensual } from '../components/ui/EvolucionMensual'
 import { MapaColombia } from '../components/ui/MapaColombia'
 import { ComparacionCiudades } from '../components/ui/ComparacionCiudades'
-import { RetratoDeLugar } from '../components/ui/RetratoDeLugar'
 import { FuenteCaida } from '../components/ui/FuenteCaida'
 import { VideoTutorial } from '../components/ui/VideoTutorial'
 import { ElegirLugar } from '../components/ui/ElegirLugar'
@@ -25,6 +24,8 @@ import { Icon } from '../components/ui/Icon'
 import { useConcentracion } from '../hooks/useConcentracion'
 import { TONO } from '../lib/tonos'
 import { deCada } from '../lib/deCada'
+import { useEvolucion } from '../hooks/useEvolucion'
+import { RetratoDeLugar, SeguirRevisando } from '../components/ui/RetratoDeLugar'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
 //
@@ -849,6 +850,44 @@ function AntiguedadVencidos({ d }) {
   )
 }
 
+// Valor firmado por año, en barras sin ejes: da el tiempo a la cifra total sin
+// ocupar una sección. SECOP II y SECOP I van apiladas (SECOP I más clara)
+// porque juntas son lo contratado ese año; el último año completo va resaltado.
+function BarrasPorAnio({ filters }) {
+  const { data, secop1 } = useEvolucion(filters, '5a')
+  const filas = (data ?? []).map((d) => ({ anio: d.etiqueta, v2: d.valor ?? 0, v1: d.valor1 ?? 0 }))
+  if (!filas.length) return <div className="h-24 bg-border/40 rounded-md animate-pulse" />
+  const max = Math.max(...filas.map((f) => f.v2 + f.v1), 1)
+  return (
+    <div>
+      <p className="text-nota text-textSecondary mb-2">
+        Firmado cada año{secop1.isLoading ? ' (cargando SECOP I…)' : ''}
+      </p>
+      <div className="flex items-end gap-2 h-24" aria-hidden="true">
+        {filas.map((f, i) => {
+          const ultimo = i === filas.length - 1
+          return (
+            <div key={f.anio} className="flex-1 h-full flex flex-col justify-end items-center">
+              <span className={`text-[11px] tabular-nums mb-1 whitespace-nowrap ${ultimo ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>
+                {formatCOPCorto(f.v2 + f.v1).replace(/ (billones|mil millones|millones)$/, (m) => ({ ' billones': ' bill.', ' mil millones': ' mil M', ' millones': ' M' })[m])}
+              </span>
+              <div className="w-full max-w-[3rem] flex flex-col justify-end rounded-t-md overflow-hidden" style={{ height: `${((f.v2 + f.v1) / max) * 100}%` }}>
+                {f.v1 > 0 && <div className="bg-primary/35" style={{ height: `${(f.v1 / (f.v2 + f.v1)) * 100}%` }} />}
+                <div className={`flex-1 ${ultimo ? 'bg-primary' : 'bg-primary/70'}`} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex gap-2 mt-1">
+        {filas.map((f, i) => (
+          <span key={f.anio} className={`flex-1 text-center text-[11px] tabular-nums ${i === filas.length - 1 ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>{f.anio}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const TONO_DETALLE = { competencia: 'warning', vencidos: 'danger', riesgo: 'danger', cierre: 'success' }
 
 function PanoramaPorPreguntas({
@@ -901,13 +940,14 @@ function PanoramaPorPreguntas({
           pie={<>{enlace('valor', 'Qué se contrata')}{enlace('contratos', 'En qué estado están')}</>}
         >
           {cargando ? <div className="h-9 w-48 bg-border/60 animate-pulse" /> : (
-            <div className="grid lg:grid-cols-[auto_1fr] gap-x-10 gap-y-4 items-end">
+            <div className="grid lg:grid-cols-[auto_1fr_1fr] gap-x-10 gap-y-6 items-end">
               <div>
                 <Cifra grande>{formatCOPCorto(g?.valor)}</Cifra>
                 <p className="text-cuerpo mt-2">en <b>{n(g?.total)} contratos</b>, en todo el historial de SECOP</p>
               </div>
+              <BarrasPorAnio filters={filters} />
               {vivo != null && (
-                <div className="max-w-xl">
+                <div>
                   <Fila etiqueta="Sigue vigente" texto={formatCOPCorto(ejecucion.data.valorVigente)} valor={vivo} />
                   <Leyenda><b>{n(ejecucion.data.nVigente)} contratos</b> con el plazo corriendo; el resto ya terminó.</Leyenda>
                 </div>
@@ -1016,8 +1056,9 @@ function PanoramaPorPreguntas({
       {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
           lado: cada una sola dejaba media pantalla vacía a la derecha. */}
       <div className="grid lg:grid-cols-2 gap-x-4">
-        <EvolucionMensual filters={filters} className={hayLugar ? '' : 'lg:col-span-2'} />
         {hayLugar && <RetratoDeLugar lugar={lugar} />}
+        <EvolucionMensual filters={filters} className="lg:col-span-2" />
+        {hayLugar && <SeguirRevisando lugar={lugar} />}
       </div>
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}

@@ -22,7 +22,7 @@ import { Ayuda } from './Ayuda'
 // Para un top 5 dentro de un universo grande: si cada uno es el 1% del total,
 // todas las barras salen iguales de cortas y no se ve quién pesa más. El
 // porcentaje escrito sigue siendo sobre el total.
-export function ListaBarra({ items, total, apilada = false, colores, relativa = false }) {
+export function ListaBarra({ items, total, apilada = false, colores, relativa = false, sinPorcentaje = false }) {
   const suma = total ?? items.reduce((a, x) => a + x.valor, 0)
   const mayor = Math.max(...items.map((x) => x.valor), 0)
   if (!suma) return <p className="text-cuerpo text-textSecondary">Sin datos.</p>
@@ -68,9 +68,11 @@ export function ListaBarra({ items, total, apilada = false, colores, relativa = 
                 <span className="shrink-0 text-cuerpo font-bold tabular-nums text-textPrimary">
                   {it.valorTexto ?? it.valor.toLocaleString('es-CO')}
                 </span>
-                <span className="shrink-0 w-14 text-right text-cuerpo tabular-nums text-textSecondary">
-                  {formatPct(porcentaje)}
-                </span>
+                {!sinPorcentaje && (
+                  <span className="shrink-0 w-14 text-right text-cuerpo tabular-nums text-textSecondary">
+                    {formatPct(porcentaje)}
+                  </span>
+                )}
               </div>
 
               {/* Barra proporcional */}
