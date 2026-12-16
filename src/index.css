@@ -273,65 +273,6 @@ body.menu-abierto {
 }
 
 
-/* ───────────────────────── LABORATORIO (rama ideas-lectura) ─────────────────
-   Paletas de prueba para comparar en vivo, con la misma letra (Manrope) y el
-   mismo azul de identidad. Las elige el selector flotante (SelectorPaleta).
-   Solo tocan el modo claro: en oscuro manda el tema de siempre. */
-:root[data-paleta='suave']:not([data-theme='dark']) {
-  --c-bg:        245 246 248;  /* gris azulado muy claro: el blanco deja de deslumbrar */
-  --c-surface:   255 255 255;  /* cada sección, una hoja blanca encima */
-  --c-muted:     238 241 245;
-  --c-border:    222 226 232;
-  --c-text-soft:  70  72  78;  /* gris más oscuro: los textos secundarios se leen sin esfuerzo */
-}
-:root[data-paleta='papel']:not([data-theme='dark']) {
-  --c-bg:        249 246 240;  /* papel cálido */
-  --c-surface:   255 255 253;
-  --c-muted:     243 239 231;
-  --c-border:    232 225 213;
-  --c-text:       28  27  24;
-  --c-text-soft:  74  71  64;
-}
-:root[data-paleta='azul']:not([data-theme='dark']) {
-  --c-bg:        240 244 250;  /* el azul de la marca, muy diluido, como fondo */
-  --c-surface:   255 255 255;
-  --c-muted:     233 239 247;
-  --c-border:    214 223 236;
-  --c-primary:    25  82 158;  /* azul algo más vivo: los enlaces se ven antes */
-  --c-text:       18  27  42;
-  --c-text-soft:  66  78  98;
-}
-
-/* Con fondo de color, cada Seccion se vuelve una hoja blanca con esquinas
-   suaves, en vez de la regla negra gruesa: el bloque se lee como una unidad y
-   la regla deja de cortar la página. */
-:root[data-paleta]:not([data-paleta='actual']):not([data-theme='dark']) .seccion {
-  border-top-width: 0;
-  background: rgb(var(--c-surface));
-  border: 1px solid rgb(var(--c-border));
-  border-radius: 14px;
-  /* En el teléfono la hoja se mete en el margen de la página (−12 px) con el
-     mismo relleno: el contenido conserva su ancho y "$36,6 billones" no parte
-     en dos renglones. */
-  padding: 20px 12px 24px;
-  margin: 0 -12px 14px;
-}
-@media (min-width: 640px) {
-  :root[data-paleta]:not([data-paleta='actual']):not([data-theme='dark']) .seccion {
-    padding: 28px 32px 34px;
-    margin: 0 0 18px;
-  }
-}
-/* La barra de título de sección toma el azul de la marca. */
-:root[data-paleta='azul']:not([data-theme='dark']) .seccion h2 { color: rgb(var(--c-primary)); }
-
-/* Lectura cómoda: letra un punto más grande, sin pesos finos y con más
-   interlineado. Independiente de la paleta. */
-:root[data-lectura='comoda'] .text-nota    { font-size: 13.5px; }
-:root[data-lectura='comoda'] .text-cuerpo  { font-size: 15px; }
-:root[data-lectura='comoda'] .text-lectura { font-size: 16.5px; line-height: 1.7; }
-:root[data-lectura='comoda'] .font-light   { font-weight: 400; }
-
 /* Las barras del Panorama crecen de izquierda a derecha al aparecer: un gesto
    breve que lleva el ojo hacia lo que mide cada una. Sin movimiento para quien
    lo pidió en su sistema. */
@@ -364,39 +305,22 @@ body.menu-abierto {
 .modulo .subseccion > p { font-size: 12.5px; font-weight: 400; margin-top: 6px; }
 .modulo .subseccion > div:last-child { margin-top: 16px; }
 
-/* ===== Laboratorio (dic 2026): variantes de tarjeta =====
-   Cada módulo declara su tema en data-tono. La base sigue siendo el fondo
-   teñido; las variantes prueban el borde completo y la tarjeta blanca con
-   sombra. */
-.modulo[data-tono='primary'] { --tono: var(--c-primary); }
-.modulo[data-tono='warning'] { --tono: var(--c-warning); }
-.modulo[data-tono='danger']  { --tono: var(--c-danger); }
-.modulo[data-tono='success'] { --tono: var(--c-success); }
-
-/* Tarjeta blanca y el color del tema solo en el borde, completo. */
-html[data-tarjeta='borde'] .modulo {
-  background: rgb(var(--c-bg)) !important;
-  box-shadow: inset 0 0 0 2px rgb(var(--tono) / 0.7);
-}
-
-/* Tarjeta blanca con una sombra sutil abajo y a la derecha. */
-html[data-tarjeta='sombra'] .modulo {
+/* Tarjetas del Panorama: blancas, con un borde fino y una sombra suave abajo
+   y a la derecha que les da profundidad. El color de cada tema vive en el
+   ícono, la cifra, las barras y las etiquetas, no en el fondo. */
+.modulo {
   background: rgb(var(--c-bg)) !important;
   box-shadow: 0 0 0 1px rgb(var(--c-border) / 0.7), 5px 6px 16px -6px rgb(0 0 0 / 0.18);
 }
-html[data-theme='dark'][data-tarjeta='sombra'] .modulo {
+[data-theme='dark'] .modulo {
   background: rgb(var(--c-muted)) !important;
   box-shadow: 0 0 0 1px rgb(var(--c-border)), 5px 6px 16px -6px rgb(0 0 0 / 0.6);
 }
 /* Sobre blanco, lo que era blanco dentro (pistas de barra, botones,
    selectores) pasa a gris para no desaparecer. */
-html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .bg-surface,
-html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .bg-bg,
-html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .lb-pista,
-html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']),
-html[data-tarjeta='borde'] .modulo .bg-surface,
-html[data-tarjeta='borde'] .modulo .bg-bg,
-html[data-tarjeta='borde'] .modulo .lb-pista,
-html[data-tarjeta='borde'] .modulo .seg-btn:not([aria-pressed='true']) {
+:root:not([data-theme='dark']) .modulo .bg-surface,
+:root:not([data-theme='dark']) .modulo .bg-bg,
+:root:not([data-theme='dark']) .modulo .lb-pista,
+:root:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']) {
   background: rgb(var(--c-muted)) !important;
 }
