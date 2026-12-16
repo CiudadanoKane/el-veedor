@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, ReferenceArea,
 } from 'recharts'
 import { QueryState } from './QueryState'
 import { Methodology } from './Methodology'
@@ -52,6 +53,36 @@ export function EvolucionMensual({ filters, className = '' }) {
 
   const tipo = METRICAS[metrica].tipo
 
+  // Acercarse a un tramo: se arrastra sobre la gráfica (inicio → fin) y al
+  // soltar queda solo ese tramo, con su total. Doble clic o "Ver todo" vuelve.
+  // Se guarda por etiqueta, que es única por período, y se suelta solo al
+  // cambiar de período o de lugar porque esas etiquetas dejan de existir.
+  const [arrastre, setArrastre] = useState(null) // { desde, hasta } mientras se arrastra
+  const [tramo, setTramo] = useState(null) // { desde, hasta } ya elegido
+  const etiquetas = (data ?? []).map((d) => d.etiqueta)
+  const iDe = (e) => etiquetas.indexOf(e)
+  const tramoValido = tramo && iDe(tramo.desde) !== -1 && iDe(tramo.hasta) !== -1 ? tramo : null
+  const [ia, ib] = tramoValido ? [iDe(tramoValido.desde), iDe(tramoValido.hasta)].sort((a, b) => a - b) : [0, etiquetas.length - 1]
+  const datosVista = tramoValido ? (data ?? []).slice(ia, ib + 1) : data
+  const sePuedeArrastrar = (datosVista?.length ?? 0) > 2
+  const soltar = () => {
+    if (arrastre && arrastre.desde !== arrastre.hasta) setTramo(arrastre)
+    setArrastre(null)
+  }
+  // El período bajo el cursor se calcula por posición: la gráfica no informa
+  // el punto si el clic empieza sin un movimiento previo. El área de dibujo es
+  // la rejilla, menos el relleno de 12 px del eje X a cada lado.
+  const etiquetaEn = (ev) => {
+    const rejilla = ev.currentTarget.querySelector('.recharts-cartesian-grid')
+    const n = datosVista?.length ?? 0
+    if (!rejilla || n < 2) return null
+    const caja = rejilla.getBoundingClientRect()
+    const x0 = caja.left + 12, x1 = caja.right - 12
+    const i = Math.round(((ev.clientX - x0) / (x1 - x0)) * (n - 1))
+    return datosVista[Math.max(0, Math.min(n - 1, i))].etiqueta
+  }
+  const sumar = (k) => datosVista?.reduce((s, d) => s + (d[k] ?? 0), 0) ?? 0
+
   return (
     <Seccion
       titulo="¿Cuándo se contrata?"
@@ -80,8 +111,40 @@ export function EvolucionMensual({ filters, className = '' }) {
       <div className="mt-4">
         <QueryState query={secop2} empty="Sin datos para este período.">
           {() => (
+            <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-h-8 mb-1 text-nota">
+              {tramoValido ? (
+                <>
+                  <span className="text-textPrimary">
+                    De <b>{datosVista[0]?.etiqueta}</b> a <b>{datosVista[datosVista.length - 1]?.etiqueta}</b>
+                    {tipo !== 'porcentaje' && (
+                      <>: <b className="text-primary">{formatear(sumar(metrica), tipo)}</b> en SECOP II{secop1Viable && sumar(`${metrica}1`) > 0 && <> y <b>{formatear(sumar(`${metrica}1`), tipo)}</b> en SECOP I</>}</>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTramo(null)}
+                    className="rounded-full bg-primary text-bg font-bold px-3 leading-7 hover:bg-primary/90"
+                  >
+                    Ver todo ×
+                  </button>
+                </>
+              ) : sePuedeArrastrar && (
+                <span className="text-textSecondary hidden [@media(hover:hover)]:inline">
+                  <b className="font-semibold text-textPrimary">Arrastra sobre la gráfica</b> para acercarte a un período y ver su total.
+                </span>
+              )}
+            </div>
+            <div
+              className={`[&_*:focus]:outline-none ${sePuedeArrastrar ? '[@media(hover:hover)]:cursor-col-resize select-none' : ''}`}
+              onDoubleClick={() => setTramo(null)}
+              onMouseLeave={() => setArrastre(null)}
+              onMouseDown={(ev) => { if (!sePuedeArrastrar || ev.button !== 0) return; const e = etiquetaEn(ev); if (e) setArrastre({ desde: e, hasta: e }) }}
+              onMouseMove={(ev) => { if (!arrastre) return; const e = etiquetaEn(ev); if (e) setArrastre((a) => a && { ...a, hasta: e }) }}
+              onMouseUp={soltar}
+            >
             <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+              <LineChart data={datosVista} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid stroke={CHART.grid} strokeDasharray="0" vertical={false} />
                 <XAxis
                   dataKey="etiqueta"
@@ -122,6 +185,9 @@ export function EvolucionMensual({ filters, className = '' }) {
                   activeDot={{ r: 7, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
+                {arrastre && arrastre.desde !== arrastre.hasta && (
+                  <ReferenceArea x1={arrastre.desde} x2={arrastre.hasta} fill={CHART.primary} fillOpacity={0.12} stroke={CHART.primary} strokeOpacity={0.4} />
+                )}
                 {secop1Viable && (
                   <Line
                     name="SECOP I"
@@ -139,6 +205,8 @@ export function EvolucionMensual({ filters, className = '' }) {
                 )}
               </LineChart>
             </ResponsiveContainer>
+            </div>
+            </>
           )}
         </QueryState>
 
