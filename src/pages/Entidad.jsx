@@ -213,6 +213,7 @@ function Perfil({ perfil, refNacional }) {
         />
         <StatCard
           label="Valor comprometido"
+          principal
           value={formatCOP(perfil.valorTotal)}
           sub={
             // SECOP I no reporta pagos (ver ROADMAP.md sección 8): "Pagado" solo

@@ -18,8 +18,13 @@ import { Ayuda } from './Ayuda'
 // ser algo más que texto —hoy, el enlace al perfil del contratista en el
 // Panorama de un municipio—. Misma razón que `ayuda` para no meterlo en
 // `label`: ese sigue siendo la cadena limpia que viaja al `title`.
-export function ListaBarra({ items, total, apilada = false, colores }) {
+// `relativa`: la barra mide frente al primero de la lista, no frente al total.
+// Para un top 5 dentro de un universo grande: si cada uno es el 1% del total,
+// todas las barras salen iguales de cortas y no se ve quién pesa más. El
+// porcentaje escrito sigue siendo sobre el total.
+export function ListaBarra({ items, total, apilada = false, colores, relativa = false, sinPorcentaje = false }) {
   const suma = total ?? items.reduce((a, x) => a + x.valor, 0)
+  const mayor = Math.max(...items.map((x) => x.valor), 0)
   if (!suma) return <p className="text-cuerpo text-textSecondary">Sin datos.</p>
 
   const colorDe = (item, i) =>
@@ -29,7 +34,7 @@ export function ListaBarra({ items, total, apilada = false, colores }) {
     <div>
       {/* Vista de conjunto: el todo de un vistazo */}
       {apilada && (
-        <div className="flex h-2.5 w-full overflow-hidden mb-6">
+        <div className="lb-apilada flex h-2.5 w-full overflow-hidden mb-6">
           {items.map((it, i) => (
             <div
               key={it.clave ?? it.label}
@@ -52,7 +57,7 @@ export function ListaBarra({ items, total, apilada = false, colores }) {
               <div className="flex items-baseline gap-3">
                 {color && (
                   <span
-                    className="h-2.5 w-2.5 shrink-0 translate-y-[-1px]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-sm translate-y-[-1px]"
                     style={{ background: color }}
                   />
                 )}
@@ -63,17 +68,19 @@ export function ListaBarra({ items, total, apilada = false, colores }) {
                 <span className="shrink-0 text-cuerpo font-bold tabular-nums text-textPrimary">
                   {it.valorTexto ?? it.valor.toLocaleString('es-CO')}
                 </span>
-                <span className="shrink-0 w-14 text-right text-cuerpo tabular-nums text-textSecondary">
-                  {formatPct(porcentaje)}
-                </span>
+                {!sinPorcentaje && (
+                  <span className="shrink-0 w-14 text-right text-cuerpo tabular-nums text-textSecondary">
+                    {formatPct(porcentaje)}
+                  </span>
+                )}
               </div>
 
               {/* Barra proporcional */}
-              <div className="mt-2 h-1 w-full bg-muted overflow-hidden">
+              <div className="lb-pista mt-2 h-1 w-full bg-muted overflow-hidden">
                 <div
-                  className="h-full transition-[width] duration-500 ease-out"
+                  className="lb-barra crecer h-full transition-[width] duration-500 ease-out"
                   style={{
-                    width: `${porcentaje}%`,
+                    width: `${relativa && mayor ? (it.valor / mayor) * 100 : porcentaje}%`,
                     background: color || 'rgb(var(--c-text))',
                   }}
                 />

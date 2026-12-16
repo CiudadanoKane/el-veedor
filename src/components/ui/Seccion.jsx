@@ -1,4 +1,7 @@
 import { Methodology } from './Methodology'
+import { Icon } from './Icon'
+import { TONO } from '../../lib/tonos'
+import { useVisto } from '../../hooks/useVisto'
 
 // Sección de primer nivel: el escalón grande de la página.
 //
@@ -32,11 +35,38 @@ export function Seccion({
   control,
   children,
   className = '',
+  // Laboratorio (dic 2026): ver abajo.
+  tono,
+  icono,
 }) {
+  const c = tono ? TONO[tono] : null
+  const [ref, visto] = useVisto()
+  // Laboratorio: con `tono`, la misma anatomía que los módulos de arriba del
+  // Panorama (ver Modulo en Dashboard.jsx): ícono pequeño, la pregunta en
+  // negrita del tamaño del texto y una línea de entrada.
+  if (c) {
+    return (
+      <section ref={ref} id={id} data-tono={tono} data-entrada="" data-visto={visto ? '' : undefined} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 mb-4 ${id ? 'scroll-mt-8' : ''} ${className}`}>
+        <div className="modulo-cab flex flex-wrap items-center gap-x-3 gap-y-2">
+          {icono && (
+            <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
+              <Icon name={icono} className="h-4 w-4" />
+            </span>
+          )}
+          <h2 className="text-cuerpo font-bold text-textPrimary">{titulo}</h2>
+          {etiqueta && <span className="text-nota text-textSecondary">{etiqueta}</span>}
+        </div>
+        {intro && <p className="text-nota text-textSecondary mt-2 max-w-2xl">{intro}</p>}
+        {control && <div className="mt-3">{control}</div>}
+        {metodologia && <Methodology>{metodologia}</Methodology>}
+        <div className="mt-4">{children}</div>
+      </section>
+    )
+  }
   return (
     <section
       id={id}
-      className={`border-t-2 border-textPrimary pt-6 pb-10 ${id ? 'scroll-mt-8' : ''} ${className}`}
+      className={`seccion border-t-2 border-textPrimary pt-6 pb-10 ${id ? 'scroll-mt-8' : ''} ${className}`}
     >
       <div className="flex items-start justify-between gap-6 flex-wrap">
         <div className="min-w-0">
@@ -74,7 +104,7 @@ export function Seccion({
 // Panorama.
 export function Subseccion({ titulo, intro, metodologia, children }) {
   return (
-    <section className="border-t border-border pt-5 pb-2">
+    <section className="subseccion border-t border-border pt-5 pb-2">
       <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] leading-tight">
         {titulo}
       </h3>

@@ -271,3 +271,85 @@ body.menu-abierto {
 .enlace-perfil {
   color: rgb(var(--c-primary));
 }
+
+
+/* Las barras del Panorama crecen de izquierda a derecha al aparecer: un gesto
+   breve que lleva el ojo hacia lo que mide cada una. Sin movimiento para quien
+   lo pidió en su sistema. */
+@keyframes crecer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.crecer { transform-origin: left; animation: crecer 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .crecer { animation: none; } }
+
+/* Laboratorio (dic 2026): dentro de los módulos del Panorama, los controles
+   segmentados son pastillas sueltas y suaves, no un grupo con bordes negros:
+   el activo va en el azul de la marca. */
+.modulo .seg-grupo { border: 0 !important; gap: 6px !important; flex-wrap: wrap !important; display: flex !important; }
+.modulo .seg-btn {
+  border: 0 !important; border-radius: 9999px; font-weight: 600;
+  background: rgb(var(--c-bg)); color: rgb(var(--c-text-soft));
+  padding: 6px 14px; min-height: 0;
+}
+.modulo .seg-btn:hover:not(:disabled) { color: rgb(var(--c-text)); background: rgb(var(--c-bg)); box-shadow: inset 0 0 0 1px rgb(var(--c-border)); }
+.modulo .seg-btn[aria-pressed='true'] { background: rgb(var(--c-primary)); color: rgb(var(--c-bg)); box-shadow: none; }
+
+/* Y las listas con barra: la barra de cada fila como las de las tarjetas,
+   redondeada, más gruesa y en azul. */
+.modulo .lb-pista { height: 12px; border-radius: 9999px; background: rgb(var(--c-bg)); }
+.modulo .lb-barra { border-radius: 9999px; }
+/* La barra partida de arriba, igual que las de las tarjetas: gruesa,
+   redondeada y con una separación fina entre tramos. */
+.modulo .lb-apilada { height: 12px; border-radius: 9999px; gap: 2px; background: rgb(var(--c-muted)); }
+.modulo .lb-barra[style*="--c-text)"] { background: rgb(var(--c-primary)) !important; border-radius: 9999px; min-width: 6px; }
+
+/* El desglose dentro de un módulo: sin la regla de arriba (el módulo ya lo
+   enmarca) y con el título del tamaño de las preguntas. */
+.modulo .subseccion { border-top: 0; padding-top: 0; padding-bottom: 0; }
+.modulo .subseccion > h3 { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.modulo .subseccion > p { font-size: 12.5px; font-weight: 400; margin-top: 6px; }
+.modulo .subseccion > div:last-child { margin-top: 16px; }
+
+/* Tarjetas del Panorama: blancas, con un borde fino y una sombra suave abajo
+   y a la derecha que les da profundidad. El color de cada tema vive en el
+   ícono, la cifra, las barras y las etiquetas, no en el fondo. */
+.modulo {
+  background: rgb(var(--c-bg)) !important;
+  box-shadow: 0 0 0 1px rgb(var(--c-border) / 0.7), 5px 6px 16px -6px rgb(0 0 0 / 0.18);
+}
+[data-theme='dark'] .modulo {
+  background: rgb(var(--c-muted)) !important;
+  box-shadow: 0 0 0 1px rgb(var(--c-border)), 5px 6px 16px -6px rgb(0 0 0 / 0.6);
+}
+/* Sobre blanco, lo que era blanco dentro (pistas de barra, botones,
+   selectores) pasa a gris para no desaparecer. */
+:root:not([data-theme='dark']) .modulo .bg-surface,
+:root:not([data-theme='dark']) .modulo .bg-bg,
+:root:not([data-theme='dark']) .modulo .lb-pista,
+:root:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']) {
+  background: rgb(var(--c-muted)) !important;
+}
+
+/* Tarjetas que entran al bajar: suben un poco y aparecen; sus barras crecen
+   recién entonces (antes crecían fuera de la vista). Al pasar el cursor, la
+   sombra se hace un poco más honda. Todo quieto si se pidió menos movimiento. */
+.modulo[data-entrada] { transition: opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1), box-shadow .2s ease; }
+.modulo[data-entrada]:not([data-visto]) { opacity: 0; transform: translateY(14px); }
+/* Sin animación mientras no se ve: al aparecer, la animación arranca de cero. */
+.modulo[data-entrada]:not([data-visto]) .crecer { animation: none; }
+.modulo[data-entrada][data-visto] .crecer { animation-delay: .15s; }
+@media (hover: hover) {
+  :root:not([data-theme='dark']) .modulo[data-entrada]:hover {
+    box-shadow: 0 0 0 1px rgb(var(--c-border) / 0.9), 8px 10px 24px -8px rgb(0 0 0 / 0.22) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modulo[data-entrada] { transition: none; }
+  .modulo[data-entrada]:not([data-visto]) { opacity: 1; transform: none; }
+}
+
+/* Control deslizable del Panorama: pista gruesa y redondeada como las barras,
+   con un botón grande que se agarra bien con el dedo. */
+.deslizador { -webkit-appearance: none; appearance: none; height: 12px; border-radius: 9999px; background: rgb(var(--c-primary) / 0.15); cursor: pointer; }
+.deslizador:focus-visible { outline: 2px solid rgb(var(--c-primary)); outline-offset: 4px; }
+.deslizador::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 9999px; background: rgb(var(--c-primary)); border: 4px solid rgb(var(--c-bg)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); transition: transform .15s; }
+.deslizador::-webkit-slider-thumb:hover { transform: scale(1.1); }
+.deslizador::-moz-range-thumb { width: 18px; height: 18px; border-radius: 9999px; background: rgb(var(--c-primary)); border: 4px solid rgb(var(--c-bg)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }

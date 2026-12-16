@@ -1,9 +1,7 @@
-import { Fragment, useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, createContext, useContext } from 'react'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
-import { Link } from 'react-router-dom'
-import { PageHeader } from '../components/layout/Layout'
-import { StatCard } from '../components/ui/StatCard'
+import { Link, useLocation } from 'react-router-dom'
 import { QueryState } from '../components/ui/QueryState'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { Segmented } from '../components/ui/Segmented'
@@ -11,42 +9,24 @@ import { FilaControl } from '../components/ui/FilaControl'
 import { EvolucionMensual } from '../components/ui/EvolucionMensual'
 import { MapaColombia } from '../components/ui/MapaColombia'
 import { ComparacionCiudades } from '../components/ui/ComparacionCiudades'
-import { Concentracion } from '../components/ui/Concentracion'
-import { RetratoDeLugar } from '../components/ui/RetratoDeLugar'
 import { FuenteCaida } from '../components/ui/FuenteCaida'
 import { VideoTutorial } from '../components/ui/VideoTutorial'
 import { ElegirLugar } from '../components/ui/ElegirLugar'
 import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
-import { useColumnas } from '../hooks/useColumnas'
 import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
 import { ESTADO_ACTIVO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
-import { Seccion, Subseccion } from '../components/ui/Seccion'
-
-// Bajo el total histórico, cuánto está realmente vivo: los contratos con el plazo
-// corriendo. No se muestra "En ejecución": en SECOP II el 79,5% de esos contratos
-// ya venció, y en SECOP I el estado no existe.
-function SubVivo({ data, tipo, nota }) {
-  if (!data) return null
-  return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
-        {/* El número a la izquierda, en columna de ancho fijo, para que quede
-            alineado bajo la cifra grande. En móvil, donde las tarjetas van a dos
-            columnas, esa reserva no cabe: el número y su etiqueta se apilan en
-            vez de partir la etiqueta en tres renglones. */}
-        <span className="tabular-nums font-medium text-textPrimary sm:min-w-[5.5rem]">
-          {tipo === 'valor' ? formatCOPCorto(data.valorVigente) : data.nVigente.toLocaleString('es-CO')}
-        </span>
-        <span>Con plazo vigente</span>
-      </div>
-      {nota && <div className="mt-1.5 text-nota">{nota}</div>}
-    </div>
-  )
-}
+import { Subseccion } from '../components/ui/Seccion'
+import { Icon } from '../components/ui/Icon'
+import { useConcentracion } from '../hooks/useConcentracion'
+import { TONO } from '../lib/tonos'
+import { deCada } from '../lib/deCada'
+import { useEvolucion } from '../hooks/useEvolucion'
+import { useVisto, useContador } from '../hooks/useVisto'
+import { RetratoDeLugar, SeguirRevisando } from '../components/ui/RetratoDeLugar'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
 //
@@ -127,11 +107,33 @@ const NOTAS_TIPO = {
   [SIN_CLASIFICAR]: 'Contratos sin un código válido en SECOP',
 }
 
+// Las proporciones de los bloques, calculadas igual para el lugar y para el
+// país (la referencia). Mismas bases que las tarjetas de siempre.
+const SIN_ABIERTAS = new Set()
+
+function indicadores({ generales, mora, ejecucion, cierre }) {
+  const g = generales.data
+  const recientes = tasaVencidos({
+    vencidos: mora.data?.recientes ?? 0,
+    vigentes: ejecucion.data?.nVigenteSecop2,
+  })
+  const baseRiesgo =
+    ejecucion.data && mora.data?.valorRecientes != null
+      ? ejecucion.data.valorVigenteSecop2 + mora.data.valorRecientes
+      : null
+  return {
+    directa: pct(g?.directa, g?.totalCompetencia),
+    valorDirecta: pct(g?.valorDirecta, g?.valorCompetencia),
+    recientes,
+    riesgo: mora.data?.riesgoRecientes != null ? pct(mora.data.riesgoRecientes, baseRiesgo) : null,
+    cierre: cierre.data?.total ? pct(cierre.data.completo, cierre.data.total) : null,
+  }
+}
+
 export function Dashboard() {
   const { filters, clearFilters, rutaConAmbito } = useFilters()
   // Acordeón: una sola cifra desplegada a la vez. Abrir otra cierra la anterior.
   const [activa, setActiva] = useState(null)
-  const columnas = useColumnas()
 
   const alternar = useCallback((clave) => {
     setActiva((prev) => (prev === clave ? null : clave))
@@ -145,6 +147,10 @@ export function Dashboard() {
     ejecucionVencidos, queSeContrata, entidadesMora, porModalidad, cierre, ejecucion, repetidos,
   } = useDashboardStats(filters, abiertas)
 
+  // Referencia nacional: solo se consulta con un lugar elegido (ver indicadores).
+  const tieneAmbito = !!(filters.department || filters.city)
+  const nacional = useDashboardStats({}, SIN_ABIERTAS, { activo: tieneAmbito })
+
   // Con un departamento o municipio activo, la página deja de ser el panorama
   // nacional y pasa a ser el retrato de ese lugar: cambia el título, se ocultan
   // los dos gráficos que son siempre nacionales y se añaden el ranking local y
@@ -153,46 +159,13 @@ export function Dashboard() {
   // Para mostrar: el nombre con tildes (ver nombreLugar.js).
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const hayLugar = !!lugar
-  // Cuando el alcance trae SECOP I, cada tarjeta rotula su fuente: las tres que
-  // combinan ("SECOP II + I") y las que solo se pueden medir en SECOP II. Si no
-  // hay SECOP I en el alcance, la distinción no existe y no se rotula nada.
-  const tieneSecop1 = generales.data?.tieneSecop1
-  const fuenteAmbas = tieneSecop1 ? 'SECOP II y SECOP I' : undefined
-  const fuenteSolo2 = tieneSecop1 ? 'solo SECOP II' : undefined
 
   // Solo los contratos En ejecución pueden tener el plazo vencido.
   const enEjecucion = porEstado.data?.enEjecucion
-  // La tasa de los recientes se mide sobre quienes siguen activos o acaban de
-  // vencer, la misma base del mapa y las ciudades (ver tasaVencidos).
-  const pctRecienteNum = tasaVencidos({
-    vencidos: mora.data?.recientes ?? 0,
-    vigentes: ejecucion.data?.nVigenteSecop2,
-  })
-  const pctReciente = pctRecienteNum != null ? formatPct(pctRecienteNum) : null
   // El total de vencidos sí se lee contra "En ejecución": dice cuánto de lo que
   // figura activo ya pasó su plazo.
   const pctVencidosNum = pct(mora.data?.total, enEjecucion)
   const pctVencidos = pctVencidosNum != null ? formatPct(pctVencidosNum) : null
-  // El riesgo es lo pendiente en los vencidos de los últimos 6 meses, sobre el
-  // valor de la misma base que la tarjeta de al lado: los contratos con plazo
-  // vigente más los recién vencidos, ambos de SECOP II (el pendiente solo existe
-  // ahí). Antes sumaba los vencidos de cualquier antigüedad y lo dividía entre
-  // todo lo contratado en la historia de SECOP II.
-  const riesgo = mora.data?.riesgoRecientes
-  const baseRiesgo =
-    ejecucion.data && mora.data?.valorRecientes != null
-      ? ejecucion.data.valorVigenteSecop2 + mora.data.valorRecientes
-      : null
-  const pctRiesgoNum = riesgo != null ? pct(riesgo, baseRiesgo) : null
-  const pctRiesgo = pctRiesgoNum != null ? formatPct(pctRiesgoNum) : null
-  // Solo SECOP II: la modalidad de SECOP I no permite compararlo. Ver la
-  // consulta en soqlGeneralesSecop1.
-  const pctDirectaNum = pct(generales.data?.directa, generales.data?.totalCompetencia)
-  const pctDirecta = pctDirectaNum != null ? formatPct(pctDirectaNum) : null
-  const pctValorDirectaNum = pct(generales.data?.valorDirecta, generales.data?.valorCompetencia)
-  const pctValorDirecta = pctValorDirectaNum != null ? formatPct(pctValorDirectaNum) : null
-
-  const abierta = (k) => activa === k
   const pctSinPlazoNum = pct(enEjecucion - (ejecucion.data?.nVigenteSecop2 ?? 0), enEjecucion)
   const pctSinPlazo = ejecucion.data && pctSinPlazoNum != null ? formatPct(pctSinPlazoNum) : null
 
@@ -216,222 +189,6 @@ export function Dashboard() {
         nota: 'Sus estados son otros (celebrado, liquidado, terminado) y no equivalen uno a uno a los de SECOP II',
       }]
     : []
-
-  // Las tarjetas van en una lista para poder intercalar el detalle en la
-  // posición correcta. Las dos últimas no despliegan nada.
-  // Primero los totales: qué hay. Después los indicadores: qué tan bien va.
-  // Mezclarlos obligaba a saltar entre dos tipos de lectura en la misma fila.
-  // Las cifras van en dos bloques con título, no en una rejilla de ocho: ocho
-  // números seguidos, todos con el mismo peso visual, no se leen —hay que
-  // recorrerlos uno a uno para descubrir cuáles describen el tamaño y cuáles
-  // son una señal—. La partición no se inventó aquí: es la que ya usaba "Mi
-  // municipio" ("El tamaño de lo que se contrata" / "Qué conviene mirar"), y
-  // fusionar las dos páginas la trajo al Panorama.
-  //
-  // Dentro del primer bloque, las dos cifras de "cuánto" van juntas y después
-  // las dos de "quién", en vez de alternarlas.
-  const tarjetasTamano = [
-    {
-      clave: 'contratos',
-      nodo: (
-        <StatCard
-          label="Contratos registrados"
-          fuente={fuenteAmbas}
-          value={generales.data?.total?.toLocaleString('es-CO') ?? '—'}
-          sub={
-            <SubVivo
-              data={ejecucion.data}
-              tipo="conteo"
-              nota={tieneSecop1 ? null : 'Excluye borradores y cancelados.'}
-            />
-          }
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('contratos')}
-          abierta={abierta('contratos')}
-          detalle="Ver composición"
-          reservaPct={false}
-        />
-      ),
-    },
-    {
-      clave: 'valor',
-      nodo: (
-        <StatCard
-          label="Valor contratado"
-          fuente={fuenteAmbas}
-          value={formatCOPCorto(generales.data?.valor)}
-          sub={
-            <SubVivo
-              data={ejecucion.data}
-              tipo="valor"
-              nota={null}
-            />
-          }
-          tone="primary"
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('valor')}
-          abierta={abierta('valor')}
-          detalle="Ver qué se contrata"
-          reservaPct={false}
-        />
-      ),
-    },
-    {
-      clave: null,
-      nodo: (
-        <StatCard
-          label="Contratistas"
-          fuente={fuenteSolo2}
-          value={contratistasActores.data?.toLocaleString('es-CO') ?? '—'}
-          sub="Personas y empresas distintas"
-          loading={contratistasActores.isLoading}
-          error={sinFuente}
-          reservaPct={false}
-          accion={
-            <Link
-              to="/buscar?modo=contratistas"
-              className="toque text-nota font-semibold text-primary enlace-visible"
-            >
-              Buscar un contratista
-            </Link>
-          }
-        />
-      ),
-    },
-    {
-      clave: null,
-      nodo: (
-        <StatCard
-          label="Entidades contratantes"
-          fuente={fuenteSolo2}
-          value={entidadesActoras.data?.toLocaleString('es-CO') ?? '—'}
-          sub="Organismos con NIT propio"
-          loading={entidadesActoras.isLoading}
-          error={sinFuente}
-          reservaPct={false}
-          accion={
-            <Link
-              to="/buscar?modo=entidades"
-              className="toque text-nota font-semibold text-primary enlace-visible"
-            >
-              Buscar una entidad
-            </Link>
-          }
-        />
-      ),
-    },
-  ]
-
-  // Las cuatro que no describen el tamaño sino que señalan algo que mirar. Cada
-  // una conserva su detalle desplegable: la diferencia con las "señales" de Mi
-  // municipio es justo esa —aquí la cifra es la puerta de entrada a su
-  // desglose, no un dato de solo lectura—.
-  const tarjetasSenales = [
-    {
-      clave: 'vencidos',
-      nodo: (
-        <StatCard
-          label="Vencidos hace poco"
-          fuente={fuenteSolo2}
-          value={mora.data?.recientes?.toLocaleString('es-CO') ?? '—'}
-          pct={pctReciente ? `${pctReciente} de los activos o recién vencidos` : null}
-          // La tarjeta se lee de un vistazo. El porqué del estado "Celebrado"
-          // pasó al detalle de "¿En qué estado están esos contratos?", y la
-          // ventana de 6 meses ya estaba en el de antigüedad. Lo único que se
-          // queda aquí es la advertencia de lectura —sin ella la cifra se
-          // malinterpreta sola—, en su forma más corta.
-          sub={
-            <div>
-              {mora.data?.recientesSecop1 ? (
-                <div className="mb-1 text-textPrimary">
-                  <span className="tabular-nums font-medium">
-                    {mora.data.recientesSecop1.toLocaleString('es-CO')}
-                  </span>{' '}
-                  más en SECOP I
-                </div>
-              ) : null}
-              <div>No todos son retrasos reales.</div>
-            </div>
-          }
-          tone="danger"
-          loading={mora.isLoading || porEstado.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('vencidos')}
-          abierta={abierta('vencidos')}
-          detalle="Ver antigüedad"
-        />
-      ),
-    },
-    {
-      clave: 'riesgo',
-      nodo: (
-        <StatCard
-          label="Valor en riesgo"
-          fuente={fuenteSolo2}
-          value={formatCOPCorto(riesgo)}
-          pct={pctRiesgo ? `${pctRiesgo} de lo activo o recién vencido` : null}
-          sub="Sin ejecutar en contratos vencidos en los últimos 6 meses"
-          tone="warning"
-          loading={mora.isLoading || generales.isLoading || ejecucion.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('riesgo')}
-          abierta={abierta('riesgo')}
-          detalle="Ver ejecución"
-        />
-      ),
-    },
-    {
-      clave: 'competencia',
-      nodo: (
-        <StatCard
-          label="Sin competencia"
-          fuente={fuenteSolo2}
-          value={pctDirecta ?? '—'}
-          // Un porcentaje suelto no dice nada: la base va en la misma línea que
-          // en las demás tarjetas, para que las cinco se lean igual. El valor va
-          // al lado porque cuenta otra historia: los directos son muchos y pequeños.
-          pct={generales.data?.totalSecop2 ? 'de los contratos' : null}
-          sub={
-            pctValorDirecta
-              ? `${pctValorDirecta} del valor, sin concurso abierto`
-              : 'Adjudicados sin concurso'
-          }
-          tone="warning"
-          loading={generales.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('competencia')}
-          abierta={abierta('competencia')}
-          detalle="Ver modalidades"
-        />
-      ),
-    },
-    {
-      clave: 'cierre',
-      nodo: (
-        <StatCard
-          label="Se cierran bien"
-          fuente={fuenteSolo2}
-          value={
-            cierre.data ? formatPct(pct(cierre.data.completo, cierre.data.total)) : '—'
-          }
-          pct={cierre.data?.total ? 'de los que ya vencieron' : null}
-          sub={
-            cierre.data
-              ? `${cierre.data.completo.toLocaleString('es-CO')} de ${cierre.data.total.toLocaleString('es-CO')}, con el pago registrado`
-              : 'Cerrados y con el pago registrado'
-          }
-          tone="success"
-          loading={cierre.isLoading}
-          error={sinFuente}
-          onToggle={() => alternar('cierre')}
-          abierta={abierta('cierre')}
-          detalle="Ver cómo terminan"
-        />
-      ),
-    },
-  ]
 
   const detalles = {
     cierre: (
@@ -637,7 +394,7 @@ export function Dashboard() {
 
     competencia: (
       <Detalle
-        titulo="¿Cómo se escoge a quién contrata el Estado?"
+        titulo="Por modalidad de contratación"
         intro="Cuánto se adjudica por concurso y cuánto de forma directa, en SECOP II."
         metodologia={
           <>
@@ -825,37 +582,6 @@ export function Dashboard() {
     ),
   }
 
-  // El detalle se intercala al final de la fila donde está la tarjeta abierta,
-  // para que salga justo debajo de su cifra y no al pie de su bloque. Se
-  // resuelve por bloque —cada uno es su propia rejilla— y no una sola vez para
-  // las ocho.
-  const bloqueCifras = (tarjetas, atributos = {}) => {
-    const indiceActiva = tarjetas.findIndex((t) => t.clave && t.clave === activa)
-    const finDeFila =
-      indiceActiva < 0
-        ? -1
-        : Math.min((Math.floor(indiceActiva / columnas) + 1) * columnas - 1, tarjetas.length - 1)
-    return (
-      // Dos columnas ya en móvil: apiladas de una en una, las cifras ocupaban
-      // 1.580 px —casi un tercio de la página— y empujaban el primer gráfico
-      // fuera de alcance; en dos columnas bajan a 1.114. La cifra más ancha
-      // mide 129 px y la columna da 158 px, así que ninguna se parte.
-      <div
-        {...atributos}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-8"
-      >
-        {tarjetas.map((t, i) => (
-          <Fragment key={t.clave ?? `fija-${i}`}>
-            {t.nodo}
-            {i === finDeFila && activa && (
-              <div className="col-span-full">{detalles[activa]}</div>
-            )}
-          </Fragment>
-        ))}
-      </div>
-    )
-  }
-
   return (
     <div>
       {/* "nacional" explícito en el título y no solo en el subtítulo: con un
@@ -869,17 +595,13 @@ export function Dashboard() {
           vista, y el subtítulo ya dice de qué va. Es el criterio de un
           periódico: la edición nacional se rotula "Nacional", la local lleva
           el nombre de la ciudad. */}
-      <PageHeader
-        title={hayLugar ? lugar : 'Panorama nacional de la contratación'}
-        subtitle={
-          hayLugar
-            ? `Todo lo que la plataforma sabe de la contratación en ${lugar}, en una sola lectura.`
-            // Ya no manda a "arriba" a buscar los selectores: elegir el lugar
-            // es ahora un bloque propio justo debajo (ver ElegirLugar). Repetir
-            // la instrucción sobraba y además señalaba al sitio equivocado.
-            : 'Cómo está contratando Colombia hoy. Cada cifra se puede desplegar para ver de dónde sale.'
-        }
-      />
+      {/* Laboratorio (dic 2026): título compacto y sin subtítulo. El
+          PageHeader con su entrada ocupaba, junto con el selector de lugar,
+          casi media pantalla antes del primer dato; las tarjetas ya dicen de
+          qué va cada cosa. */}
+      <h1 className="font-display font-extrabold text-textPrimary tracking-[-0.04em] leading-[1.05] text-titulo-1 sm:text-[2.75rem] mb-5">
+        {hayLugar ? lugar : 'Panorama nacional'}
+      </h1>
 
       {/* Las ocho cifras salen de una sola consulta (ver useDashboardStats), así
           que basta un aviso para todas —y un solo Reintentar—. Va arriba del
@@ -901,32 +623,581 @@ export function Dashboard() {
           llega sin saber qué es esto. */}
       <VideoTutorial />
 
-      {/* Cifras clave: cada una es la puerta de entrada a su detalle. El alcance
-          de fuente (SECOP II + I / solo SECOP II) viaja rotulado en cada tarjeta,
-          no en un banner arriba. */}
-      <Seccion titulo="El tamaño de lo que se contrata">
-        {bloqueCifras(tarjetasTamano, { 'data-tour': 'cifras' })}
-      </Seccion>
+      <PanoramaPorPreguntas
+        {...{
+          g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
+          nacional: tieneAmbito ? indicadores(nacional) : null,
+          aqui: indicadores({ generales, mora, ejecucion, cierre }),
+          activa, alternar, detalles, filters, hayLugar, lugar,
+        }}
+      />
+    </div>
+  )
+}
 
-      <Seccion
-        titulo={`Qué conviene mirar${hayLugar ? ' aquí' : ''}`}
-        intro="Cuatro lecturas que suelen decir algo. Ninguna es una acusación: son proporciones que, cuando se salen de lo corriente, merecen que alguien las revise."
+// El Panorama ordenado por preguntas (laboratorio, dic 2026).
+//
+// Cada pregunta se muestra con la forma que mejor la explica, no con una
+// tarjeta igual para todas: el tamaño como una barra de lo vivo frente a lo
+// histórico, la concentración y la competencia como pares de barras que se
+// comparan, los plazos como diez cuadros ("4 de cada 10" se VE) y el registro
+// como una barra partida. Los módulos no pesan lo mismo: ocupan distinto
+// ancho según cuánto dicen, y el que más se aparta del país lleva una marca.
+// Tres tamaños de letra: la pregunta, la cifra y el texto.
+
+// Cada módulo lleva el color de su tema, siempre el mismo: azul para el
+// dinero y su reparto, ámbar para la competencia, rojo para los plazos y verde
+// para el registro. Fondo apenas teñido y un ícono: se distinguen de un
+// vistazo sin gritar. Sin filete de color arriba: pesaba más que el dato.
+
+// Si la tarjeta ya entró en pantalla: lo leen las cifras para contar.
+const VistoCtx = createContext(true)
+
+const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
+  const c = TONO[tono]
+  const [ref, visto] = useVisto()
+  return (
+    <div ref={ref} data-tono={tono} data-entrada="" data-visto={visto ? '' : undefined} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
+     <VistoCtx.Provider value={visto}>
+      <div className="modulo-cab flex flex-wrap items-center gap-x-3 gap-y-2">
+        {icono && (
+          <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
+            <Icon name={icono} className="h-4 w-4" />
+          </span>
+        )}
+        <h2 className="text-cuerpo font-bold text-textPrimary">{pregunta}</h2>
+        {marca && (
+          <span className="text-nota font-bold text-bg bg-warning rounded-full px-2.5 leading-6">{marca}</span>
+        )}
+      </div>
+      <div className="mt-4 flex-1">{children}</div>
+      {pie && <div className="pt-4">{pie}</div>}
+     </VistoCtx.Provider>
+    </div>
+  )
+}
+
+// La cifra cuenta desde cero cuando su tarjeta entra en pantalla. El ancho se
+// reserva con el texto final (invisible) para que nada salte mientras cuenta.
+const Cifra = ({ children, tono = 'primary', grande }) => {
+  const visto = useContext(VistoCtx)
+  const texto = useContador(children, visto)
+  return (
+    <div className={`font-display font-extrabold tracking-[-0.03em] leading-none tabular-nums ${TONO[tono].texto} ${grande ? 'text-[2.5rem] sm:text-[3rem]' : 'text-[2rem] sm:text-[2.25rem]'}`}>
+      {typeof children === 'string' ? (
+        <span className="inline-grid">
+          <span className="invisible col-start-1 row-start-1" aria-hidden="true">{children}</span>
+          <span className="col-start-1 row-start-1" aria-label={children}>{visto ? texto : children}</span>
+        </span>
+      ) : children}
+    </div>
+  )
+}
+
+// Barra con rótulo a la izquierda y cifra a la derecha; la marca negra es el
+// promedio del país. Las barras crecen al aparecer (ver .crecer en index.css).
+function Fila({ etiqueta, valor, texto, pais, tenue, tono = 'primary' }) {
+  const v = Math.max(0, Math.min(100, valor ?? 0))
+  return (
+    <div>
+      <div className="flex justify-between gap-3 text-cuerpo [&_b]:font-bold">
+        <span>{etiqueta}</span>
+        <span className="font-bold tabular-nums">{texto ?? formatPct(valor)}</span>
+      </div>
+      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+        <div
+          className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra} ${tenue ? 'opacity-45' : ''}`}
+          style={{ width: `${Math.max(v, 0.8)}%` }}
+        />
+        {pais != null && (
+          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${Math.min(100, pais)}% - 1.5px)` }} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Diez cuadros: "4 de cada 10" dibujado. El último se llena en parte para no
+// redondear a ojo.
+function DiezCuadros({ valor, tono = 'danger' }) {
+  if (valor == null) return null
+  const llenos = valor / 10
+  return (
+    <div className="flex gap-1.5" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => {
+        const f = Math.max(0, Math.min(1, llenos - i))
+        return (
+          <div key={i} className="relative h-8 flex-1 max-w-[2.25rem] bg-surface rounded-md overflow-hidden">
+            <div
+              className={`crecer absolute inset-y-0 left-0 ${TONO[tono].barra}`}
+              style={{ width: `${f * 100}%`, animationDelay: `${i * 60}ms` }}
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2 [&_b]:font-bold [&_b]:text-textPrimary [&_b]:whitespace-nowrap">{children}</p>
+
+// Etiqueta sólida, como un estado: fondo pleno y letra clara en negrita. Para
+// lo que conviene ver de un golpe (cómo está frente al país).
+const ETIQUETA = {
+  primary: 'bg-primary', warning: 'bg-warning', danger: 'bg-danger', success: 'bg-success', gris: 'bg-textSecondary',
+}
+const Etiqueta = ({ color = 'primary', children }) => (
+  <span className={`inline-block align-middle rounded-full px-2.5 leading-6 text-nota font-bold text-bg whitespace-nowrap ${ETIQUETA[color]}`}>
+    {children}
+  </span>
+)
+
+// Frente al país, en puntos. `altoEsMalo`: si más es lo que conviene mirar.
+// Menos de 2 puntos de diferencia se lee como "igual al país".
+function FrenteAlPais({ valor, pais, altoEsMalo = true }) {
+  if (valor == null || pais == null) return null
+  const d = valor - pais
+  if (Math.abs(d) < 2) return <Etiqueta color="gris">Como el país</Etiqueta>
+  const malo = altoEsMalo ? d > 0 : d < 0
+  const pts = Math.round(Math.abs(d))
+  return (
+    <Etiqueta color={malo ? 'danger' : 'success'}>
+      {pts} {pts === 1 ? 'punto' : 'puntos'} {d > 0 ? 'más' : 'menos'} que el país
+    </Etiqueta>
+  )
+}
+
+// Cifra grande con su frase y, al lado, la etiqueta frente al país.
+const Titular = ({ cifra, tono, frase, etiqueta }) => (
+  <div className="mb-4">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Cifra tono={tono}>{cifra}</Cifra>
+      {etiqueta}
+    </div>
+    <p className="text-cuerpo mt-2 [&_b]:font-bold">{frase}</p>
+  </div>
+)
+
+// Dos barras alineadas, contratistas arriba y dinero abajo, unidas por una
+// banda: de un vistazo se ve que una parte mínima de los contratistas se lleva
+// una parte grande del dinero.
+function PocosMucho({ pctContr, pctDinero = 50 }) {
+  const a = Math.max(pctContr, 0.6)
+  return (
+    <div aria-hidden="true">
+      <div className="flex justify-between text-nota text-textSecondary">
+        <span>Contratistas</span>
+        <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctContr, 2)}</span>
+      </div>
+      <div className="relative h-3 bg-surface rounded-full mt-1 overflow-hidden">
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${a}%` }} />
+      </div>
+      <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="block w-full h-6">
+        <polygon points={`0,0 ${a},0 ${pctDinero},10 0,10`} className="fill-primary/15 transition-all duration-300" />
+      </svg>
+      <div className="relative h-3 bg-surface rounded-full overflow-hidden">
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pctDinero}%` }} />
+      </div>
+      <div className="flex justify-between text-nota text-textSecondary mt-1">
+        <span>Dinero</span>
+        <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctDinero, 0)}</span>
+      </div>
+    </div>
+  )
+}
+
+// Control para elegir qué parte del dinero mirar: 10%, 20%… 90%. Solo llega
+// hasta donde hay cifra (a nivel país el cálculo no alcanza el 90%).
+const PARTE = { 50: 'la mitad del dinero', 25: 'la cuarta parte del dinero', 75: 'tres cuartas partes del dinero' }
+const parteDelDinero = (p) => PARTE[p] ?? `el ${p}% del dinero`
+
+function DeslizadorParte({ pasos, valor, onCambio }) {
+  const i = Math.max(0, pasos.indexOf(valor))
+  return (
+    <div className="mt-5">
+      <div className="flex items-baseline justify-between gap-3 text-nota text-textSecondary">
+        <label htmlFor="parte-dinero" className="font-semibold">Mueve para ver otra parte del dinero</label>
+        <span className="font-bold text-primary tabular-nums">{valor}%</span>
+      </div>
+      <input
+        id="parte-dinero"
+        type="range"
+        min={0}
+        max={pasos.length - 1}
+        step={1}
+        value={i}
+        onChange={(e) => onCambio(pasos[Number(e.target.value)])}
+        aria-valuetext={parteDelDinero(valor)}
+        className="deslizador mt-2 w-full"
+      />
+      <div className="flex justify-between text-nota text-textSecondary tabular-nums" aria-hidden="true">
+        <span>{pasos[0]}%</span><span>{pasos[pasos.length - 1]}%</span>
+      </div>
+    </div>
+  )
+}
+
+// Barra con la marca del país rotulada sobre ella, sin leyenda aparte.
+function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
+  const v = Math.max(0, Math.min(100, valor ?? 0))
+  const p = pais != null ? Math.max(0, Math.min(100, pais)) : null
+  return (
+    <div>
+      <div className="flex justify-between gap-3 text-cuerpo">
+        <span>{etiqueta}</span>
+        <span className="font-bold tabular-nums">{formatPct(valor)}</span>
+      </div>
+      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+        <div className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra}`} style={{ width: `${Math.max(v, 0.8)}%` }} />
+        {p != null && (
+          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${p}% - 1.5px)` }} />
+        )}
+      </div>
+      {p != null && (
+        <div className="relative h-5 mt-0.5 text-nota text-textSecondary tabular-nums">
+          <span
+            className="absolute whitespace-nowrap"
+            style={p > 70 ? { right: `${100 - p}%`, transform: 'translateX(50%)' } : { left: `${p}%`, transform: 'translateX(-50%)' }}
+          >
+            País {formatPct(pais)}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Contratos con el plazo vencido, partidos por cuánto hace que vencieron.
+// Enlace a la lista que hay detrás de un tramo de barra, con el ámbito puesto.
+function useRutaLista() {
+  const location = useLocation()
+  return (ruta, params) => {
+    const q = new URLSearchParams(location.search)
+    for (const [k, v] of Object.entries(params)) q.set(k, v)
+    return `${ruta}?${q.toString()}`
+  }
+}
+
+// Barra partida en la que cada tramo con lista detrás es un enlace: al pasar
+// el cursor se apagan los demás, y tocarlo lleva a esos contratos. La leyenda
+// repite los mismos enlaces con un blanco más grande para el dedo.
+function BarraTramos({ partes, total, alto = 'h-4', redondeo = 'rounded-full', gap = 'gap-[2px]' }) {
+  return (
+    <div className={`group/barra flex ${alto} ${redondeo} overflow-hidden bg-surface ${gap}`}>
+      {partes.map((x) => {
+        if (!(x.v > 0)) return null
+        const estilo = { width: `${(x.v / total) * 100}%` }
+        const clase = `crecer ${x.color} transition-opacity duration-150`
+        return x.to ? (
+          <Link
+            key={x.k}
+            to={x.to}
+            tabIndex={-1}
+            aria-hidden="true"
+            title={`Ver ${x.v.toLocaleString('es-CO')} contratos: ${x.label.toLowerCase()}`}
+            className={`${clase} group-hover/barra:opacity-40 hover:!opacity-100 cursor-pointer`}
+            style={estilo}
+          />
+        ) : <div key={x.k} aria-hidden="true" className={`${clase} group-hover/barra:opacity-40`} style={estilo} />
+      })}
+    </div>
+  )
+}
+
+function AntiguedadVencidos({ d }) {
+  const ruta = useRutaLista()
+  const total = (d.recientes ?? 0) + (d.medios ?? 0) + (d.antiguos ?? 0)
+  if (!total) return null
+  const partes = [
+    { k: 'recientes', label: 'Menos de 6 meses', v: d.recientes, color: 'bg-danger' },
+    { k: 'medios', label: '6 a 12 meses', v: d.medios, color: 'bg-danger/50' },
+    { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
+  ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k }) }))
+  return (
+    <div className="mt-5">
+      <p className="text-nota text-textSecondary mb-1.5">
+        Todos los vencidos (<b className="font-bold text-textPrimary">{total.toLocaleString('es-CO')}</b>), según cuánto hace que vencieron. <span className="text-textPrimary font-semibold">Toca un tramo para verlos.</span>
+      </p>
+      <BarraTramos partes={partes} total={total} />
+      <ul className="mt-1 grid grid-cols-3 gap-1 text-nota">
+        {partes.map((x) => (
+          <li key={x.k}>
+            <Link to={x.to} className="block rounded-md -mx-1 px-1 py-1 hover:bg-danger/5 group/l">
+              <span className={`inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle ${x.color}`} />
+              <b className="font-bold tabular-nums group-hover/l:underline">{(x.v ?? 0).toLocaleString('es-CO')}</b>
+              <span className="block text-textSecondary">{x.label}<span aria-hidden="true">{'\u00a0'}→</span></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Valor firmado por año, en barras sin ejes: da el tiempo a la cifra total sin
+// ocupar una sección. SECOP II y SECOP I van apiladas (SECOP I más clara)
+// porque juntas son lo contratado ese año; el último año completo va resaltado.
+function BarrasPorAnio({ filters }) {
+  const { data, secop1 } = useEvolucion(filters, '5a')
+  const filas = (data ?? []).map((d) => ({ anio: d.etiqueta, v2: d.valor ?? 0, v1: d.valor1 ?? 0 }))
+  if (!filas.length) return <div className="h-24 bg-border/40 rounded-md animate-pulse" />
+  const max = Math.max(...filas.map((f) => f.v2 + f.v1), 1)
+  return (
+    <div>
+      <p className="text-nota text-textSecondary mb-2">
+        Firmado cada año{secop1.isLoading ? ' (cargando SECOP I…)' : ''}
+      </p>
+      <div className="flex items-end gap-2 h-24" aria-hidden="true">
+        {filas.map((f, i) => {
+          const ultimo = i === filas.length - 1
+          return (
+            <div key={f.anio} className="flex-1 h-full flex flex-col justify-end items-center">
+              <span className={`text-[11px] tabular-nums mb-1 whitespace-nowrap ${ultimo ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>
+                {formatCOPCorto(f.v2 + f.v1).replace(/ (billones|mil millones|millones)$/, (m) => ({ ' billones': ' bill.', ' mil millones': ' mil M', ' millones': ' M' })[m])}
+              </span>
+              <div className="w-full max-w-[3rem] flex flex-col justify-end rounded-t-md overflow-hidden" style={{ height: `${((f.v2 + f.v1) / max) * 100}%` }}>
+                {f.v1 > 0 && <div className="bg-primary/35" style={{ height: `${(f.v1 / (f.v2 + f.v1)) * 100}%` }} />}
+                <div className={`flex-1 ${ultimo ? 'bg-primary' : 'bg-primary/70'}`} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex gap-2 mt-1">
+        {filas.map((f, i) => (
+          <span key={f.anio} className={`flex-1 text-center text-[11px] tabular-nums ${i === filas.length - 1 ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>{f.anio}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const TONO_DETALLE = { competencia: 'warning', vencidos: 'danger', riesgo: 'danger', cierre: 'success' }
+
+function PanoramaPorPreguntas({
+  g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
+  nacional, aqui, activa, alternar, detalles, filters, hayLugar, lugar,
+}) {
+  const location = useLocation()
+  const cargando = generales.isLoading
+  const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
+  const conc = useConcentracion(filters, contratistasActores.data ?? null)
+  const u50 = conc.data?.umbrales?.[50] ?? (conc.data?.k50 ? { k: conc.data.k50, pctContr: conc.data.pctContr50 } : null)
+  const [parte, setParte] = useState(50)
+  const pasosParte = [10, 20, 30, 40, 50, 60, 70, 80, 90].filter((p) => conc.data?.umbrales?.[p]?.pctContr != null)
+  const uParte = (pasosParte.includes(parte) && conc.data?.umbrales?.[parte]) || u50
+  const pctParte = uParte === u50 ? 50 : parte
+
+  const enlace = (clave, texto) => {
+    const abierta = activa === clave
+    return (
+      <button
+        key={clave}
+        type="button"
+        onClick={() => alternar(clave)}
+        aria-expanded={abierta}
+        className="toque inline-flex items-center gap-1 text-nota font-semibold text-primary enlace-visible mr-5"
       >
-        {bloqueCifras(tarjetasSenales)}
-      </Seccion>
+        {abierta ? 'Ocultar' : texto}
+        <Icon name="chevronAbajo" className={`h-3.5 w-3.5 transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`} />
+      </button>
+    )
+  }
 
-      {/* Los gráficos que aportan lo que una lista no puede: concentración,
-          geografía y tiempo */}
-      <Concentracion filters={filters} contratistas={contratistasActores} tieneSecop1={tieneSecop1} />
-      {/* El mapa y la comparación de ciudades son SIEMPRE nacionales —no
-          reciben el filtro, ver panoramaGeoQueries.js—, así que con un ámbito
-          activo se ocultan: dejarlos ahí mostraba gráficos de todo el país
-          bajo un título que decía «Barranquilla», sin nada que lo advirtiera.
-          Quien quiera compararse con el resto tiene el enlace de abajo. */}
+  // El desglose se abre como un módulo más, con el color de la tarjeta que lo
+  // abrió: así se ve de dónde sale.
+  const panel = (claves) =>
+    activa && claves.includes(activa) && detalles[activa] ? (
+      <div data-tono={TONO_DETALLE[activa] ?? 'primary'} className={`modulo lg:col-span-6 rounded-xl p-5 sm:p-6 ${TONO[TONO_DETALLE[activa] ?? 'primary'].fondo}`}>
+        {detalles[activa]}
+      </div>
+    ) : null
+
+  const vivo = ejecucion.data && g?.valor ? (ejecucion.data.valorVigente / g.valor) * 100 : null
+
+  return (
+    <>
+      {/* El desglose va en el DOM justo después de su tarjeta: en el teléfono
+          queda debajo de ella, y en pantalla ancha ocupa la fila siguiente
+          mientras grid-flow-dense sube la tarjeta vecina al hueco de al lado. */}
+      <div className="grid lg:grid-cols-6 lg:grid-flow-row-dense gap-3 sm:gap-4">
+        <Modulo
+          className="lg:col-span-6"
+          icono="billete"
+          pregunta={`¿Cuánto se contrata${hayLugar ? ` en ${lugar}` : ''}?`}
+          pie={<>{enlace('valor', 'Qué se contrata')}{enlace('contratos', 'En qué estado están')}</>}
+        >
+          {cargando ? <div className="h-9 w-48 bg-border/60 animate-pulse" /> : (
+            <div className="grid lg:grid-cols-[auto_1fr_1fr] gap-x-10 gap-y-6 items-end">
+              <div>
+                <Cifra grande>{formatCOPCorto(g?.valor)}</Cifra>
+                <p className="text-cuerpo mt-2">en <b>{n(g?.total)} contratos</b>, en todo el historial de SECOP</p>
+              </div>
+              <BarrasPorAnio filters={filters} />
+              {vivo != null && (
+                <div>
+                  <Fila etiqueta="Sigue vigente" texto={formatCOPCorto(ejecucion.data.valorVigente)} valor={vivo} />
+                  <Leyenda><b>{n(ejecucion.data.nVigente)} contratos</b> con el plazo corriendo; el resto ya terminó.</Leyenda>
+                </div>
+              )}
+            </div>
+          )}
+        </Modulo>
+        {panel(['valor', 'contratos'])}
+
+        <Modulo
+          className="lg:col-span-3"
+          icono="rankings"
+          pregunta="¿En cuántas manos está el dinero?"
+          pie={<Link to={`/rankings${location.search}`} className="toque text-nota font-semibold text-primary enlace-visible">Quiénes son →</Link>}
+        >
+          {u50 && u50.pctContr != null && contratistasActores.data ? (
+            <div>
+              <Titular
+                cifra={`${n(uParte.k)} ${uParte.k === 1 ? 'contratista' : 'contratistas'}`}
+                frase={<>se {uParte.k === 1 ? 'lleva' : 'llevan'} <b>{parteDelDinero(pctParte)}</b>. Son el {formatPct(uParte.pctContr, 2)} de los {n(contratistasActores.data)} que contratan con {n(entidadesActoras.data)} entidades.</>}
+              />
+              <PocosMucho pctContr={uParte.pctContr} pctDinero={pctParte} />
+              {pasosParte.length > 1 && <DeslizadorParte pasos={pasosParte} valor={pctParte} onCambio={setParte} />}
+              {conc.data?.uno != null && (
+                <p className="text-cuerpo mt-4 [&_b]:font-bold">El más grande, solo, se lleva <b>{formatPct(conc.data.uno)}</b> del dinero.</p>
+              )}
+            </div>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
+
+        <Modulo
+          className="lg:col-span-3"
+          pregunta="¿Cómo se escoge a quién contratar?"
+          tono="warning"
+          icono="categorias"
+          pie={enlace('competencia', 'Por modalidad')}
+        >
+          {aqui.directa != null ? (
+            <div className="space-y-3">
+              <Titular
+                tono="warning"
+                cifra={formatPct(aqui.directa)}
+                frase={<>de los contratos se dan <b>sin concurso</b>.</>}
+                etiqueta={<FrenteAlPais valor={aqui.directa} pais={nacional?.directa} />}
+              />
+              <div className="space-y-2">
+                <FilaPais etiqueta="En contratos" valor={aqui.directa} pais={nacional?.directa} />
+                <FilaPais etiqueta="En dinero" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+              </div>
+              <Leyenda>En dinero pesan menos: los contratos sin concurso suelen ser los más pequeños.</Leyenda>
+            </div>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
+        {panel(['competencia'])}
+
+        <Modulo
+          className="lg:col-span-3"
+          pregunta="¿Se cumplen los plazos?"
+          tono="danger"
+          icono="reloj"
+          pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se pagó')}</>}
+        >
+          {aqui.recientes != null ? (
+            <>
+              <Titular
+                tono="danger"
+                cifra={deCada(aqui.recientes)}
+                frase={<>contratos en curso ya pasaron su fecha de fin (<b>{formatPct(aqui.recientes)}</b>).</>}
+                etiqueta={<FrenteAlPais valor={aqui.recientes} pais={nacional?.recientes} />}
+              />
+              <DiezCuadros valor={aqui.recientes} />
+              {mora.data?.riesgoRecientes != null && (
+                <p className="mt-3 text-cuerpo [&_b]:font-bold">
+                  <b className="text-danger text-[1.375rem] tracking-[-0.02em]">{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar en esos contratos.
+                </p>
+              )}
+              {mora.data && <AntiguedadVencidos d={mora.data} />}
+            </>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
+        {panel(['vencidos', 'riesgo'])}
+
+        <Modulo
+          className="lg:col-span-3"
+          pregunta="¿Queda bien registrado lo que termina?"
+          tono="success"
+          icono="noticias"
+          pie={enlace('cierre', 'Cómo se mide')}
+        >
+          {cierre.data?.total ? (
+            <>
+              <Titular
+                tono="success"
+                cifra={formatPct((cierre.data.completo / cierre.data.total) * 100, 0)}
+                frase={<>de los contratos que terminaron tienen el <b>cierre completo</b> en SECOP.</>}
+                etiqueta={<FrenteAlPais valor={(cierre.data.completo / cierre.data.total) * 100} pais={nacional?.cierre} altoEsMalo={false} />}
+              />
+              <BarraCierre d={cierre.data} pais={nacional?.cierre} />
+            </>
+          ) : <div className="h-16 bg-border/60 animate-pulse" />}
+        </Modulo>
+        {panel(['cierre'])}
+      </div>
+
+
+      <div className="mt-6" />
+      {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
+          lado: cada una sola dejaba media pantalla vacía a la derecha. */}
+      <div className="grid lg:grid-cols-2 gap-x-4">
+        {hayLugar && <RetratoDeLugar lugar={lugar} />}
+        <EvolucionMensual filters={filters} className="lg:col-span-2" />
+        {hayLugar && <SeguirRevisando lugar={lugar} />}
+      </div>
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
-      <EvolucionMensual filters={filters} />
-      {hayLugar && <RetratoDeLugar lugar={lugar} />}
-    </div>
+    </>
+  )
+}
+
+// Los contratos que ya terminaron, partidos en cómo quedaron en SECOP.
+function BarraCierre({ d, pais }) {
+  const ruta = useRutaLista()
+  // Solo dos tramos tienen una lista detrás: los cerrados sin pago (Errores) y
+  // los que siguen "en ejecución" pasada su fecha (Alertas, todos los vencidos).
+  const destino = {
+    sinPago: ruta('/errores', { t: 'cerradosinpago' }),
+    sinCerrar: ruta('/alertas', { t: 'vencidos', rango: 'todos' }),
+  }
+  const partes = [
+    { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-success' },
+    { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-success/55' },
+    { k: 'sinPago', t: 'Sin pago registrado', v: d.sinPago, c: 'bg-success/25' },
+    { k: 'sinCerrar', t: 'Sigue "en ejecución"', v: d.sinCerrar, c: 'bg-warning' },
+    { k: 'otros', t: 'Otros', v: d.otros, c: 'bg-border' },
+  ]
+  return (
+    <>
+      <BarraTramos
+        partes={partes.map((p) => ({ k: p.k, v: p.v, color: p.c, label: p.t, to: destino[p.k] }))}
+        total={d.total}
+        alto="h-8"
+        redondeo="rounded-md"
+        gap=""
+      />
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-cuerpo">
+        {partes.map((p) => {
+          const cuerpo = (
+            <>
+              <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />
+              <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}{destino[p.k] && <span className="text-primary font-semibold" aria-hidden="true">{'\u00a0'}→</span>}</span>
+            </>
+          )
+          return (
+            <li key={p.k}>
+              {destino[p.k] ? (
+                <Link to={destino[p.k]} className="flex items-center gap-2 rounded-md -mx-1 px-1 py-1 hover:bg-success/10 [&:hover_strong]:underline">{cuerpo}</Link>
+              ) : <div className="flex items-center gap-2 py-1">{cuerpo}</div>}
+            </li>
+          )
+        })}
+      </ul>
+      {pais != null && <Leyenda>Cierre completo en el país: <b>{formatPct(pais, 0)}</b>.</Leyenda>}
+    </>
   )
 }

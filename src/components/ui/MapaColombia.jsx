@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps'
 import { Methodology } from './Methodology'
-import { Segmented } from './Segmented'
 import { useMapaMetricas } from '../../hooks/useMapaMetricas'
 import { useAdicionesPrecalculadas, tasasAdicion } from '../../hooks/useAdicionesPrecalculadas'
 import { useFilters } from '../../context/FiltersContext'
@@ -165,6 +164,10 @@ const METRICAS = {
   },
 }
 
+// Selectores redondos, los mismos de "¿Cuándo se contrata?".
+const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
+  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none max-w-full`
+
 const OPCIONES = Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))
 
 // Mapa coroplético: la vista donde la geografía dice algo que una lista no
@@ -293,90 +296,40 @@ export function MapaColombia() {
   // las otras dos secciones con selector.
   return (
     <Seccion
-      titulo="Distribución por departamento"
+      titulo="¿Dónde se contrata?"
+      tono="primary"
+      icono="lugar"
       intro={registro.descripcion}
     >
-      <div>
-        <Segmented value={metrica} onChange={setMetrica} options={OPCIONES} />
+      {/* Los controles se leen como una frase en un solo renglón, igual que los
+          de "¿Cuándo se contrata?": antes eran tres filas de botones y una
+          advertencia antes del mapa. La advertencia de alcance va bajo el mapa. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
+        <label className="sr-only" htmlFor="mapa-metrica">Qué medir</label>
+        <select id="mapa-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
+          {OPCIONES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        {registro.perCapita && (
+          <>
+            <label className="sr-only" htmlFor="mapa-modo">Total o por habitante</label>
+            <select id="mapa-modo" value={modo} onChange={(e) => setModo(e.target.value)} className={CLASE_SELECT}>
+              <option value="total">en total</option>
+              <option value="percapita">por habitante</option>
+            </select>
+          </>
+        )}
+        {esSecop && (
+          <>
+            <span className="text-textSecondary">de</span>
+            <label className="sr-only" htmlFor="mapa-orden">Qué entidades</label>
+            <select id="mapa-orden" value={orden} onChange={(e) => setOrden(e.target.value)} className={CLASE_SELECT}>
+              <option value="todas">todas las entidades</option>
+              <option value="territorial">solo alcaldías y gobernaciones</option>
+            </select>
+          </>
+        )}
       </div>
 
-      {/* Toggle de orden. En SECOP II `departamento` es la SEDE de la entidad,
-          no dónde se gasta: las entidades nacionales (INVÍAS, ministerios)
-          quedan atribuidas a Bogotá aunque la obra esté en otro lado. Por eso el
-          mapa muestra por defecto solo lo territorial —bien ubicado— y avisa al
-          ver "todas". No aplica a Adiciones (precálculo sin orden). */}
-      {esSecop && (
-        <div className="mt-2.5 flex items-center gap-2 flex-wrap">
-          <span className="text-nota text-textSecondary font-semibold">
-            Entidades
-          </span>
-          <Segmented
-            value={orden}
-            onChange={setOrden}
-            options={[
-              { value: 'todas', label: 'Todas' },
-              { value: 'territorial', label: 'Solo locales' },
-            ]}
-          />
-        </div>
-      )}
-
-      {/* El toggle Total / per cápita va en su propia fila: puesto a la derecha
-          se perdía. */}
-      {registro.perCapita && (
-        <div className="mt-2.5">
-          <Segmented
-            value={modo}
-            onChange={setModo}
-            options={[
-              { value: 'total', label: 'Total' },
-              { value: 'percapita', label: 'Per cápita' },
-            ]}
-          />
-        </div>
-      )}
-
-      {/* Advertencia de alcance según el toggle de orden. */}
-      {esSecop && (
-        <p className="mt-3 text-nota text-textSecondary leading-snug max-w-2xl">
-          {territorial ? (
-            <>
-              Solo alcaldías y gobernaciones de SECOP II. Los departamentos pequeños pueden quedar
-              con pocos datos.
-            </>
-          ) : (
-            <>
-              Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá
-              aparece inflada y sale de la escala de color.
-            </>
-          )}
-        </p>
-      )}
-
-      <Methodology>
-        {registro.metodologia}
-        <br />
-        <br />
-        <strong>Solo locales</strong> excluye toda la contratación nacional, incluidas
-        instituciones regionales como el SENA o el ICBF, que sí operan en el departamento: por
-        eso sobre-corrige, y los departamentos pequeños pueden quedar con pocos datos o ninguno.
-        Con <strong>Todas</strong>, una vía de INVÍAS en el Guaviare se suma en Bogotá.
-        <br />
-        <br />
-        <strong>Sede, no destino:</strong> en SECOP II el <code>departamento</code> es dónde está
-        la entidad, no dónde se ejecuta el contrato. La mayoría de las entidades contrata donde
-        está —incluidas las instituciones nacionales regionales (SENA, ICBF, Policía de cada
-        departamento)—, pero las <strong>grandes entidades nacionales centralizadas</strong> se
-        atribuyen a su ciudad-sede (verificado: INVÍAS, con obras en todo el país, tiene sus 25.575
-        contratos al 100% en Bogotá), lo que <strong>infla a Bogotá</strong>. El toggle{' '}
-        <strong>«Solo locales»</strong> deja únicamente alcaldías y gobernaciones: elimina esa
-        inflación, pero también la actividad nacional regional bien ubicada, así que sobre-corrige
-        y los departamentos pequeños pueden quedar sin datos.
-        <br />
-        <br />
-        El mapa siempre muestra el país completo, sin importar el filtro geográfico activo.
-        Base geográfica: Geoportal del DANE.
-      </Methodology>
 
       {query.isError && (
         <p className="mt-5 text-cuerpo text-danger">
@@ -582,6 +535,38 @@ export function MapaColombia() {
           )}
         </div>
       </div>
+      {/* Alcance según qué entidades se cuentan. */}
+      {esSecop && (
+        <p className="mt-4 text-nota text-textSecondary leading-snug max-w-2xl">
+          {territorial
+            ? 'Solo alcaldías y gobernaciones de SECOP II. Los departamentos pequeños pueden quedar con pocos datos.'
+            : 'Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá aparece inflada y sale de la escala de color.'}
+        </p>
+      )}
+      <Methodology>
+        {registro.metodologia}
+        <br />
+        <br />
+        <strong>Solo locales</strong> excluye toda la contratación nacional, incluidas
+        instituciones regionales como el SENA o el ICBF, que sí operan en el departamento: por
+        eso sobre-corrige, y los departamentos pequeños pueden quedar con pocos datos o ninguno.
+        Con <strong>Todas</strong>, una vía de INVÍAS en el Guaviare se suma en Bogotá.
+        <br />
+        <br />
+        <strong>Sede, no destino:</strong> en SECOP II el <code>departamento</code> es dónde está
+        la entidad, no dónde se ejecuta el contrato. La mayoría de las entidades contrata donde
+        está —incluidas las instituciones nacionales regionales (SENA, ICBF, Policía de cada
+        departamento)—, pero las <strong>grandes entidades nacionales centralizadas</strong> se
+        atribuyen a su ciudad-sede (verificado: INVÍAS, con obras en todo el país, tiene sus 25.575
+        contratos al 100% en Bogotá), lo que <strong>infla a Bogotá</strong>. El toggle{' '}
+        <strong>«Solo locales»</strong> deja únicamente alcaldías y gobernaciones: elimina esa
+        inflación, pero también la actividad nacional regional bien ubicada, así que sobre-corrige
+        y los departamentos pequeños pueden quedar sin datos.
+        <br />
+        <br />
+        El mapa siempre muestra el país completo, sin importar el filtro geográfico activo.
+        Base geográfica: Geoportal del DANE.
+      </Methodology>
     </Seccion>
   )
 }

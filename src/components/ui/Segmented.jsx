@@ -45,7 +45,7 @@ export function Segmented({ options, value, onChange, envolver = false }) {
   // reciente" (oct 2026, el Buscador).
   return (
     <div className={`${envolver ? '' : 'sm:overflow-x-auto'} min-w-0 max-w-full`}>
-      <div className={grupo}>
+      <div className={`seg-grupo ${grupo}`}>
         {options.map((o) => {
           const activo = value === o.value
           return (
@@ -56,7 +56,7 @@ export function Segmented({ options, value, onChange, envolver = false }) {
               title={o.title}
               aria-pressed={activo}
               onClick={() => !o.disabled && onChange(o.value)}
-              className={`px-3.5 py-2 min-h-[40px] sm:py-1.5 sm:min-h-0 text-cuerpo whitespace-nowrap ${borde} ${
+              className={`seg-btn px-3.5 py-2 min-h-[40px] sm:py-1.5 sm:min-h-0 text-cuerpo whitespace-nowrap ${borde} ${
                 activo
                   ? 'bg-textPrimary text-bg font-bold'
                   : o.disabled
