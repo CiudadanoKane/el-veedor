@@ -41,7 +41,10 @@ function usePanoramaRaw(filters, enabled = true) {
     queryKey: ['dash', 'panorama', filters],
     enabled,
     queryFn: async () => {
-      if (import.meta.env.DEV) {
+      // VITE_PANORAMA_REMOTO=1 (solo en .env.local) hace que el servidor local
+      // lea el mismo resumen precalculado que el sitio publicado, por el proxy
+      // de vite.config.js. Sin él, la vista nacional tarda minutos en local.
+      if (import.meta.env.DEV && !import.meta.env.VITE_PANORAMA_REMOTO) {
         const [resultados, resultados1] = await Promise.all([
           Promise.all(PANORAMA_KEYS.map((clave) => socrataQuery(DS, PANORAMA_SOQL[clave](filters)))),
           Promise.all(
