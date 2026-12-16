@@ -656,7 +656,7 @@ export function Dashboard() {
 const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
   const c = TONO[tono]
   return (
-    <div className={`${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
+    <div className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {icono && (
           <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">

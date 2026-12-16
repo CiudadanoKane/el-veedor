@@ -3,12 +3,14 @@
 // así que el modo oscuro automático los cambia solo, sin JavaScript. Los
 // valores claros de siempre viven allá; aquí ya no hay ningún hex.
 const v = (nombre) => `var(${nombre})`
-const rgb = (nombre) => `rgb(var(${nombre}))`
+const rgb = (nombre, alfa) => (alfa == null ? `rgb(var(${nombre}))` : `rgb(var(${nombre}) / ${alfa})`)
 
 export const CHART = {
   text: v('--chart-text'),
   axis: v('--chart-axis'),
   primary: rgb('--c-primary'),
+  // Segunda serie: el mismo azul, más claro (SECOP I junto a SECOP II).
+  secundaria: rgb('--c-primary', 0.45),
   danger: rgb('--c-danger'),
   warning: rgb('--c-warning'),
   success: rgb('--c-success'),

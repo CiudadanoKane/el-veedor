@@ -69,9 +69,9 @@ export function ListaBarra({ items, total, apilada = false, colores }) {
               </div>
 
               {/* Barra proporcional */}
-              <div className="mt-2 h-1 w-full bg-muted overflow-hidden">
+              <div className="lb-pista mt-2 h-1 w-full bg-muted overflow-hidden">
                 <div
-                  className="h-full transition-[width] duration-500 ease-out"
+                  className="lb-barra h-full transition-[width] duration-500 ease-out"
                   style={{
                     width: `${porcentaje}%`,
                     background: color || 'rgb(var(--c-text))',

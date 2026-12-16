@@ -79,7 +79,7 @@ export function RetratoDeLugar({ lugar }) {
                     {totalIdentificado.data != null
                       ? ` (${formatCOPCorto(totalIdentificado.data)})`
                       : ''}
-                    : el mismo total de Concentración, no la suma de estos cinco.
+                    , no la suma de estos cinco.
                   </p>
                   <Link
                     to={rutaConAmbito('/rankings')}

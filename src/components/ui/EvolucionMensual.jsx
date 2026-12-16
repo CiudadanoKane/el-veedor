@@ -112,7 +112,7 @@ export function EvolucionMensual({ filters }) {
                   dataKey="etiqueta"
                   tick={{ fill: CHART.axis, fontSize: 11 }}
                   tickLine={false}
-                  axisLine={{ stroke: CHART.text }}
+                  axisLine={{ stroke: CHART.grid }}
                   interval="preserveStartEnd"
                   minTickGap={16}
                   padding={{ left: 12, right: 12 }}
@@ -139,11 +139,12 @@ export function EvolucionMensual({ filters }) {
                   name="SECOP II"
                   type="linear"
                   dataKey={metrica}
-                  stroke={CHART.text}
-                  strokeWidth={1.75}
+                  stroke={CHART.primary}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
                   connectNulls={false}
-                  dot={{ r: 3.5, fill: CHART.fondo, stroke: CHART.text, strokeWidth: 1.75 }}
-                  activeDot={{ r: 6, fill: CHART.text, stroke: CHART.fondo, strokeWidth: 2 }}
+                  dot={{ r: 4, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
                 {secop1Viable && (
@@ -151,12 +152,13 @@ export function EvolucionMensual({ filters }) {
                     name="SECOP I"
                     type="linear"
                     dataKey={`${metrica}1`}
-                    stroke={CHART.primary}
-                    strokeWidth={1.75}
-                    strokeDasharray="5 3"
+                    stroke={CHART.secundaria}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeDasharray="6 4"
                     connectNulls={false}
-                    dot={{ r: 3.5, fill: CHART.fondo, stroke: CHART.primary, strokeWidth: 1.75 }}
-                    activeDot={{ r: 6, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
+                    dot={{ r: 4, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 )}
