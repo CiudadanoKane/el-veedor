@@ -34,7 +34,7 @@ export function ListaBarra({ items, total, apilada = false, colores, relativa = 
     <div>
       {/* Vista de conjunto: el todo de un vistazo */}
       {apilada && (
-        <div className="flex h-2.5 w-full overflow-hidden mb-6">
+        <div className="lb-apilada flex h-2.5 w-full overflow-hidden mb-6">
           {items.map((it, i) => (
             <div
               key={it.clave ?? it.label}
@@ -57,7 +57,7 @@ export function ListaBarra({ items, total, apilada = false, colores, relativa = 
               <div className="flex items-baseline gap-3">
                 {color && (
                   <span
-                    className="h-2.5 w-2.5 shrink-0 translate-y-[-1px]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-sm translate-y-[-1px]"
                     style={{ background: color }}
                   />
                 )}
@@ -78,7 +78,7 @@ export function ListaBarra({ items, total, apilada = false, colores, relativa = 
               {/* Barra proporcional */}
               <div className="lb-pista mt-2 h-1 w-full bg-muted overflow-hidden">
                 <div
-                  className="lb-barra h-full transition-[width] duration-500 ease-out"
+                  className="lb-barra crecer h-full transition-[width] duration-500 ease-out"
                   style={{
                     width: `${relativa && mayor ? (it.valor / mayor) * 100 : porcentaje}%`,
                     background: color || 'rgb(var(--c-text))',

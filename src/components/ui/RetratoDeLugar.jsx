@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from './QueryState'
-import { ListaBarra } from './ListaBarra'
 import { EnlaceContratista, EnlaceEntidad } from './EnlacePerfil'
 import { useFilters } from '../../context/FiltersContext'
 import { useRankingContratistas, useRankingEntidades } from '../../hooks/useRankings'
-import { formatCOPCorto, formatCOPLista } from '../../lib/formatters'
+import { formatCOPCorto, formatCOPLista, formatPct } from '../../lib/formatters'
 import { Seccion } from './Seccion'
 import { socrataQuery } from '../../lib/socrataClient'
 import { DATASET_CONCENTRACION, soqlConcentracionTotal } from '../../lib/concentracionQueries'
@@ -22,6 +21,50 @@ import { DATASET_CONCENTRACION, soqlConcentracionTotal } from '../../lib/concent
 // la sección de Rankings, así que llegar aquí con el ámbito puesto suele
 // resolverse desde la caché de React Query.
 const N = (x) => (x ?? 0).toLocaleString('es-CO')
+
+// Los cinco primeros con jerarquía: el primero en grande, como las cifras de
+// las tarjetas de arriba; los otros cuatro en lista con barras gruesas medidas
+// contra el primero, para que se note cuánto pesa cada uno frente a él.
+function TopCinco({ items }) {
+  const [p, ...resto] = items
+  const max = p?.valor || 1
+  const Puesto = ({ n }) => (
+    <span className="h-6 w-6 shrink-0 rounded-full bg-muted grid place-items-center text-nota font-bold text-textSecondary tabular-nums">{n}</span>
+  )
+  const Barra = ({ valor }) => (
+    <div className="h-3 bg-muted rounded-full mt-1.5" aria-hidden="true">
+      <div className="crecer h-full rounded-full bg-primary" style={{ width: `${Math.max((valor / max) * 100, 1.5)}%` }} />
+    </div>
+  )
+  return (
+    <div>
+      <div className="flex items-start gap-3">
+        <Puesto n={1} />
+        <div className="flex-1 min-w-0">
+          <div className="font-display font-extrabold text-primary leading-none tracking-[-0.03em] text-[2rem] sm:text-[2.25rem]">{p.valorTexto}</div>
+          <div className="mt-2 text-lectura font-bold leading-snug [&_a]:text-textPrimary">{p.etiqueta}</div>
+          <div className="text-nota text-textSecondary mt-0.5">{p.secundario}</div>
+          <Barra valor={p.valor} />
+        </div>
+      </div>
+      <ol className="mt-6 space-y-4">
+        {resto.map((it, i) => (
+          <li key={it.clave} className="flex items-start gap-3">
+            <Puesto n={i + 2} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline justify-between gap-3 text-cuerpo">
+                <span className="font-semibold leading-snug min-w-0">{it.etiqueta}</span>
+                <span className="shrink-0 font-bold tabular-nums">{it.valorTexto}</span>
+              </div>
+              <Barra valor={it.valor} />
+              <div className="text-nota text-textSecondary mt-1">{it.secundario}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
 
 export function RetratoDeLugar({ lugar }) {
   const { filters, rutaConAmbito } = useFilters()
@@ -52,19 +95,16 @@ export function RetratoDeLugar({ lugar }) {
             if (!top.length) return <p className="py-8 text-center text-textSecondary">Sin datos suficientes.</p>
             return (
               <>
-                <ListaBarra
-                  relativa
-                  sinPorcentaje
+                <TopCinco
                   items={top.map((r, _, todos) => ({
                     clave: r.entidad,
-                    label: r.entidad,
                     etiqueta: <EnlaceEntidad nombre={r.entidad} />,
                     valor: r.valorTotal,
                     valorTexto: formatCOPLista(todos.map((x) => x.valorTotal))(r.valorTotal),
                     secundario: `${N(r.contratos)} contratos · ${N(r.proveedores)} contratistas`,
                   }))}
                 />
-                <p className="mt-3 text-micro text-textSecondary/80 leading-snug">
+                <p className="mt-3 text-nota text-textSecondary leading-snug">
                   Las barras comparan a las cinco entre sí: la más larga es la de la primera.
                 </p>
                 <Link
@@ -95,27 +135,20 @@ export function RetratoDeLugar({ lugar }) {
               }
               return (
                 <>
-                  {/* El total va explícito: sin él, ListaBarra reparte los
+                  {/* El porcentaje va sobre el total identificado: si se repartiera entre los
                       porcentajes entre los cinco mostrados y el primero salía
                       con "81,4%", que cualquiera leería como el 81% de la
                       contratación del municipio. */}
-                  <ListaBarra
-                    relativa
-                    total={totalIdentificado.data}
+                  <TopCinco
                     items={top.map((r, _, todos) => ({
                       clave: r.documento,
-                      label: r.nombre,
-                      // El texto de arriba promete que cada nombre lleva a su
-                      // perfil, y hasta ahora no lo hacía: era la única lista de
-                      // contratistas de la plataforma sin enlace. `label` se
-                      // conserva como cadena limpia (ver ListaBarra).
                       etiqueta: <EnlaceContratista nombre={r.nombre} documento={r.documento} />,
                       valor: r.valorTotal,
                       valorTexto: formatCOPLista(todos.map((x) => x.valorTotal))(r.valorTotal),
-                      secundario: `${N(r.contratos)} ${r.contratos === 1 ? 'contrato' : 'contratos'}`,
+                      secundario: `${N(r.contratos)} ${r.contratos === 1 ? 'contrato' : 'contratos'}${totalIdentificado.data ? ` · ${formatPct((r.valorTotal / totalIdentificado.data) * 100)} de lo contratado` : ''}`,
                     }))}
                   />
-                  <p className="mt-3 text-micro text-textSecondary/80 leading-snug">
+                  <p className="mt-3 text-nota text-textSecondary leading-snug">
                     El porcentaje es sobre lo contratado en {lugar} con contratista
                     identificado, según SECOP II
                     {totalIdentificado.data != null

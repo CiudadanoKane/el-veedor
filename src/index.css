@@ -294,8 +294,11 @@ body.menu-abierto {
 
 /* Y las listas con barra: la barra de cada fila como las de las tarjetas,
    redondeada, más gruesa y en azul. */
-.modulo .lb-pista { height: 8px; border-radius: 9999px; background: rgb(var(--c-bg)); }
-.modulo .lb-barra:not([style*="var(--c-"]):not([style*="#"]) { border-radius: 9999px; }
+.modulo .lb-pista { height: 12px; border-radius: 9999px; background: rgb(var(--c-bg)); }
+.modulo .lb-barra { border-radius: 9999px; }
+/* La barra partida de arriba, igual que las de las tarjetas: gruesa,
+   redondeada y con una separación fina entre tramos. */
+.modulo .lb-apilada { height: 12px; border-radius: 9999px; gap: 2px; background: rgb(var(--c-muted)); }
 .modulo .lb-barra[style*="--c-text)"] { background: rgb(var(--c-primary)) !important; border-radius: 9999px; min-width: 6px; }
 
 /* El desglose dentro de un módulo: sin la regla de arriba (el módulo ya lo
