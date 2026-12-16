@@ -141,9 +141,9 @@ export function ElegirLugar() {
     // Laboratorio: con la misma anatomía que los módulos del Panorama, y en UN
     // renglón en pantalla ancha —pregunta, los dos selectores y las salidas—:
     // en dos renglones ocupaba casi un cuarto de pantalla sin dar un dato.
-    <section className={`modulo ${TONO.primary.fondo} rounded-xl px-4 py-3 sm:px-5 mb-4`}>
+    <section data-tono="primary" data-lugar="" className={`modulo ${TONO.primary.fondo} rounded-xl px-4 py-3 sm:px-5 mb-4`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <div className="flex items-center gap-3 basis-full lg:basis-auto">
+        <div className="modulo-cab flex items-center gap-3 basis-full lg:basis-auto">
           <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${TONO.primary.icono}`} aria-hidden="true">
             <Icon name="lugar" className="h-4 w-4" />
           </span>

@@ -44,8 +44,8 @@ export function Seccion({
   // negrita del tamaño del texto y una línea de entrada.
   if (c) {
     return (
-      <section id={id} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 mb-4 ${id ? 'scroll-mt-8' : ''} ${className}`}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <section id={id} data-tono={tono} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 mb-4 ${id ? 'scroll-mt-8' : ''} ${className}`}>
+        <div className="modulo-cab flex flex-wrap items-center gap-x-3 gap-y-2">
           {icono && (
             <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
               <Icon name={icono} className="h-4 w-4" />
