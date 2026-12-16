@@ -1,3 +1,5 @@
+import { Icon } from './Icon'
+import { TONO } from '../../lib/tonos'
 import { useEffect, useState } from 'react'
 import { nombreCiudad } from '../../lib/nombreLugar'
 import { useFilters } from '../../context/FiltersContext'
@@ -136,9 +138,15 @@ export function ElegirLugar() {
   )
 
   return (
-    <section className="border-l-4 border-primary bg-textPrimary/[0.04] px-3 py-2.5 sm:px-4 mb-6 sm:mb-8">
+    // Laboratorio: con la misma anatomía que los módulos del Panorama (fondo
+    // apenas teñido, esquinas redondeadas, ícono en círculo) en vez de la
+    // franja con borde izquierdo, que desentonaba con las tarjetas de abajo.
+    <section className={`modulo ${TONO.primary.fondo} rounded-xl p-5 sm:p-6 mb-4`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="text-cuerpo leading-snug min-w-0">
+        <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${TONO.primary.icono}`} aria-hidden="true">
+          <Icon name="lugar" className="h-4 w-4" />
+        </span>
+        <p className="basis-[calc(100%-3.5rem)] sm:basis-auto text-cuerpo leading-snug min-w-0">
           {faltaMunicipio ? (
             <>Todo es de <strong>{filters.department}</strong>. ¿Bajar a un municipio?</>
           ) : (
@@ -168,9 +176,9 @@ export function ElegirLugar() {
         </button>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
-        <div className="grid grid-cols-2 gap-3 w-full max-w-xl">
-          {faltaMunicipio ? <div className="col-span-2">{selectorMunicipio}</div> : (
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 w-full max-w-xl">
+          {faltaMunicipio ? <div className="sm:col-span-2">{selectorMunicipio}</div> : (
             <>
               {selectorDepartamento}
               {selectorMunicipio}
@@ -180,7 +188,7 @@ export function ElegirLugar() {
         {/* El dato del día para quien no tiene un lugar en mente. En el
             teléfono Señales ya está en la barra inferior. */}
         {!faltaMunicipio && (
-          <Link to="/senales" className="hidden sm:inline toque text-cuerpo font-semibold text-primary enlace-visible pb-2">
+          <Link to="/senales" className="hidden sm:inline toque text-nota font-semibold text-primary enlace-visible">
             O mira las señales del día →
           </Link>
         )}
@@ -191,7 +199,7 @@ export function ElegirLugar() {
 
 // py-2 y no el py-0.5 de la barra de arriba: aquí el control se toca con el
 // pulgar.
-const CLASE_SELECT = `w-full bg-bg border-0 border-b-2 border-border px-0 py-2
+const CLASE_SELECT = `w-full bg-bg border-0 rounded-full px-4 py-2
   text-cuerpo font-semibold text-textPrimary cursor-pointer
-  hover:border-textPrimary focus:border-textPrimary focus:outline-none
+  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none
   disabled:opacity-40 disabled:cursor-default`
