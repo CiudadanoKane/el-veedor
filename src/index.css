@@ -327,3 +327,21 @@ body.menu-abierto {
 :root:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']) {
   background: rgb(var(--c-muted)) !important;
 }
+
+/* Tarjetas que entran al bajar: suben un poco y aparecen; sus barras crecen
+   recién entonces (antes crecían fuera de la vista). Al pasar el cursor, la
+   sombra se hace un poco más honda. Todo quieto si se pidió menos movimiento. */
+.modulo[data-entrada] { transition: opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1), box-shadow .2s ease; }
+.modulo[data-entrada]:not([data-visto]) { opacity: 0; transform: translateY(14px); }
+/* Sin animación mientras no se ve: al aparecer, la animación arranca de cero. */
+.modulo[data-entrada]:not([data-visto]) .crecer { animation: none; }
+.modulo[data-entrada][data-visto] .crecer { animation-delay: .15s; }
+@media (hover: hover) {
+  :root:not([data-theme='dark']) .modulo[data-entrada]:hover {
+    box-shadow: 0 0 0 1px rgb(var(--c-border) / 0.9), 8px 10px 24px -8px rgb(0 0 0 / 0.22) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modulo[data-entrada] { transition: none; }
+  .modulo[data-entrada]:not([data-visto]) { opacity: 1; transform: none; }
+}

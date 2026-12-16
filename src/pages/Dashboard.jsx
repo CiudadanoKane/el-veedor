@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, createContext, useContext } from 'react'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
 import { Link, useLocation } from 'react-router-dom'
@@ -25,6 +25,7 @@ import { useConcentracion } from '../hooks/useConcentracion'
 import { TONO } from '../lib/tonos'
 import { deCada } from '../lib/deCada'
 import { useEvolucion } from '../hooks/useEvolucion'
+import { useVisto, useContador } from '../hooks/useVisto'
 import { RetratoDeLugar, SeguirRevisando } from '../components/ui/RetratoDeLugar'
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
@@ -649,10 +650,15 @@ export function Dashboard() {
 // para el registro. Fondo apenas teñido y un ícono: se distinguen de un
 // vistazo sin gritar. Sin filete de color arriba: pesaba más que el dato.
 
+// Si la tarjeta ya entró en pantalla: lo leen las cifras para contar.
+const VistoCtx = createContext(true)
+
 const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
   const c = TONO[tono]
+  const [ref, visto] = useVisto()
   return (
-    <div data-tono={tono} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
+    <div ref={ref} data-tono={tono} data-entrada="" data-visto={visto ? '' : undefined} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
+     <VistoCtx.Provider value={visto}>
       <div className="modulo-cab flex flex-wrap items-center gap-x-3 gap-y-2">
         {icono && (
           <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
@@ -666,15 +672,27 @@ const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', chil
       </div>
       <div className="mt-4 flex-1">{children}</div>
       {pie && <div className="pt-4">{pie}</div>}
+     </VistoCtx.Provider>
     </div>
   )
 }
 
-const Cifra = ({ children, tono = 'primary', grande }) => (
-  <div className={`font-display font-extrabold tracking-[-0.03em] leading-none ${TONO[tono].texto} ${grande ? 'text-[2.5rem] sm:text-[3rem]' : 'text-[2rem] sm:text-[2.25rem]'}`}>
-    {children}
-  </div>
-)
+// La cifra cuenta desde cero cuando su tarjeta entra en pantalla. El ancho se
+// reserva con el texto final (invisible) para que nada salte mientras cuenta.
+const Cifra = ({ children, tono = 'primary', grande }) => {
+  const visto = useContext(VistoCtx)
+  const texto = useContador(children, visto)
+  return (
+    <div className={`font-display font-extrabold tracking-[-0.03em] leading-none tabular-nums ${TONO[tono].texto} ${grande ? 'text-[2.5rem] sm:text-[3rem]' : 'text-[2rem] sm:text-[2.25rem]'}`}>
+      {typeof children === 'string' ? (
+        <span className="inline-grid">
+          <span className="invisible col-start-1 row-start-1" aria-hidden="true">{children}</span>
+          <span className="col-start-1 row-start-1" aria-label={children}>{visto ? texto : children}</span>
+        </span>
+      ) : children}
+    </div>
+  )
+}
 
 // Barra con rótulo a la izquierda y cifra a la derecha; la marca negra es el
 // promedio del país. Las barras crecen al aparecer (ver .crecer en index.css).

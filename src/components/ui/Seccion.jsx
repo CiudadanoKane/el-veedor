@@ -1,6 +1,7 @@
 import { Methodology } from './Methodology'
 import { Icon } from './Icon'
 import { TONO } from '../../lib/tonos'
+import { useVisto } from '../../hooks/useVisto'
 
 // Sección de primer nivel: el escalón grande de la página.
 //
@@ -39,12 +40,13 @@ export function Seccion({
   icono,
 }) {
   const c = tono ? TONO[tono] : null
+  const [ref, visto] = useVisto()
   // Laboratorio: con `tono`, la misma anatomía que los módulos de arriba del
   // Panorama (ver Modulo en Dashboard.jsx): ícono pequeño, la pregunta en
   // negrita del tamaño del texto y una línea de entrada.
   if (c) {
     return (
-      <section id={id} data-tono={tono} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 mb-4 ${id ? 'scroll-mt-8' : ''} ${className}`}>
+      <section ref={ref} id={id} data-tono={tono} data-entrada="" data-visto={visto ? '' : undefined} className={`modulo ${c.fondo} rounded-xl p-5 sm:p-6 mb-4 ${id ? 'scroll-mt-8' : ''} ${className}`}>
         <div className="modulo-cab flex flex-wrap items-center gap-x-3 gap-y-2">
           {icono && (
             <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
