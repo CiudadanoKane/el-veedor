@@ -59,6 +59,7 @@ export function RetratoDeLugar({ lugar }) {
                       con "81,4%", que cualquiera leería como el 81% de la
                       contratación del municipio. */}
                   <ListaBarra
+                    relativa
                     total={totalIdentificado.data}
                     items={top.map((r, _, todos) => ({
                       clave: r.documento,
@@ -79,7 +80,8 @@ export function RetratoDeLugar({ lugar }) {
                     {totalIdentificado.data != null
                       ? ` (${formatCOPCorto(totalIdentificado.data)})`
                       : ''}
-                    , no la suma de estos cinco.
+                    , no la suma de estos cinco. Las barras comparan a los cinco
+                    entre sí: la más larga es la del primero.
                   </p>
                   <Link
                     to={rutaConAmbito('/rankings')}
