@@ -759,6 +759,96 @@ const Titular = ({ cifra, tono, frase, etiqueta }) => (
   </div>
 )
 
+// Dos barras alineadas, contratistas arriba y dinero abajo, unidas por una
+// banda: de un vistazo se ve que una parte mínima de los contratistas se lleva
+// una parte grande del dinero.
+function PocosMucho({ pctContr, pctDinero = 50 }) {
+  const a = Math.max(pctContr, 0.6)
+  return (
+    <div aria-hidden="true">
+      <div className="flex justify-between text-nota text-textSecondary">
+        <span>Contratistas</span>
+        <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctContr, 2)}</span>
+      </div>
+      <div className="relative h-3 bg-surface rounded-full mt-1 overflow-hidden">
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${a}%` }} />
+      </div>
+      <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="block w-full h-6">
+        <polygon points={`0,0 ${a},0 ${pctDinero},10 0,10`} className="fill-primary/15" />
+      </svg>
+      <div className="relative h-3 bg-surface rounded-full overflow-hidden">
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${pctDinero}%` }} />
+      </div>
+      <div className="flex justify-between text-nota text-textSecondary mt-1">
+        <span>Dinero</span>
+        <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctDinero, 0)}</span>
+      </div>
+    </div>
+  )
+}
+
+// Barra con la marca del país rotulada sobre ella, sin leyenda aparte.
+function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
+  const v = Math.max(0, Math.min(100, valor ?? 0))
+  const p = pais != null ? Math.max(0, Math.min(100, pais)) : null
+  return (
+    <div>
+      <div className="flex justify-between gap-3 text-cuerpo">
+        <span>{etiqueta}</span>
+        <span className="font-bold tabular-nums">{formatPct(valor)}</span>
+      </div>
+      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+        <div className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra}`} style={{ width: `${Math.max(v, 0.8)}%` }} />
+        {p != null && (
+          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${p}% - 1.5px)` }} />
+        )}
+      </div>
+      {p != null && (
+        <div className="relative h-5 mt-0.5 text-nota text-textSecondary tabular-nums">
+          <span
+            className="absolute whitespace-nowrap"
+            style={p > 70 ? { right: `${100 - p}%`, transform: 'translateX(50%)' } : { left: `${p}%`, transform: 'translateX(-50%)' }}
+          >
+            País {formatPct(pais)}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Contratos con el plazo vencido, partidos por cuánto hace que vencieron.
+function AntiguedadVencidos({ d }) {
+  const total = (d.recientes ?? 0) + (d.medios ?? 0) + (d.antiguos ?? 0)
+  if (!total) return null
+  const partes = [
+    { k: 'recientes', label: 'Menos de 6 meses', v: d.recientes, color: 'bg-danger' },
+    { k: 'medios', label: '6 a 12 meses', v: d.medios, color: 'bg-danger/50' },
+    { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
+  ]
+  return (
+    <div className="mt-5">
+      <p className="text-nota text-textSecondary mb-1.5">
+        Todos los vencidos (<b className="font-bold text-textPrimary">{total.toLocaleString('es-CO')}</b>), según cuánto hace que vencieron
+      </p>
+      <div className="flex h-3 rounded-full overflow-hidden bg-surface gap-[2px]" aria-hidden="true">
+        {partes.map((x) => x.v > 0 && (
+          <div key={x.k} className={`crecer ${x.color}`} style={{ width: `${(x.v / total) * 100}%` }} />
+        ))}
+      </div>
+      <ul className="mt-2 grid grid-cols-3 gap-2 text-nota">
+        {partes.map((x) => (
+          <li key={x.k}>
+            <span className={`inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle ${x.color}`} />
+            <b className="font-bold tabular-nums">{(x.v ?? 0).toLocaleString('es-CO')}</b>
+            <span className="block text-textSecondary">{x.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 const TONO_DETALLE = { competencia: 'warning', vencidos: 'danger', riesgo: 'danger', cierre: 'success' }
 
 function PanoramaPorPreguntas({
@@ -770,18 +860,6 @@ function PanoramaPorPreguntas({
   const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
   const conc = useConcentracion(filters, contratistasActores.data ?? null)
   const u50 = conc.data?.umbrales?.[50] ?? (conc.data?.k50 ? { k: conc.data.k50, pctContr: conc.data.pctContr50 } : null)
-
-  // Qué se aparta más del país (en puntos), mirado en la dirección "mala" de
-  // cada indicador. Solo con lugar elegido, y solo si la diferencia es clara.
-  const desvios = nacional
-    ? [
-        ['competencia', aqui.directa - nacional.directa],
-        ['plazos', aqui.recientes - nacional.recientes],
-        ['registro', nacional.cierre - aqui.cierre],
-      ].filter(([, d]) => Number.isFinite(d) && d >= 5)
-    : []
-  const masAlto = desvios.sort((a, b) => b[1] - a[1])[0]?.[0]
-  const marca = (k) => (k === masAlto ? 'Lo que más se aparta del país' : null)
 
   const enlace = (clave, texto) => {
     const abierta = activa === clave
@@ -846,18 +924,15 @@ function PanoramaPorPreguntas({
           pie={<Link to={`/rankings${location.search}`} className="toque text-nota font-semibold text-primary enlace-visible">Quiénes son →</Link>}
         >
           {u50 && u50.pctContr != null && contratistasActores.data ? (
-            <div className="space-y-3">
+            <div>
               <Titular
                 cifra={`${n(u50.k)} contratistas`}
-                frase={<>se llevan <b>la mitad del dinero</b>, de {n(contratistasActores.data)}.</>}
-                etiqueta={<Etiqueta>{formatPct(u50.pctContr, 2)} de los contratistas</Etiqueta>}
+                frase={<>se llevan <b>la mitad del dinero</b>. Son el {formatPct(u50.pctContr, 2)} de los {n(contratistasActores.data)} que contratan con {n(entidadesActoras.data)} entidades.</>}
               />
-              <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
-              <Fila etiqueta={<>Se lo llevan <b>{n(u50.k)} contratistas</b></>} valor={u50.pctContr} tenue />
+              <PocosMucho pctContr={u50.pctContr} />
               {conc.data?.uno != null && (
-                <Fila etiqueta={<>El más grande, <b>solo</b>, se lleva</>} valor={conc.data.uno} />
+                <p className="text-cuerpo mt-4 [&_b]:font-bold">El más grande, solo, se lleva <b>{formatPct(conc.data.uno)}</b> del dinero.</p>
               )}
-              <Leyenda><b>{n(u50.k)}</b> de <b>{n(contratistasActores.data)}</b> contratistas ({formatPct(u50.pctContr, 2)}), que trabajan con <b>{n(entidadesActoras.data)}</b> entidades.</Leyenda>
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
@@ -867,7 +942,6 @@ function PanoramaPorPreguntas({
           pregunta="¿Cómo se escoge a quién contratar?"
           tono="warning"
           icono="categorias"
-          marca={marca('competencia')}
           pie={enlace('competencia', 'Por modalidad')}
         >
           {aqui.directa != null ? (
@@ -878,9 +952,11 @@ function PanoramaPorPreguntas({
                 frase={<>de los contratos se dan <b>sin concurso</b>.</>}
                 etiqueta={<FrenteAlPais valor={aqui.directa} pais={nacional?.directa} />}
               />
-              <Fila tono="warning" etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
-              <Fila tono="warning" etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
-              <Leyenda>{nacional ? 'La marca negra es el promedio del país. ' : ''}Los contratos sin concurso suelen ser los más pequeños.</Leyenda>
+              <div className="space-y-2">
+                <FilaPais etiqueta="En contratos" valor={aqui.directa} pais={nacional?.directa} />
+                <FilaPais etiqueta="En dinero" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+              </div>
+              <Leyenda>En dinero pesan menos: los contratos sin concurso suelen ser los más pequeños.</Leyenda>
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
@@ -891,7 +967,6 @@ function PanoramaPorPreguntas({
           pregunta="¿Se cumplen los plazos?"
           tono="danger"
           icono="reloj"
-          marca={marca('plazos')}
           pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se pagó')}</>}
         >
           {aqui.recientes != null ? (
@@ -903,10 +978,12 @@ function PanoramaPorPreguntas({
                 etiqueta={<FrenteAlPais valor={aqui.recientes} pais={nacional?.recientes} />}
               />
               <DiezCuadros valor={aqui.recientes} />
-              <Leyenda>
-                {mora.data && <><b>{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar. </>}
-                {nacional?.recientes != null && <>País: <b>{deCada(nacional.recientes)}</b>.</>}
-              </Leyenda>
+              {mora.data?.riesgoRecientes != null && (
+                <p className="mt-3 text-cuerpo [&_b]:font-bold">
+                  <b className="text-danger text-[1.375rem] tracking-[-0.02em]">{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar en esos contratos.
+                </p>
+              )}
+              {mora.data && <AntiguedadVencidos d={mora.data} />}
             </>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
@@ -917,7 +994,6 @@ function PanoramaPorPreguntas({
           pregunta="¿Queda bien registrado lo que termina?"
           tono="success"
           icono="noticias"
-          marca={marca('registro')}
           pie={enlace('cierre', 'Cómo se mide')}
         >
           {cierre.data?.total ? (

@@ -3,8 +3,6 @@ import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from 'recharts'
 import { QueryState } from './QueryState'
-import { Segmented } from './Segmented'
-import { FilaControl } from './FilaControl'
 import { Methodology } from './Methodology'
 import { useEvolucion, PERIODOS, METRICAS } from '../../hooks/useEvolucion'
 import { formatCOP, formatCOPFull, formatPct, formatEje } from '../../lib/formatters'
@@ -21,6 +19,10 @@ function formatear(valor, tipo, completo = false) {
 
 // Serie de tiempo: uno de los dos casos donde un gráfico dice algo que una
 // lista no puede. Dos líneas —SECOP II y SECOP I— sin relleno ni adornos.
+// Selectores redondos, del mismo estilo que el de municipio.
+const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
+  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none`
+
 export function EvolucionMensual({ filters, className = '' }) {
   // El periodo y la métrica viven en la URL —prefijo "evol" para no chocar
   // con los otros gráficos del Panorama, que también guardan su vista ahí—,
@@ -58,47 +60,19 @@ export function EvolucionMensual({ filters, className = '' }) {
       icono="calendario"
       intro={<>Lo firmado cada {porAnio ? 'año' : 'mes'}, con SECOP II y SECOP I por separado.</>}
       control={
-        <FilaControl etiqueta="Período:">
-          <Segmented
-            value={periodo}
-            onChange={setPeriodo}
-            options={Object.entries(PERIODOS).map(([v, p]) => ({ value: v, label: p.label }))}
-          />
-        </FilaControl>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
+          <label className="sr-only" htmlFor="evol-metrica">Qué medir</label>
+          <select id="evol-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
+            {Object.entries(METRICAS).map(([v, m]) => <option key={v} value={v}>{m.label}</option>)}
+          </select>
+          <span className="text-textSecondary">en</span>
+          <label className="sr-only" htmlFor="evol-periodo">Período</label>
+          <select id="evol-periodo" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={CLASE_SELECT}>
+            {Object.entries(PERIODOS).map(([v, p]) => <option key={v} value={v}>{p.meses === 12 ? 'el último año' : `los últimos ${p.anios ?? p.meses / 12} años`}</option>)}
+          </select>
+        </div>
       }
     >
-      <div>
-        <Segmented
-          value={metrica}
-          onChange={setMetrica}
-          options={Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))}
-        />
-      </div>
-
-      <Methodology>
-        Agrupa por la fecha de firma del contrato en cada fuente. Cada punto cuenta{' '}
-        <strong>solo los contratos firmados en ese período</strong>: no se acumula con los
-        anteriores, por eso la línea puede bajar.
-        <br />
-        <br />
-        Se pintan <strong>dos líneas separadas, no una suma</strong>: SECOP II y SECOP I son
-        sistemas distintos y el valor registrado en SECOP I es de menor calidad. Verlas
-        aparte muestra la <strong>migración</strong> de una a la otra —SECOP I cae mientras
-        SECOP II sube, a medida que las entidades se pasan de sistema—, y evita el espejismo
-        de leer ese ascenso de SECOP II como un aumento real de la contratación cuando es en
-        buena parte adopción del sistema nuevo. En la vista de 10 años se muestra solo SECOP
-        II (ver la nota bajo el gráfico).
-        <br />
-        <br />
-        Dos advertencias para leerlo:
-        (1) en la vista mensual, <strong>enero dispara el conteo</strong> — es cuando las
-        entidades firman en masa los contratos de prestación de servicios del año; es un
-        fenómeno real, no una carga de datos, pero aplana el resto de meses, por eso la
-        vista anual viene por defecto; (2) <strong>los períodos más recientes suelen estar
-        incompletos</strong> porque las entidades tardan en registrar, y el período en curso
-        se excluye por completo. <strong>"% sin competencia"</strong> es la proporción de
-        contratos adjudicados por contratación directa.
-      </Methodology>
 
       {/* Ancho topado (~820px): al 100% la serie se estiraba sin límite y en
           pantallas grandes quedaba demasiado ancha. Cómodo para una línea de
@@ -138,28 +112,28 @@ export function EvolucionMensual({ filters, className = '' }) {
                 />
                 <Line
                   name="SECOP II"
-                  type="linear"
+                  type="monotone"
                   dataKey={metrica}
                   stroke={CHART.primary}
-                  strokeWidth={2.5}
+                  strokeWidth={3.5}
                   strokeLinecap="round"
                   connectNulls={false}
-                  dot={{ r: 4, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
+                  dot={{ r: 4.5, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
+                  activeDot={{ r: 7, fill: CHART.primary, stroke: CHART.fondo, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
                 {secop1Viable && (
                   <Line
                     name="SECOP I"
-                    type="linear"
+                    type="monotone"
                     dataKey={`${metrica}1`}
                     stroke={CHART.secundaria}
-                    strokeWidth={2.5}
+                    strokeWidth={3.5}
                     strokeLinecap="round"
                     strokeDasharray="6 4"
                     connectNulls={false}
-                    dot={{ r: 4, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
+                    dot={{ r: 4.5, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
+                    activeDot={{ r: 7, fill: CHART.secundaria, stroke: CHART.fondo, strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 )}
@@ -180,6 +154,30 @@ export function EvolucionMensual({ filters, className = '' }) {
                   : 'Los últimos meses pueden estar incompletos: las entidades tardan en registrar.'}
         </p>
       </div>
+      <Methodology>
+        Agrupa por la fecha de firma del contrato en cada fuente. Cada punto cuenta{' '}
+        <strong>solo los contratos firmados en ese período</strong>: no se acumula con los
+        anteriores, por eso la línea puede bajar.
+        <br />
+        <br />
+        Se pintan <strong>dos líneas separadas, no una suma</strong>: SECOP II y SECOP I son
+        sistemas distintos y el valor registrado en SECOP I es de menor calidad. Verlas
+        aparte muestra la <strong>migración</strong> de una a la otra —SECOP I cae mientras
+        SECOP II sube, a medida que las entidades se pasan de sistema—, y evita el espejismo
+        de leer ese ascenso de SECOP II como un aumento real de la contratación cuando es en
+        buena parte adopción del sistema nuevo. En la vista de 10 años se muestra solo SECOP
+        II (ver la nota bajo el gráfico).
+        <br />
+        <br />
+        Dos advertencias para leerlo:
+        (1) en la vista mensual, <strong>enero dispara el conteo</strong> — es cuando las
+        entidades firman en masa los contratos de prestación de servicios del año; es un
+        fenómeno real, no una carga de datos, pero aplana el resto de meses, por eso la
+        vista anual viene por defecto; (2) <strong>los períodos más recientes suelen estar
+        incompletos</strong> porque las entidades tardan en registrar, y el período en curso
+        se excluye por completo. <strong>"% sin competencia"</strong> es la proporción de
+        contratos adjudicados por contratación directa.
+      </Methodology>
     </Seccion>
   )
 }
