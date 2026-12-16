@@ -868,30 +868,65 @@ function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
 }
 
 // Contratos con el plazo vencido, partidos por cuánto hace que vencieron.
+// Enlace a la lista que hay detrás de un tramo de barra, con el ámbito puesto.
+function useRutaLista() {
+  const location = useLocation()
+  return (ruta, params) => {
+    const q = new URLSearchParams(location.search)
+    for (const [k, v] of Object.entries(params)) q.set(k, v)
+    return `${ruta}?${q.toString()}`
+  }
+}
+
+// Barra partida en la que cada tramo con lista detrás es un enlace: al pasar
+// el cursor se apagan los demás, y tocarlo lleva a esos contratos. La leyenda
+// repite los mismos enlaces con un blanco más grande para el dedo.
+function BarraTramos({ partes, total, alto = 'h-4', redondeo = 'rounded-full', gap = 'gap-[2px]' }) {
+  return (
+    <div className={`group/barra flex ${alto} ${redondeo} overflow-hidden bg-surface ${gap}`}>
+      {partes.map((x) => {
+        if (!(x.v > 0)) return null
+        const estilo = { width: `${(x.v / total) * 100}%` }
+        const clase = `crecer ${x.color} transition-opacity duration-150`
+        return x.to ? (
+          <Link
+            key={x.k}
+            to={x.to}
+            tabIndex={-1}
+            aria-hidden="true"
+            title={`Ver ${x.v.toLocaleString('es-CO')} contratos: ${x.label.toLowerCase()}`}
+            className={`${clase} group-hover/barra:opacity-40 hover:!opacity-100 cursor-pointer`}
+            style={estilo}
+          />
+        ) : <div key={x.k} aria-hidden="true" className={`${clase} group-hover/barra:opacity-40`} style={estilo} />
+      })}
+    </div>
+  )
+}
+
 function AntiguedadVencidos({ d }) {
+  const ruta = useRutaLista()
   const total = (d.recientes ?? 0) + (d.medios ?? 0) + (d.antiguos ?? 0)
   if (!total) return null
   const partes = [
     { k: 'recientes', label: 'Menos de 6 meses', v: d.recientes, color: 'bg-danger' },
     { k: 'medios', label: '6 a 12 meses', v: d.medios, color: 'bg-danger/50' },
     { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
-  ]
+  ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k }) }))
   return (
     <div className="mt-5">
       <p className="text-nota text-textSecondary mb-1.5">
-        Todos los vencidos (<b className="font-bold text-textPrimary">{total.toLocaleString('es-CO')}</b>), según cuánto hace que vencieron
+        Todos los vencidos (<b className="font-bold text-textPrimary">{total.toLocaleString('es-CO')}</b>), según cuánto hace que vencieron. <span className="text-textPrimary font-semibold">Toca un tramo para verlos.</span>
       </p>
-      <div className="flex h-3 rounded-full overflow-hidden bg-surface gap-[2px]" aria-hidden="true">
-        {partes.map((x) => x.v > 0 && (
-          <div key={x.k} className={`crecer ${x.color}`} style={{ width: `${(x.v / total) * 100}%` }} />
-        ))}
-      </div>
-      <ul className="mt-2 grid grid-cols-3 gap-2 text-nota">
+      <BarraTramos partes={partes} total={total} />
+      <ul className="mt-1 grid grid-cols-3 gap-1 text-nota">
         {partes.map((x) => (
           <li key={x.k}>
-            <span className={`inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle ${x.color}`} />
-            <b className="font-bold tabular-nums">{(x.v ?? 0).toLocaleString('es-CO')}</b>
-            <span className="block text-textSecondary">{x.label}</span>
+            <Link to={x.to} className="block rounded-md -mx-1 px-1 py-1 hover:bg-danger/5 group/l">
+              <span className={`inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle ${x.color}`} />
+              <b className="font-bold tabular-nums group-hover/l:underline">{(x.v ?? 0).toLocaleString('es-CO')}</b>
+              <span className="block text-textSecondary">{x.label} <span aria-hidden="true">→</span></span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -1122,6 +1157,13 @@ function PanoramaPorPreguntas({
 
 // Los contratos que ya terminaron, partidos en cómo quedaron en SECOP.
 function BarraCierre({ d, pais }) {
+  const ruta = useRutaLista()
+  // Solo dos tramos tienen una lista detrás: los cerrados sin pago (Errores) y
+  // los que siguen "en ejecución" pasada su fecha (Alertas, todos los vencidos).
+  const destino = {
+    sinPago: ruta('/errores', { t: 'cerradosinpago' }),
+    sinCerrar: ruta('/alertas', { t: 'vencidos', rango: 'todos' }),
+  }
   const partes = [
     { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-success' },
     { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-success/55' },
@@ -1131,16 +1173,29 @@ function BarraCierre({ d, pais }) {
   ]
   return (
     <>
-      <div className="flex h-8 w-full overflow-hidden rounded-md bg-surface" aria-hidden="true">
-        {partes.map((p) => <div key={p.k} className={`crecer ${p.c}`} style={{ width: `${(p.v / d.total) * 100}%` }} />)}
-      </div>
-      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-cuerpo">
-        {partes.map((p) => (
-          <li key={p.k} className="flex items-center gap-2">
-            <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />
-            <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}</span>
-          </li>
-        ))}
+      <BarraTramos
+        partes={partes.map((p) => ({ k: p.k, v: p.v, color: p.c, label: p.t, to: destino[p.k] }))}
+        total={d.total}
+        alto="h-8"
+        redondeo="rounded-md"
+        gap=""
+      />
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-cuerpo">
+        {partes.map((p) => {
+          const cuerpo = (
+            <>
+              <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />
+              <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}{destino[p.k] && <span className="text-primary font-semibold" aria-hidden="true"> →</span>}</span>
+            </>
+          )
+          return (
+            <li key={p.k}>
+              {destino[p.k] ? (
+                <Link to={destino[p.k]} className="flex items-center gap-2 rounded-md -mx-1 px-1 py-1 hover:bg-success/10 [&:hover_strong]:underline">{cuerpo}</Link>
+              ) : <div className="flex items-center gap-2 py-1">{cuerpo}</div>}
+            </li>
+          )
+        })}
       </ul>
       {pais != null && <Leyenda>Cierre completo en el país: <b>{formatPct(pais, 0)}</b>.</Leyenda>}
     </>
