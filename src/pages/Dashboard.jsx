@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { ListaBarra } from '../components/ui/ListaBarra'
@@ -10,7 +10,6 @@ import { FilaControl } from '../components/ui/FilaControl'
 import { EvolucionMensual } from '../components/ui/EvolucionMensual'
 import { MapaColombia } from '../components/ui/MapaColombia'
 import { ComparacionCiudades } from '../components/ui/ComparacionCiudades'
-import { Concentracion } from '../components/ui/Concentracion'
 import { RetratoDeLugar } from '../components/ui/RetratoDeLugar'
 import { FuenteCaida } from '../components/ui/FuenteCaida'
 import { VideoTutorial } from '../components/ui/VideoTutorial'
@@ -159,7 +158,6 @@ export function Dashboard() {
   // Para mostrar: el nombre con tildes (ver nombreLugar.js).
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const hayLugar = !!lugar
-  const tieneSecop1 = generales.data?.tieneSecop1
 
   // Solo los contratos En ejecución pueden tener el plazo vencido.
   const enEjecucion = porEstado.data?.enEjecucion
@@ -633,7 +631,7 @@ export function Dashboard() {
           g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
           nacional: tieneAmbito ? indicadores(nacional) : null,
           aqui: indicadores({ generales, mora, ejecucion, cierre }),
-          activa, alternar, detalles, filters, tieneSecop1, hayLugar, lugar,
+          activa, alternar, detalles, filters, hayLugar, lugar,
         }}
       />
     </div>
@@ -652,13 +650,13 @@ export function Dashboard() {
 
 // Cada módulo lleva el color de su tema, siempre el mismo: azul para el
 // dinero y su reparto, ámbar para la competencia, rojo para los plazos y verde
-// para el registro. Fondo apenas teñido, filete arriba y un ícono: se
-// distinguen de un vistazo sin gritar.
+// para el registro. Fondo apenas teñido y un ícono: se distinguen de un
+// vistazo sin gritar. Sin filete de color arriba: pesaba más que el dato.
 
 const Modulo = ({ pregunta, marca, tono = 'primary', icono, className = '', children, pie }) => {
   const c = TONO[tono]
   return (
-    <div className={`${c.fondo} border-t-[3px] ${c.filete} rounded-b-lg p-5 sm:p-6 flex flex-col ${className}`}>
+    <div className={`${c.fondo} rounded-xl p-5 sm:p-6 flex flex-col ${className}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {icono && (
           <span className={`h-8 w-8 rounded-full grid place-items-center shrink-0 ${c.icono}`} aria-hidden="true">
@@ -688,7 +686,7 @@ function Fila({ etiqueta, valor, texto, pais, tenue, tono = 'primary' }) {
   const v = Math.max(0, Math.min(100, valor ?? 0))
   return (
     <div>
-      <div className="flex justify-between gap-3 text-cuerpo">
+      <div className="flex justify-between gap-3 text-cuerpo [&_b]:font-bold">
         <span>{etiqueta}</span>
         <span className="font-bold tabular-nums">{texto ?? formatPct(valor)}</span>
       </div>
@@ -727,12 +725,13 @@ function DiezCuadros({ valor, tono = 'danger' }) {
   )
 }
 
-const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2">{children}</p>
+const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2 [&_b]:font-bold [&_b]:text-textPrimary [&_b]:whitespace-nowrap">{children}</p>
 
 function PanoramaPorPreguntas({
   g, generales, ejecucion, mora, cierre, contratistasActores, entidadesActoras,
-  nacional, aqui, activa, alternar, detalles, filters, tieneSecop1, hayLugar, lugar,
+  nacional, aqui, activa, alternar, detalles, filters, hayLugar, lugar,
 }) {
+  const location = useLocation()
   const cargando = generales.isLoading
   const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
   const conc = useConcentracion(filters, contratistasActores.data ?? null)
@@ -781,12 +780,12 @@ function PanoramaPorPreguntas({
             <div className="grid lg:grid-cols-[auto_1fr] gap-x-10 gap-y-4 items-end">
               <div>
                 <Cifra grande>{formatCOPCorto(g?.valor)}</Cifra>
-                <p className="text-cuerpo mt-2">en {n(g?.total)} contratos, en todo el historial de SECOP</p>
+                <p className="text-cuerpo mt-2">en <b>{n(g?.total)} contratos</b>, en todo el historial de SECOP</p>
               </div>
               {vivo != null && (
                 <div className="max-w-xl">
                   <Fila etiqueta="Sigue vigente" texto={formatCOPCorto(ejecucion.data.valorVigente)} valor={vivo} />
-                  <Leyenda>{n(ejecucion.data.nVigente)} contratos con el plazo corriendo; el resto ya terminó.</Leyenda>
+                  <Leyenda><b>{n(ejecucion.data.nVigente)} contratos</b> con el plazo corriendo; el resto ya terminó.</Leyenda>
                 </div>
               )}
             </div>
@@ -797,13 +796,13 @@ function PanoramaPorPreguntas({
           className="lg:col-span-3"
           icono="rankings"
           pregunta="¿En cuántas manos está el dinero?"
-          pie={<a href="#concentracion" className="toque text-nota font-semibold text-primary enlace-visible">Ver la concentración ↓</a>}
+          pie={<Link to={`/rankings${location.search}`} className="toque text-nota font-semibold text-primary enlace-visible">Quiénes son →</Link>}
         >
           {u50 && u50.pctContr != null && contratistasActores.data ? (
             <div className="space-y-3">
               <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
-              <Fila etiqueta={`Se lo llevan ${n(u50.k)} contratistas`} valor={u50.pctContr} tenue />
-              <Leyenda>{n(u50.k)} de {n(contratistasActores.data)} contratistas ({formatPct(u50.pctContr, 2)}), que trabajan con {n(entidadesActoras.data)} entidades.</Leyenda>
+              <Fila etiqueta={<>Se lo llevan <b>{n(u50.k)} contratistas</b></>} valor={u50.pctContr} tenue />
+              <Leyenda><b>{n(u50.k)}</b> de <b>{n(contratistasActores.data)}</b> contratistas ({formatPct(u50.pctContr, 2)}), que trabajan con <b>{n(entidadesActoras.data)}</b> entidades.</Leyenda>
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
@@ -836,11 +835,11 @@ function PanoramaPorPreguntas({
           {aqui.recientes != null ? (
             <>
               <Cifra tono="danger">{deCada(aqui.recientes)}</Cifra>
-              <p className="text-cuerpo mt-2 mb-3">contratos en curso ya pasaron su fecha de fin</p>
+              <p className="text-cuerpo mt-2 mb-3">contratos en curso ya pasaron su <b>fecha de fin</b></p>
               <DiezCuadros valor={aqui.recientes} />
               <Leyenda>
-                {mora.data && <>{formatCOPCorto(mora.data.riesgoRecientes)} sin ejecutar. </>}
-                {nacional?.recientes != null && <>País: {deCada(nacional.recientes)}.</>}
+                {mora.data && <><b>{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar. </>}
+                {nacional?.recientes != null && <>País: <b>{deCada(nacional.recientes)}</b>.</>}
               </Leyenda>
             </>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
@@ -862,10 +861,7 @@ function PanoramaPorPreguntas({
 
       {activa && detalles[activa] && <div className="mt-6">{detalles[activa]}</div>}
 
-      <div className="mt-10" />
-      <div id="concentracion" className="scroll-mt-8">
-        <Concentracion filters={filters} contratistas={contratistasActores} tieneSecop1={tieneSecop1} />
-      </div>
+      <div className="mt-6" />
       <EvolucionMensual filters={filters} />
       {!hayLugar && <MapaColombia />}
       {!hayLugar && <ComparacionCiudades />}
@@ -896,7 +892,7 @@ function BarraCierre({ d, pais }) {
           </li>
         ))}
       </ul>
-      {pais != null && <Leyenda>Cierre completo en el país: {formatPct(pais, 0)}.</Leyenda>}
+      {pais != null && <Leyenda>Cierre completo en el país: <b>{formatPct(pais, 0)}</b>.</Leyenda>}
     </>
   )
 }
