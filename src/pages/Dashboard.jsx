@@ -925,7 +925,7 @@ function AntiguedadVencidos({ d }) {
             <Link to={x.to} className="block rounded-md -mx-1 px-1 py-1 hover:bg-danger/5 group/l">
               <span className={`inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle ${x.color}`} />
               <b className="font-bold tabular-nums group-hover/l:underline">{(x.v ?? 0).toLocaleString('es-CO')}</b>
-              <span className="block text-textSecondary">{x.label} <span aria-hidden="true">→</span></span>
+              <span className="block text-textSecondary">{x.label}<span aria-hidden="true">{'\u00a0'}→</span></span>
             </Link>
           </li>
         ))}
@@ -1185,7 +1185,7 @@ function BarraCierre({ d, pais }) {
           const cuerpo = (
             <>
               <span className={`h-3 w-3 rounded-sm shrink-0 ${p.c}`} aria-hidden="true" />
-              <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}{destino[p.k] && <span className="text-primary font-semibold" aria-hidden="true"> →</span>}</span>
+              <span><strong className="tabular-nums">{formatPct((p.v / d.total) * 100, 0)}</strong> {p.t}{destino[p.k] && <span className="text-primary font-semibold" aria-hidden="true">{'\u00a0'}→</span>}</span>
             </>
           )
           return (
