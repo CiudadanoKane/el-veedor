@@ -14,7 +14,7 @@ function useAtributo(nombre, clave, inicial) {
 
 const TARJETAS = [
   ['fondo', 'Fondo de color'],
-  ['borde', 'Fondo y borde'],
+  ['borde', 'Blanca con borde'],
   ['sombra', 'Blanca con sombra'],
 ]
 

@@ -373,8 +373,11 @@ body.menu-abierto {
 .modulo[data-tono='danger']  { --tono: var(--c-danger); }
 .modulo[data-tono='success'] { --tono: var(--c-success); }
 
-/* Borde completo en el color del tema, sobre el mismo fondo teñido. */
-html[data-tarjeta='borde'] .modulo { box-shadow: inset 0 0 0 1.5px rgb(var(--tono) / 0.55); }
+/* Tarjeta blanca y el color del tema solo en el borde, completo. */
+html[data-tarjeta='borde'] .modulo {
+  background: rgb(var(--c-bg)) !important;
+  box-shadow: inset 0 0 0 2px rgb(var(--tono) / 0.7);
+}
 
 /* Tarjeta blanca con una sombra sutil abajo y a la derecha. */
 html[data-tarjeta='sombra'] .modulo {
@@ -390,6 +393,10 @@ html[data-theme='dark'][data-tarjeta='sombra'] .modulo {
 html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .bg-surface,
 html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .bg-bg,
 html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .lb-pista,
-html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']) {
+html[data-tarjeta='sombra']:not([data-theme='dark']) .modulo .seg-btn:not([aria-pressed='true']),
+html[data-tarjeta='borde'] .modulo .bg-surface,
+html[data-tarjeta='borde'] .modulo .bg-bg,
+html[data-tarjeta='borde'] .modulo .lb-pista,
+html[data-tarjeta='borde'] .modulo .seg-btn:not([aria-pressed='true']) {
   background: rgb(var(--c-muted)) !important;
 }
