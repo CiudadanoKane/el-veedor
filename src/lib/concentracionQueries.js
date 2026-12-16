@@ -78,7 +78,7 @@ export function derivarConcentracion(total, valores, contratistasTotal) {
   // de esta función: el arreglo completo no cabe en Edge Config, así que la
   // vista nacional solo puede mostrar lo que se haya derivado de antemano.
   const umbrales = {}
-  for (const p of UMBRALES_CONCENTRACION) {
+  for (const p of UMBRALES_TODOS) {
     const i = cum.findIndex((c) => c >= (p / 100) * total)
     const k = i === -1 ? null : i + 1
     umbrales[p] = k
@@ -94,3 +94,9 @@ export function derivarConcentracion(total, valores, contratistasTotal) {
 // calculable cae en ~79%, y un deslizador con un tope raro se lee peor que un
 // chip apagado con su explicación.
 export const UMBRALES_CONCENTRACION = [25, 50, 75, 90]
+
+// Pasos del control deslizable del Panorama ("¿En cuántas manos está el
+// dinero?"). Se derivan junto con los de arriba; los que no se alcancen con el
+// top traído quedan en null y el control no llega hasta ellos.
+export const UMBRALES_DESLIZADOR = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+const UMBRALES_TODOS = [...new Set([...UMBRALES_CONCENTRACION, ...UMBRALES_DESLIZADOR])].sort((a, b) => a - b)

@@ -790,17 +790,48 @@ function PocosMucho({ pctContr, pctDinero = 50 }) {
         <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctContr, 2)}</span>
       </div>
       <div className="relative h-3 bg-surface rounded-full mt-1 overflow-hidden">
-        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${a}%` }} />
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${a}%` }} />
       </div>
       <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="block w-full h-6">
-        <polygon points={`0,0 ${a},0 ${pctDinero},10 0,10`} className="fill-primary/15" />
+        <polygon points={`0,0 ${a},0 ${pctDinero},10 0,10`} className="fill-primary/15 transition-all duration-300" />
       </svg>
       <div className="relative h-3 bg-surface rounded-full overflow-hidden">
-        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${pctDinero}%` }} />
+        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pctDinero}%` }} />
       </div>
       <div className="flex justify-between text-nota text-textSecondary mt-1">
         <span>Dinero</span>
         <span className="font-bold text-textPrimary tabular-nums">{formatPct(pctDinero, 0)}</span>
+      </div>
+    </div>
+  )
+}
+
+// Control para elegir qué parte del dinero mirar: 10%, 20%… 90%. Solo llega
+// hasta donde hay cifra (a nivel país el cálculo no alcanza el 90%).
+const PARTE = { 50: 'la mitad del dinero', 25: 'la cuarta parte del dinero', 75: 'tres cuartas partes del dinero' }
+const parteDelDinero = (p) => PARTE[p] ?? `el ${p}% del dinero`
+
+function DeslizadorParte({ pasos, valor, onCambio }) {
+  const i = Math.max(0, pasos.indexOf(valor))
+  return (
+    <div className="mt-5">
+      <div className="flex items-baseline justify-between gap-3 text-nota text-textSecondary">
+        <label htmlFor="parte-dinero" className="font-semibold">Mueve para ver otra parte del dinero</label>
+        <span className="font-bold text-primary tabular-nums">{valor}%</span>
+      </div>
+      <input
+        id="parte-dinero"
+        type="range"
+        min={0}
+        max={pasos.length - 1}
+        step={1}
+        value={i}
+        onChange={(e) => onCambio(pasos[Number(e.target.value)])}
+        aria-valuetext={parteDelDinero(valor)}
+        className="deslizador mt-2 w-full"
+      />
+      <div className="flex justify-between text-nota text-textSecondary tabular-nums" aria-hidden="true">
+        <span>{pasos[0]}%</span><span>{pasos[pasos.length - 1]}%</span>
       </div>
     </div>
   )
@@ -917,6 +948,10 @@ function PanoramaPorPreguntas({
   const n = (x) => (x == null ? '—' : x.toLocaleString('es-CO'))
   const conc = useConcentracion(filters, contratistasActores.data ?? null)
   const u50 = conc.data?.umbrales?.[50] ?? (conc.data?.k50 ? { k: conc.data.k50, pctContr: conc.data.pctContr50 } : null)
+  const [parte, setParte] = useState(50)
+  const pasosParte = [10, 20, 30, 40, 50, 60, 70, 80, 90].filter((p) => conc.data?.umbrales?.[p]?.pctContr != null)
+  const uParte = (pasosParte.includes(parte) && conc.data?.umbrales?.[parte]) || u50
+  const pctParte = uParte === u50 ? 50 : parte
 
   const enlace = (clave, texto) => {
     const abierta = activa === clave
@@ -984,10 +1019,11 @@ function PanoramaPorPreguntas({
           {u50 && u50.pctContr != null && contratistasActores.data ? (
             <div>
               <Titular
-                cifra={`${n(u50.k)} contratistas`}
-                frase={<>se llevan <b>la mitad del dinero</b>. Son el {formatPct(u50.pctContr, 2)} de los {n(contratistasActores.data)} que contratan con {n(entidadesActoras.data)} entidades.</>}
+                cifra={`${n(uParte.k)} ${uParte.k === 1 ? 'contratista' : 'contratistas'}`}
+                frase={<>se {uParte.k === 1 ? 'lleva' : 'llevan'} <b>{parteDelDinero(pctParte)}</b>. Son el {formatPct(uParte.pctContr, 2)} de los {n(contratistasActores.data)} que contratan con {n(entidadesActoras.data)} entidades.</>}
               />
-              <PocosMucho pctContr={u50.pctContr} />
+              <PocosMucho pctContr={uParte.pctContr} pctDinero={pctParte} />
+              {pasosParte.length > 1 && <DeslizadorParte pasos={pasosParte} valor={pctParte} onCambio={setParte} />}
               {conc.data?.uno != null && (
                 <p className="text-cuerpo mt-4 [&_b]:font-bold">El más grande, solo, se lleva <b>{formatPct(conc.data.uno)}</b> del dinero.</p>
               )}

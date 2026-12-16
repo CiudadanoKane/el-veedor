@@ -345,3 +345,11 @@ body.menu-abierto {
   .modulo[data-entrada] { transition: none; }
   .modulo[data-entrada]:not([data-visto]) { opacity: 1; transform: none; }
 }
+
+/* Control deslizable del Panorama: pista gruesa y redondeada como las barras,
+   con un botón grande que se agarra bien con el dedo. */
+.deslizador { -webkit-appearance: none; appearance: none; height: 12px; border-radius: 9999px; background: rgb(var(--c-primary) / 0.15); cursor: pointer; }
+.deslizador:focus-visible { outline: 2px solid rgb(var(--c-primary)); outline-offset: 4px; }
+.deslizador::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 9999px; background: rgb(var(--c-primary)); border: 4px solid rgb(var(--c-bg)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); transition: transform .15s; }
+.deslizador::-webkit-slider-thumb:hover { transform: scale(1.1); }
+.deslizador::-moz-range-thumb { width: 18px; height: 18px; border-radius: 9999px; background: rgb(var(--c-primary)); border: 4px solid rgb(var(--c-bg)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }

@@ -38,8 +38,12 @@ export function useVisto() {
 // texto tal cual mientras no esté visto o si no hay número.
 export function useContador(texto, activo, ms = 900) {
   const [t, setT] = useState(null)
+  // Cuenta una sola vez: si después el número cambia (por ejemplo, al mover un
+  // control), se muestra el nuevo al instante, sin volver a contar desde cero.
+  const yaConto = useRef(false)
   useEffect(() => {
-    if (!activo || typeof texto !== 'string') return
+    if (!activo || typeof texto !== 'string' || yaConto.current) return
+    yaConto.current = true
     const m = texto.match(/\d[\d.]*(?:,\d+)?/)
     if (!m) return
     const tok = m[0]
