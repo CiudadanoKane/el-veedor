@@ -3,7 +3,6 @@ import { nombreCiudad } from '../../lib/nombreLugar'
 import { useSearchParams } from 'react-router-dom'
 import { QueryState } from './QueryState'
 import { Methodology } from './Methodology'
-import { Segmented } from './Segmented'
 import { useComparacionCiudades } from '../../hooks/useComparacionCiudades'
 import { useFilters } from '../../context/FiltersContext'
 import {
@@ -69,6 +68,10 @@ const METRICAS = {
     detalle: (f) => `${N(f.prorroga)} de ${N(f.n)} con el plazo ampliado`,
   },
 }
+
+// Selectores redondos, los mismos del mapa y de "¿Cuándo se contrata?".
+const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
+  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none max-w-full`
 
 const OPCIONES = Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))
 
@@ -202,89 +205,30 @@ export function ComparacionCiudades() {
       icono="categorias"
       intro="Las ciudades más pobladas con una misma medida. Por habitante aparece lo que el total esconde."
     >
-      <div>
-        <Segmented value={metrica} onChange={setMetrica} options={OPCIONES} />
-      </div>
-
-      {/* Entidades y Total/Per cápita en un mismo renglón: eran tres filas de
-          botones antes de ver una sola ciudad. */}
-      <div className="mt-2.5 flex items-center gap-x-5 gap-y-2 flex-wrap">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-nota text-textSecondary font-semibold">
-          Entidades
-        </span>
-        <Segmented
-          value={orden}
-          onChange={setOrden}
-          options={[
-            { value: 'territorial', label: 'Solo locales' },
-            { value: 'todas', label: 'Todas' },
-          ]}
-        />
-      </div>
-
-      {registro.perCapita && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-nota text-textSecondary font-semibold">Medida</span>
-          <Segmented
-            value={modo}
-            onChange={setModo}
-            options={[
-              { value: 'total', label: 'Total' },
-              { value: 'percapita', label: 'Per cápita' },
-            ]}
-          />
-        </div>
-      )}
-      </div>
-
-
-      <Methodology>
-        <span className="block mb-3">
-        {territorial ? (
+      {/* Los controles se leen como una frase en un solo renglón, igual que los
+          del mapa y de "¿Cuándo se contrata?". */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
+        <label className="sr-only" htmlFor="ciudades-metrica">Qué medir</label>
+        <select id="ciudades-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
+          {OPCIONES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        {registro.perCapita && (
           <>
-            Solo alcaldías y gobernaciones de SECOP II. Cada gobernación se cuenta en su sede: por
-            eso Turbaco, sede de la de Bolívar, sale tan arriba.
-          </>
-        ) : (
-          <>
-            Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá
-            absorbe la contratación de medio país.
+            <label className="sr-only" htmlFor="ciudades-modo">Total o por habitante</label>
+            <select id="ciudades-modo" value={modo} onChange={(e) => setModo(e.target.value)} className={CLASE_SELECT}>
+              <option value="total">en total</option>
+              <option value="percapita">por habitante</option>
+            </select>
           </>
         )}
-        </span>
-        <strong>Solo locales</strong> deja solo SECOP II y solo alcaldías y gobernaciones,
-        donde la ciudad ubica bien el gasto. Aun así, una gobernación contrata para todo el
-        departamento y se cuenta en su sede, que suele ser la capital: esas ciudades quedan algo
-        infladas. Al entrar a una ciudad verás una cifra mayor: allí se suman las entidades
-        nacionales con sede en ella y SECOP I. <strong>Todas</strong> sirve para ver ese
-        fenómeno, no para comparar ciudades.
-        <br />
-        <br />
-        Agrupa los contratos válidos por <strong>ciudad</strong> (se excluyen borradores,
-        cancelados y sin formalizar) y las ordena por la métrica elegida. Se comparan las{' '}
-        <strong>{NUM_CIUDADES} principales ciudades</strong> del país —las más pobladas y las
-        capitales departamentales; un conjunto fijo, para que Total, per cápita y las tasas midan
-        siempre las mismas ciudades y una métrica de tasa no la copen municipios diminutos—. Se
-        muestran las {TOP} primeras; el selector debajo del ranking deja añadir cualquier otra con
-        su posición real. Solo <strong>SECOP II</strong>, la fuente vigente: SECOP I se suma en la
-        página de cada ciudad. Las tasas (plazo vencido, sin competencia, con prórroga) exigen al
-        menos {MIN_MUESTRA} contratos para ser representativas.
-        <br />
-        <br />
-        <strong>Plazo vencido:</strong> contratos en ejecución que vencieron en los últimos 6
-        meses sin pago completo, sobre esos mismos más los que tienen el plazo vigente.
-        <br />
-        <br />
-        <strong>Per cápita:</strong> por cada habitante (valor) o por cada 100.000 habitantes
-        (número de contratos), con población municipal de la proyección DANE{' '}
-        {POBLACION_CIUDADES_ANIO} —el mismo año que usa el mapa por departamento—.
-        <br />
-        <br />
-        <strong>Sede, no destino:</strong> en SECOP la ciudad es dónde está la entidad, no dónde se
-        ejecuta el contrato. Por eso el modo por defecto deja solo la contratación territorial; ver
-        la nota de arriba y el mapa.
-      </Methodology>
+        <span className="text-textSecondary">de</span>
+        <label className="sr-only" htmlFor="ciudades-orden">Qué entidades</label>
+        <select id="ciudades-orden" value={orden} onChange={(e) => setOrden(e.target.value)} className={CLASE_SELECT}>
+          <option value="territorial">solo alcaldías y gobernaciones</option>
+          <option value="todas">todas las entidades</option>
+        </select>
+      </div>
+
 
       <div className="mt-4">
         <QueryState query={query} empty="Sin datos de ciudades.">
@@ -527,6 +471,52 @@ export function ComparacionCiudades() {
           }}
         </QueryState>
       </div>
+      <Methodology>
+        <span className="block mb-3">
+        {territorial ? (
+          <>
+            Solo alcaldías y gobernaciones de SECOP II. Cada gobernación se cuenta en su sede: por
+            eso Turbaco, sede de la de Bolívar, sale tan arriba.
+          </>
+        ) : (
+          <>
+            Todas las entidades de SECOP II. Las nacionales se cuentan en su sede, así que Bogotá
+            absorbe la contratación de medio país.
+          </>
+        )}
+        </span>
+        <strong>Solo locales</strong> deja solo SECOP II y solo alcaldías y gobernaciones,
+        donde la ciudad ubica bien el gasto. Aun así, una gobernación contrata para todo el
+        departamento y se cuenta en su sede, que suele ser la capital: esas ciudades quedan algo
+        infladas. Al entrar a una ciudad verás una cifra mayor: allí se suman las entidades
+        nacionales con sede en ella y SECOP I. <strong>Todas</strong> sirve para ver ese
+        fenómeno, no para comparar ciudades.
+        <br />
+        <br />
+        Agrupa los contratos válidos por <strong>ciudad</strong> (se excluyen borradores,
+        cancelados y sin formalizar) y las ordena por la métrica elegida. Se comparan las{' '}
+        <strong>{NUM_CIUDADES} principales ciudades</strong> del país —las más pobladas y las
+        capitales departamentales; un conjunto fijo, para que Total, per cápita y las tasas midan
+        siempre las mismas ciudades y una métrica de tasa no la copen municipios diminutos—. Se
+        muestran las {TOP} primeras; el selector debajo del ranking deja añadir cualquier otra con
+        su posición real. Solo <strong>SECOP II</strong>, la fuente vigente: SECOP I se suma en la
+        página de cada ciudad. Las tasas (plazo vencido, sin competencia, con prórroga) exigen al
+        menos {MIN_MUESTRA} contratos para ser representativas.
+        <br />
+        <br />
+        <strong>Plazo vencido:</strong> contratos en ejecución que vencieron en los últimos 6
+        meses sin pago completo, sobre esos mismos más los que tienen el plazo vigente.
+        <br />
+        <br />
+        <strong>Per cápita:</strong> por cada habitante (valor) o por cada 100.000 habitantes
+        (número de contratos), con población municipal de la proyección DANE{' '}
+        {POBLACION_CIUDADES_ANIO} —el mismo año que usa el mapa por departamento—.
+        <br />
+        <br />
+        <strong>Sede, no destino:</strong> en SECOP la ciudad es dónde está la entidad, no dónde se
+        ejecuta el contrato. Por eso el modo por defecto deja solo la contratación territorial; ver
+        el mapa de arriba.
+      </Methodology>
     </Seccion>
   )
 }
