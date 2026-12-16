@@ -722,6 +722,43 @@ function DiezCuadros({ valor, tono = 'danger' }) {
 
 const Leyenda = ({ children }) => <p className="text-nota text-textSecondary mt-2 [&_b]:font-bold [&_b]:text-textPrimary [&_b]:whitespace-nowrap">{children}</p>
 
+// Etiqueta sólida, como un estado: fondo pleno y letra clara en negrita. Para
+// lo que conviene ver de un golpe (cómo está frente al país).
+const ETIQUETA = {
+  primary: 'bg-primary', warning: 'bg-warning', danger: 'bg-danger', success: 'bg-success', gris: 'bg-textSecondary',
+}
+const Etiqueta = ({ color = 'primary', children }) => (
+  <span className={`inline-block align-middle rounded-full px-2.5 leading-6 text-nota font-bold text-bg whitespace-nowrap ${ETIQUETA[color]}`}>
+    {children}
+  </span>
+)
+
+// Frente al país, en puntos. `altoEsMalo`: si más es lo que conviene mirar.
+// Menos de 2 puntos de diferencia se lee como "igual al país".
+function FrenteAlPais({ valor, pais, altoEsMalo = true }) {
+  if (valor == null || pais == null) return null
+  const d = valor - pais
+  if (Math.abs(d) < 2) return <Etiqueta color="gris">Como el país</Etiqueta>
+  const malo = altoEsMalo ? d > 0 : d < 0
+  const pts = Math.round(Math.abs(d))
+  return (
+    <Etiqueta color={malo ? 'danger' : 'success'}>
+      {pts} {pts === 1 ? 'punto' : 'puntos'} {d > 0 ? 'más' : 'menos'} que el país
+    </Etiqueta>
+  )
+}
+
+// Cifra grande con su frase y, al lado, la etiqueta frente al país.
+const Titular = ({ cifra, tono, frase, etiqueta }) => (
+  <div className="mb-4">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Cifra tono={tono}>{cifra}</Cifra>
+      {etiqueta}
+    </div>
+    <p className="text-cuerpo mt-2 [&_b]:font-bold">{frase}</p>
+  </div>
+)
+
 const TONO_DETALLE = { competencia: 'warning', vencidos: 'danger', riesgo: 'danger', cierre: 'success' }
 
 function PanoramaPorPreguntas({
@@ -810,6 +847,11 @@ function PanoramaPorPreguntas({
         >
           {u50 && u50.pctContr != null && contratistasActores.data ? (
             <div className="space-y-3">
+              <Titular
+                cifra={`${n(u50.k)} contratistas`}
+                frase={<>se llevan <b>la mitad del dinero</b>, de {n(contratistasActores.data)}.</>}
+                etiqueta={<Etiqueta>{formatPct(u50.pctContr, 2)} de los contratistas</Etiqueta>}
+              />
               <Fila etiqueta="Del dinero" valor={50} texto="la mitad" />
               <Fila etiqueta={<>Se lo llevan <b>{n(u50.k)} contratistas</b></>} valor={u50.pctContr} tenue />
               {conc.data?.uno != null && (
@@ -830,6 +872,12 @@ function PanoramaPorPreguntas({
         >
           {aqui.directa != null ? (
             <div className="space-y-3">
+              <Titular
+                tono="warning"
+                cifra={formatPct(aqui.directa)}
+                frase={<>de los contratos se dan <b>sin concurso</b>.</>}
+                etiqueta={<FrenteAlPais valor={aqui.directa} pais={nacional?.directa} />}
+              />
               <Fila tono="warning" etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
               <Fila tono="warning" etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
               <Leyenda>{nacional ? 'La marca negra es el promedio del país. ' : ''}Los contratos sin concurso suelen ser los más pequeños.</Leyenda>
@@ -848,8 +896,12 @@ function PanoramaPorPreguntas({
         >
           {aqui.recientes != null ? (
             <>
-              <Cifra tono="danger">{deCada(aqui.recientes)}</Cifra>
-              <p className="text-cuerpo mt-2 mb-3 [&_b]:font-bold">contratos en curso ya pasaron su fecha de fin (<b>{formatPct(aqui.recientes)}</b>)</p>
+              <Titular
+                tono="danger"
+                cifra={deCada(aqui.recientes)}
+                frase={<>contratos en curso ya pasaron su fecha de fin (<b>{formatPct(aqui.recientes)}</b>).</>}
+                etiqueta={<FrenteAlPais valor={aqui.recientes} pais={nacional?.recientes} />}
+              />
               <DiezCuadros valor={aqui.recientes} />
               <Leyenda>
                 {mora.data && <><b>{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar. </>}
@@ -869,7 +921,15 @@ function PanoramaPorPreguntas({
           pie={enlace('cierre', 'Cómo se mide')}
         >
           {cierre.data?.total ? (
-            <BarraCierre d={cierre.data} pais={nacional?.cierre} />
+            <>
+              <Titular
+                tono="success"
+                cifra={formatPct((cierre.data.completo / cierre.data.total) * 100, 0)}
+                frase={<>de los contratos que terminaron tienen el <b>cierre completo</b> en SECOP.</>}
+                etiqueta={<FrenteAlPais valor={(cierre.data.completo / cierre.data.total) * 100} pais={nacional?.cierre} altoEsMalo={false} />}
+              />
+              <BarraCierre d={cierre.data} pais={nacional?.cierre} />
+            </>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
         {panel(['cierre'])}

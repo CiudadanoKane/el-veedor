@@ -14,15 +14,8 @@ function useAtributo(nombre, clave, inicial) {
 
 const TARJETAS = [
   ['fondo', 'Fondo de color'],
-  ['costado', 'Línea al costado'],
-  ['arriba', 'Línea arriba'],
-  ['titulo', 'Título con línea'],
-  ['etiqueta', 'Título etiqueta'],
-  ['neutra', 'Solo íconos y cifras'],
-]
-const BASES = [
-  ['gris', 'Gris'],
-  ['blanco', 'Blanco'],
+  ['borde', 'Fondo y borde'],
+  ['sombra', 'Blanca con sombra'],
 ]
 
 function Grupo({ titulo, opciones, valor, onCambio }) {
@@ -47,7 +40,6 @@ function Grupo({ titulo, opciones, valor, onCambio }) {
 
 export function SelectorPaleta() {
   const [tarjeta, setTarjeta] = useAtributo('data-tarjeta', 'lab-tarjeta', 'fondo')
-  const [base, setBase] = useAtributo('data-tarjeta-base', 'lab-tarjeta-base', 'gris')
   const [abierto, setAbierto] = useState(true)
 
   return (
@@ -62,7 +54,6 @@ export function SelectorPaleta() {
       {abierto && (
         <div className="mt-2 space-y-3">
           <Grupo titulo="Tarjetas" opciones={TARJETAS} valor={tarjeta} onCambio={setTarjeta} />
-          {tarjeta !== 'fondo' && <Grupo titulo="Fondo de la tarjeta" opciones={BASES} valor={base} onCambio={setBase} />}
         </div>
       )}
     </div>
