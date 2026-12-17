@@ -250,7 +250,7 @@ export function PageHeader({ title, subtitle, compacto = false }) {
     // búsqueda hecha), el título grande solo empuja lo que importa. En el
     // teléfono ni siquiera se ve (queda para lectores de pantalla): ahí el
     // título más chico seguía ocupando dos líneas antes de la caja.
-    <header className={compacto ? 'mb-4 max-md:sr-only' : 'mb-6 sm:mb-10'}>
+    <header className={compacto ? 'mb-4 max-md:sr-only' : 'mb-1 sm:mb-10'}>
       <h1
         className={`font-display text-titulo-1 font-extrabold text-textPrimary leading-[1.02] tracking-[-0.04em] ${
           compacto ? '' : 'md:text-hero'
@@ -259,7 +259,7 @@ export function PageHeader({ title, subtitle, compacto = false }) {
         {title}
       </h1>
       {subtitle && (
-        <TextoPlegable className="text-textSecondary mt-3 sm:mt-4 text-lectura sm:text-intro max-w-2xl leading-[1.55] font-light">
+        <TextoPlegable lineas={2} className="text-textSecondary mt-1.5 sm:mt-4 text-cuerpo sm:text-intro max-w-2xl leading-snug sm:leading-[1.55] sm:font-light">
           {subtitle}
         </TextoPlegable>
       )}
