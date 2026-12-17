@@ -22,10 +22,11 @@ import {
 } from '../hooks/useAdicionesPrecalculadas'
 import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
-import { formatCOP, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
+import { FilaPais } from '../components/ui/Tarjetas'
 import { CHART, tooltipProps } from '../lib/chartTheme'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
-import { PESTANAS_ALERTAS, PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
+import { PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
 
 // Encabezado de sección con su control (orden, o el toggle entidad/contratista)
 // justo al lado del título, a la izquierda. Antes iba alineado a la derecha con
@@ -387,7 +388,36 @@ function RankingAdiciones({ filters }) {
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const esEntidades = lado === 'entidades'
 
+  // Tarjeta del teléfono: cuánto añadió, qué parte de sus contratos creció
+  // frente al país (barra) y cuánto crecieron, también frente al país.
+  const pais = nacional.data?.nacional
+  const tasaPais = pais?.evaluables ? (pais.conAdicion / pais.evaluables) * 100 : null
+  const crecPais = pais?.originalConAdicion ? (pais.adicion / pais.originalConAdicion) * 100 : null
+  const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
+  const tarjetaAdicion = (r) => (
+    <div>
+      <p className="m-0 mb-1.5 text-cuerpo">
+        Añadió <b className="font-extrabold text-warning tabular-nums">{formatCOPCorto(r.adicion)}</b>
+      </p>
+      <FilaPais
+        etiqueta="Crecieron"
+        detalle={`${r.conAdicion.toLocaleString('es-CO')} de ${r.evaluables.toLocaleString('es-CO')}`}
+        valor={r.evaluables ? (r.conAdicion / r.evaluables) * 100 : 0}
+        pais={tasaPais}
+        tono="warning"
+      />
+      {r.originalConAdicion > 0 && (
+        <p className="m-0 mt-1 text-nota text-textSecondary leading-snug">
+          Esos contratos crecieron {negrita(`+${formatPct(Math.round((r.adicion / r.originalConAdicion) * 100), 0)}`)}{' '}
+          sobre su valor inicial
+          {crecPais != null && <> · País: {negrita(`+${formatPct(Math.round(crecPais), 0)}`)}</>}
+        </p>
+      )}
+    </div>
+  )
+
   const columnas = [
+    { key: 'rank', header: '#', className: 'text-textSecondary tabular-nums', render: (r) => r._rank },
     {
       key: 'etiqueta',
       header: esEntidades ? 'Entidad' : 'Contratista',
@@ -398,7 +428,7 @@ function RankingAdiciones({ filters }) {
               to={`/entidad/${encodeURIComponent(r.etiqueta)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.etiqueta}
+              {limpiarNombre(r.etiqueta)}
             </Link>
           </div>
         ) : (
@@ -407,7 +437,7 @@ function RankingAdiciones({ filters }) {
               to={`/contratista/${encodeURIComponent(r.id)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.etiqueta || '(sin nombre)'}
+              {limpiarNombre(r.etiqueta) || '(sin nombre)'}
             </Link>
             <div className="text-nota text-textSecondary">
               {etiquetaDocumento(r.tipoDoc)}: {documentoVisible(r.id, r.tipoDoc)}
@@ -492,17 +522,6 @@ function RankingAdiciones({ filters }) {
       {/* El paso natural desde un ranking es "¿y cuáles son esos contratos?".
           Sin este enlace había que adivinar que la respuesta vive en otra
           sección con la misma pinta de tabla. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Esto compara <strong>actores</strong>. Para ver los contratos concretos que más
-        crecieron, uno por uno,{' '}
-        <Link
-          to={`/alertas?t=${PESTANAS_ALERTAS.adicionescosto}`}
-          className="text-primary font-semibold enlace-sutil"
-        >
-          abre Adiciones de presupuesto en Alertas
-        </Link>
-        .
-      </p>
 
       <div className="mt-4">
         <QueryState query={query} empty="Aún no hay adiciones calculadas.">
@@ -519,7 +538,12 @@ function RankingAdiciones({ filters }) {
             }
             return (
               <>
-                <DataTable columns={columnas} rows={filas} keyField="id" />
+                <DataTable
+                  columns={columnas}
+                  rows={filas.map((f, i) => ({ ...f, _rank: i + 1 }))}
+                  keyField="id"
+                  cuerpoTarjeta={tarjetaAdicion}
+                />
                 <p className="mt-3 text-nota text-textSecondary">
                   {filas.length} primeros por valor añadido{hayAmbito ? ` en ${lugar}` : ''}.
                   Calculado el {formatDate(nacional.data?.generadoEn)} sobre{' '}

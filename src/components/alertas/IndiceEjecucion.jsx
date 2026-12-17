@@ -103,13 +103,25 @@ export function IndiceEjecucion() {
     cuantia: (r) => ({ etiqueta: 'Dinero prorrogado', detalle: `${formatCOPCorto(r.valorProrrogado)} de ${formatCOPCorto(r.valorTotal)}`, valor: r.tasaCuantia, pais: referencia?.tasaCuantia }),
     excesiva: (r) => ({ etiqueta: 'Duplicaron su plazo', detalle: `${r.excesivas.toLocaleString('es-CO')} de ${r.total.toLocaleString('es-CO')}`, valor: r.tasaExcesiva, pais: referencia?.tasaExcesiva }),
   }
+  // Los demás datos no se pierden: van debajo como frases cortas, con la cifra
+  // en negrita, en vez de rótulos abreviados («Plazo ×2», «Días añadidos /100»)
+  // que obligaban a adivinar. Se omite la frase de la métrica que ya está en la barra.
+  const n = (v) => v.toLocaleString('es-CO')
+  const b = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
+  const frases = (r) => [
+    metrica !== 'prorroga' && <>{b(`${n(r.prorrogados)} de ${n(r.total)}`)} contratos tuvieron prórroga</>,
+    metrica !== 'cuantia' && <>{b(formatPct(r.tasaCuantia, 1))} del dinero estuvo en contratos prorrogados</>,
+    metrica !== 'excesiva' && <>{b(`${n(r.excesivas)} de ${n(r.total)}`)} más que duplicaron su plazo</>,
+    <>{b(n(Math.round(r.intensidad)))} días añadidos por cada 100 pactados</>,
+    <>{b(formatPct(r.tasaSinEjecutar, 1))} del valor figura sin ejecutar</>,
+    <>Con {b(n(r.entidades))} {r.entidades === 1 ? 'entidad' : 'entidades distintas'}</>,
+  ].filter(Boolean)
   const tarjeta = (r) => (
-    <div className="space-y-1">
+    <div>
       <FilaPais {...TARJETA[metrica](r)} tono="warning" />
-      <p className="m-0 text-nota text-textSecondary">
-        Con <b className="font-semibold text-textPrimary">{r.entidades.toLocaleString('es-CO')}</b>{' '}
-        {r.entidades === 1 ? 'entidad' : 'entidades distintas'}
-      </p>
+      <ul className="m-0 mt-1 p-0 list-none space-y-0.5 text-nota text-textSecondary leading-snug">
+        {frases(r).map((f, i) => <li key={i}>{f}</li>)}
+      </ul>
     </div>
   )
 
