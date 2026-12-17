@@ -12,7 +12,8 @@ import {
   useEjecucionContratistas, UMBRAL_CONTRATOS, METRICAS,
 } from '../../hooks/useEjecucionContratistas'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
-import { formatCOP, formatPct } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, formatPct } from '../../lib/formatters'
+import { FilaPais } from '../ui/Tarjetas'
 
 // Índice de ejecución de contratistas.
 //
@@ -91,6 +92,26 @@ export function IndiceEjecucion() {
       </div>
     ),
   })
+
+  // En el teléfono, cada contratista es una barra: la métrica elegida frente a
+  // la marca del país, con la cantidad detrás, y con cuántas entidades pasó.
+  // Las otras tasas («del valor», «días añadidos por 100», «plazo ×2») en
+  // nombres cortos no se entendían; siguen en la tabla de escritorio y en la
+  // metodología.
+  const TARJETA = {
+    prorroga: (r) => ({ etiqueta: 'Con prórroga', detalle: `${r.prorrogados.toLocaleString('es-CO')} de ${r.total.toLocaleString('es-CO')}`, valor: r.tasaProrroga, pais: referencia?.tasaProrroga }),
+    cuantia: (r) => ({ etiqueta: 'Dinero prorrogado', detalle: `${formatCOPCorto(r.valorProrrogado)} de ${formatCOPCorto(r.valorTotal)}`, valor: r.tasaCuantia, pais: referencia?.tasaCuantia }),
+    excesiva: (r) => ({ etiqueta: 'Duplicaron su plazo', detalle: `${r.excesivas.toLocaleString('es-CO')} de ${r.total.toLocaleString('es-CO')}`, valor: r.tasaExcesiva, pais: referencia?.tasaExcesiva }),
+  }
+  const tarjeta = (r) => (
+    <div className="space-y-1">
+      <FilaPais {...TARJETA[metrica](r)} tono="warning" />
+      <p className="m-0 text-nota text-textSecondary">
+        Con <b className="font-semibold text-textPrimary">{r.entidades.toLocaleString('es-CO')}</b>{' '}
+        {r.entidades === 1 ? 'entidad' : 'entidades distintas'}
+      </p>
+    </div>
+  )
 
   const columns = [
     { key: 'rank', header: '#', className: 'text-textSecondary tabular-nums', render: (r) => r._rank },
@@ -274,6 +295,7 @@ export function IndiceEjecucion() {
                 columns={columns}
                 rows={data.contratistas.map((c, i) => ({ ...c, _rank: i + 1 }))}
                 keyField="_rank"
+                cuerpoTarjeta={tarjeta}
               />
             )
           }

@@ -102,7 +102,7 @@ export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning' }) {
         <span>{etiqueta}{detalle != null && <>: <b className="font-bold tabular-nums whitespace-nowrap">{detalle}</b></>}</span>
         <span className="font-bold tabular-nums">{formatPct(valor)}</span>
       </div>
-      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+      <div className="pista-pais relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
         <div className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra}`} style={{ width: `${Math.max(v, 0.8)}%` }} />
         {p != null && (
           <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${p}% - 1.5px)` }} />

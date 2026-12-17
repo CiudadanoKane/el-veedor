@@ -27,7 +27,7 @@ function normalizarColumna(c) {
 // `anchoMinimo`: clase del ancho mínimo de la tabla. 760 px por defecto; el
 // Buscador, que comparte el ancho con el panel de prensa, pide menos y
 // junta columnas para caber sin barra horizontal.
-export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]' }) {
+export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]', cuerpoTarjeta }) {
   const controlado = typeof onAbrir === 'function'
   const [openKeyInterno, setOpenKeyInterno] = useState(null)
   const indiceAbierto = controlado && abierto != null ? rows.findIndex((r) => r[keyField] === abierto) : -1
@@ -103,6 +103,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
         toggle={toggle}
         registrar={registrar}
         cerrarYVolver={cerrarYVolver}
+        cuerpoTarjeta={cuerpoTarjeta}
       />
       </div>
     )
@@ -208,7 +209,9 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
 // Las columnas sin encabezado (un semáforo, un enlace) van sin etiqueta.
 const VALOR_PRINCIPAL = /^valor( del contrato| registrado| total| actual)?$/i
 
-function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver }) {
+// `cuerpoTarjeta(row)`: en un ranking, reemplaza la cifra y los datos de la
+// tarjeta por un armado propio (p. ej. una barra frente al país).
+function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver, cuerpoTarjeta }) {
   const rango = columns.find((c) => c.header === '#')
   const datos = columns.filter((c) => c !== rango)
   const [titulo, ...demas] = datos
@@ -279,14 +282,15 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                       <div className="min-w-0 flex-1 text-cuerpo font-semibold leading-snug break-words [&_.text-nota]:font-normal">
                         {celda(titulo, row)}
                       </div>
-                      {valor && (
+                      {valor && !cuerpoTarjeta && (
                         <div className="shrink-0 text-cuerpo font-extrabold text-primary tabular-nums text-right [&_.text-micro]:hidden [&_.text-nota]:hidden [&_*]:!text-primary">
                           <span className="sr-only">{valor.header}: </span>
                           {celda(valor, row)}
                         </div>
                       )}
                     </div>
-                    {resto.length > 0 && (
+                    {cuerpoTarjeta && <div className="mt-2">{cuerpoTarjeta(row)}</div>}
+                    {!cuerpoTarjeta && resto.length > 0 && (
                       // Los demás datos en dos columnas, cada uno con su
                       // nombre corto a la izquierda y la cifra a la derecha.
                       // Seguidos con puntos, cinco datos se leían como una
