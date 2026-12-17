@@ -22,38 +22,17 @@ import { EnlaceEntidad } from '../components/ui/EnlacePerfil'
 
 // Cuando el documento agrupa organizaciones distintas, decirlo antes que
 // cualquier cifra: todo lo que sigue está sumando cosas que no van juntas.
+// El titular lleva el nombre más frecuente; este aviso aclara que no es el
+// único. Sin la lista de nombres: no aporta y ocupa espacio.
 function AvisoDocumentoCompartido({ perfil }) {
   return (
-    <div className="border-l-2 border-warning pl-4 py-1 mb-8">
-      <p className="text-cuerpo text-textPrimary font-semibold">
-        Este documento agrupa varias organizaciones
+    <Modulo icono="alerta" tono="warning" pregunta="Este documento lo usan varias organizaciones">
+      <p className="text-cuerpo [&_b]:font-bold">
+        El nombre de arriba es el más frecuente, con el <b>{formatPct(perfil.proporcionDominante * 100, 0)}</b> de
+        los contratos. El resto va a nombre de otras organizaciones, y{' '}
+        <b>las cifras de esta página las suman todas</b>.
       </p>
-      <p className="text-cuerpo text-textSecondary font-light leading-relaxed mt-1 max-w-3xl">
-        En SECOP, {perfil.nombres.length} nombres distintos comparten este número.{' '}
-        {perfil.proporcionDominante < 0.5
-          ? `Ninguno concentra la mayoría de los contratos: el más frecuente tiene el ${formatPct(perfil.proporcionDominante * 100, 0)}.`
-          : `El más frecuente tiene el ${formatPct(perfil.proporcionDominante * 100, 0)} de los contratos; el resto va a nombre de otras organizaciones.`}{' '}
-        Pasa sobre todo con los NIT de
-        alcaldías y gobernaciones, que varias dependencias usan como propio.{' '}
-        <strong className="font-semibold text-textPrimary">
-          Las cifras de esta página suman todas ellas
-        </strong>{' '}
-        y no describen a una sola organización.
-      </p>
-      <ul className="mt-3 space-y-1">
-        {perfil.nombres.slice(0, 8).map((n) => (
-          <li key={n.nombre} className="text-cuerpo text-textSecondary">
-            <span className="tabular-nums font-medium text-textPrimary">{n.n}</span>{' '}
-            {n.nombre}
-          </li>
-        ))}
-        {perfil.nombres.length > 8 && (
-          <li className="text-cuerpo text-textSecondary">
-            y {perfil.nombres.length - 8} nombres más
-          </li>
-        )}
-      </ul>
-    </div>
+    </Modulo>
   )
 }
 
@@ -100,9 +79,9 @@ function Perfil({ perfil, pais }) {
   ]
 
   const pctDirecta = pct(perfil.sinCompetencia, perfil.baseCompetencia)
-  const valorModalidades = perfil.modalidades.reduce((s, m) => s + (m.valor || 0), 0)
-  const valorDirecta = perfil.modalidades.filter((m) => /directa/i.test(m.modalidad || '')).reduce((s, m) => s + (m.valor || 0), 0)
-  const pctValorDirecta = valorModalidades > 0 ? (valorDirecta / valorModalidades) * 100 : null
+  const pctValorDirecta = perfil.valorBaseCompetencia > 0 ? (perfil.valorSinCompetencia / perfil.valorBaseCompetencia) * 100 : null
+  const detalleContratos = `${perfil.sinCompetencia.toLocaleString('es-CO')} de ${perfil.baseCompetencia.toLocaleString('es-CO')}`
+  const detalleDinero = `${formatCOPCorto(perfil.valorSinCompetencia)} de ${formatCOPCorto(perfil.valorBaseCompetencia)}`
   const pctPagado = perfil.valorSecop2 > 0 ? Math.min(100, (perfil.valorPagado / perfil.valorSecop2) * 100) : null
   // El año en curso va incompleto: se deja fuera, como en el Panorama.
   const anios = perfil.porAnio.filter((a) => Number(a.anio) < new Date().getFullYear()).slice(-5).map((a) => ({ anio: String(a.anio), v2: a.valor, v1: 0 }))
@@ -121,20 +100,12 @@ function Perfil({ perfil, pais }) {
 
   return (
     <div className="space-y-5">
-      {/* Cuando el documento agrupa varias organizaciones, el titular no puede
-          llevar el nombre de una de ellas: sería afirmar que las cifras de
-          abajo son suyas cuando en realidad suman las de todas. */}
-      <PageHeader
-        title={
-          perfil.documentoCompartido
-            ? `${etiquetaDocumento(perfil.tipoDocumento)} ${documentoVisible(perfil.documento, perfil.tipoDocumento)}`
-            : limpiarNombre(perfil.nombre)
-        }
-      />
+      {/* El titular lleva siempre el nombre más frecuente. Si el documento
+          agrupa varias organizaciones, el aviso de abajo lo aclara. */}
+      <PageHeader title={limpiarNombre(perfil.nombre)} />
       <p className="-mt-3 text-cuerpo text-textSecondary">
-        {perfil.documentoCompartido
-          ? `${perfil.nombres.length} organizaciones comparten este documento en SECOP.`
-          : `${etiquetaDocumento(perfil.tipoDocumento)} ${documentoVisible(perfil.documento, perfil.tipoDocumento)}${empresa ? '' : ' · Persona natural'}`}
+        {etiquetaDocumento(perfil.tipoDocumento)} {documentoVisible(perfil.documento, perfil.tipoDocumento)}
+        {empresa ? '' : ' · Persona natural'}
       </p>
 
       {perfil.documentoCompartido && <AvisoDocumentoCompartido perfil={perfil} />}
@@ -236,8 +207,8 @@ function Perfil({ perfil, pais }) {
           />
           {empresa ? (
             <div className="space-y-3">
-              <FilaPais etiqueta="Contratos sin concurso" valor={pctDirecta} pais={pais?.directa} />
-              {pctValorDirecta != null && <FilaPais etiqueta="Dinero sin concurso" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
+              <FilaPais etiqueta="Contratos sin concurso" detalle={detalleContratos} valor={pctDirecta} pais={pais?.directa} />
+              {pctValorDirecta != null && <FilaPais etiqueta="Dinero sin concurso" detalle={detalleDinero} valor={pctValorDirecta} pais={pais?.valorDirecta} />}
             </div>
           ) : (
             <Leyenda>Para una persona natural es lo normal: los contratos de prestación de servicios se firman de forma directa.</Leyenda>

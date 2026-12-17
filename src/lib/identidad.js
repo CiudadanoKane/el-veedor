@@ -65,7 +65,32 @@ export function esVarianteDe(nombre, base) {
   const a = palabrasDe(nombre)
   const b = palabrasDe(base)
   if (!a.size || !b.size) return false
-  return contiene(a, b) || contiene(b, a)
+  if (contiene(a, b) || contiene(b, a)) return true
+  // La forma societaria se escribe de mil maneras: "S.A. ESP BIC", "S.A E.S.P",
+  // "SA ESP", "S A E S P", "S.A.E.S.P." (Colombia Telecomunicaciones salía con
+  // 61 "organizaciones" en su NIT, dic 2026). Se compara el nombre sin
+  // espacios ni puntuación y sin esa cola societaria.
+  const x = nucleo(nombre)
+  const y = nucleo(base)
+  if (x.length < 8 || y.length < 8) return x === y && x.length > 0
+  return x.includes(y) || y.includes(x)
+}
+
+const COLA_SOCIETARIA = /(sas|sa|esp|sep|bic|ltda|limitada|eu|sca|scs|oficial|proveedor)$/
+
+// "COLOMBIA TELECOMUNICACIONES S.A. E.S.P. BIC" → "colombiatelecomunicaciones".
+export function nucleo(nombre) {
+  let s = String(nombre || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9ñ]/g, '')
+  for (let i = 0; i < 6; i++) {
+    const t = s.replace(COLA_SOCIETARIA, '')
+    if (t === s) break
+    s = t
+  }
+  return s
 }
 
 // Qué parte de los contratos lleva el nombre dominante o una variante suya.

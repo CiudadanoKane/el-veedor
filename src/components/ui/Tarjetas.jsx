@@ -92,13 +92,14 @@ export const Titular = ({ cifra, tono, frase, etiqueta }) => (
 )
 
 // Barra con la marca del país rotulada sobre ella, sin leyenda aparte.
-export function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
+// `detalle`: la cantidad detrás del porcentaje ("381 de 875", "$1,2 billones").
+export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning' }) {
   const v = Math.max(0, Math.min(100, valor ?? 0))
   const p = pais != null ? Math.max(0, Math.min(100, pais)) : null
   return (
     <div>
       <div className="flex justify-between gap-3 text-cuerpo">
-        <span>{etiqueta}</span>
+        <span>{etiqueta}{detalle != null && <>: <b className="font-bold tabular-nums whitespace-nowrap">{detalle}</b></>}</span>
         <span className="font-bold tabular-nums">{formatPct(valor)}</span>
       </div>
       <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">

@@ -115,9 +115,9 @@ function Perfil({ perfil, refNacional, pais }) {
             : null
 
   const pctDirecta = pct(perfil.sinCompetencia, perfil.baseCompetencia)
-  const valorModalidades = perfil.modalidades.reduce((s, m) => s + (m.valor || 0), 0)
-  const valorDirecta = perfil.modalidades.filter((m) => /directa/i.test(m.modalidad || '')).reduce((s, m) => s + (m.valor || 0), 0)
-  const pctValorDirecta = valorModalidades > 0 ? (valorDirecta / valorModalidades) * 100 : null
+  const pctValorDirecta = perfil.valorBaseCompetencia > 0 ? (perfil.valorSinCompetencia / perfil.valorBaseCompetencia) * 100 : null
+  const detalleContratos = `${perfil.sinCompetencia.toLocaleString('es-CO')} de ${perfil.baseCompetencia.toLocaleString('es-CO')}`
+  const detalleDinero = `${formatCOPCorto(perfil.valorSinCompetencia)} de ${formatCOPCorto(perfil.valorBaseCompetencia)}`
   const pctPagado = perfil.valorSecop2 > 0 ? Math.min(100, (perfil.valorPagado / perfil.valorSecop2) * 100) : null
   // El año en curso va incompleto: se deja fuera, como en el Panorama.
   const anios = perfil.porAnio.filter((a) => Number(a.anio) < new Date().getFullYear()).slice(-5).map((a) => ({ anio: String(a.anio), v2: a.valor, v1: 0 }))
@@ -254,8 +254,8 @@ function Perfil({ perfil, refNacional, pais }) {
             frase={<>de sus contratos se dan <b>sin concurso</b>{ambasFuentes ? ' (en SECOP II)' : ''}.</>}
           />
           <div className="space-y-3">
-            <FilaPais etiqueta="Contratos sin concurso" valor={pctDirecta} pais={pais?.directa} />
-            {pctValorDirecta != null && <FilaPais etiqueta="Dinero sin concurso" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
+            <FilaPais etiqueta="Contratos sin concurso" detalle={detalleContratos} valor={pctDirecta} pais={pais?.directa} />
+            {pctValorDirecta != null && <FilaPais etiqueta="Dinero sin concurso" detalle={detalleDinero} valor={pctValorDirecta} pais={pais?.valorDirecta} />}
           </div>
           {verModalidades && (
             <div className="mt-5">

@@ -133,7 +133,8 @@ export function usePerfilContratista(documento) {
                   sum(valor_pagado) as pagado,
                   count(distinct nombre_entidad) as entidades,
                   min(fecha_de_firma) as desde, max(fecha_de_firma) as hasta,
-                  sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia
+                  sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia,
+                  sum(case(${MODALIDADES_SIN_COMPETENCIA}, valor_del_contrato, true, 0)) as valor_sin_competencia
            WHERE ${F}`,
         ),
         // Nombre y tipo de documento salen de aquí, por frecuencia y no con
@@ -174,7 +175,8 @@ export function usePerfilContratista(documento) {
           DS1,
           `SELECT count(uid) as n, sum(${VALOR_SECOP1}) as valor,
                   count(distinct nombre_entidad) as entidades,
-                  sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', 1, true, 0)) as sin_competencia
+                  sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', 1, true, 0)) as sin_competencia,
+                  sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', ${VALOR_SECOP1}, true, 0)) as valor_sin_competencia
            WHERE ${F1}`,
         ),
         socrataQuery(
@@ -275,6 +277,11 @@ export function usePerfilContratista(documento) {
         enSecop2,
         entidadesEnLista: entidadesCombinadas.length,
         sinCompetencia: entero(enSecop2 ? g.sin_competencia : g1.sin_competencia),
+        // El dinero sin concurso sale de la misma fuente y la misma base que el
+        // conteo. Antes se sacaba de las modalidades de SECOP I y II juntas, y
+        // Edubar salía con 100% de contratos pero 77% del dinero sin concurso.
+        valorSinCompetencia: numero(enSecop2 ? g.valor_sin_competencia : g1.valor_sin_competencia),
+        valorBaseCompetencia: numero(enSecop2 ? g.valor : g1.valor),
         baseCompetencia: enSecop2 || totalContratosSecop1,
         desde,
         hasta,
