@@ -6,7 +6,7 @@ import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { ContractDetail } from '../components/ui/ContractDetail'
-import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios } from '../components/ui/Tarjetas'
+import { Modulo, Cifra, Leyenda, Etiqueta, FrenteAlPais, Titular, FilaPais, BarrasAnios } from '../components/ui/Tarjetas'
 import { TopCinco } from '../components/ui/RetratoDeLugar'
 import { Icon } from '../components/ui/Icon'
 import { useDashboardStats } from '../hooks/useDashboard'
@@ -19,6 +19,17 @@ import { SIN_GEOGRAFIA } from '../lib/departamentos'
 import { formatCOPCorto, formatCOPLista, pct, formatPct, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceContratista } from '../components/ui/EnlacePerfil'
 
+
+// Para tasas pequeñas, la comparación en veces y no en puntos: 0,1% frente a
+// 0,36% es "menos de la mitad", aunque en puntos parezca "como el país".
+function VecesElPais({ valor, pais }) {
+  if (valor == null || !pais) return null
+  if (valor === 0) return <Etiqueta color="success">Ninguno</Etiqueta>
+  const v = valor / pais
+  if (v >= 1.5) return <Etiqueta color="danger">{v >= 10 ? Math.round(v) : v.toLocaleString('es-CO', { maximumFractionDigits: 1 })} veces el país</Etiqueta>
+  if (v <= 0.67) return <Etiqueta color="success">Menos que el país</Etiqueta>
+  return <Etiqueta color="gris">Como el país</Etiqueta>
+}
 
 // La sede más repetida entre sus contratos de SECOP II (los de SECOP I usan
 // otros nombres de lugar). Sin geografía útil, no se ofrece el enlace.
@@ -56,8 +67,7 @@ function Perfil({ perfil, refNacional, pais }) {
       render: (r) => (
         <div className="max-w-[340px]">
           {r.source === 'SECOP I' && (
-            <span className="mr-2 align-middle text-micro uppercase tracking-label
-                             text-textSecondary border border-border px-1.5 py-0.5">
+            <span className="mr-2 align-middle text-nota font-semibold rounded-full bg-surface text-textSecondary px-2 py-0.5">
               SECOP I
             </span>
           )}
@@ -155,7 +165,7 @@ function Perfil({ perfil, refNacional, pais }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
         <Modulo className="lg:col-span-6" icono="billete" pregunta="¿Cuánto contrata?">
-          <div className="grid gap-6 lg:grid-cols-[auto_1fr_1fr] lg:items-end">
+          <div className="grid gap-6 md:grid-cols-2 md:items-end xl:grid-cols-[auto_1fr_1fr]">
             <div>
               <Cifra grande>{formatCOPCorto(perfil.valorTotal)}</Cifra>
               <p className="text-cuerpo mt-2 [&_b]:font-bold">
@@ -164,7 +174,7 @@ function Perfil({ perfil, refNacional, pais }) {
               </p>
             </div>
             {anios.length > 1 ? <BarrasAnios filas={anios} titulo="Firmado cada año" /> : <div />}
-            <div>
+            <div className="md:col-span-2 xl:col-span-1">
               {soloSecop1 ? (
                 <p className="text-nota text-textSecondary">SECOP I no reporta pagos.</p>
               ) : pctPagado != null && (
@@ -277,9 +287,15 @@ function Perfil({ perfil, refNacional, pais }) {
                   etiqueta={<FrenteAlPais valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} />}
                   frase={<>de sus contratos en SECOP II tienen <b>información incompleta</b>: cerrados sin ningún pago, o vencidos hace más de un año y aún «en ejecución».</>}
                 />
-                <div className="space-y-3">
-                  <FilaPais etiqueta="Información incompleta" valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} tono="danger" />
-                  <FilaPais etiqueta="Errores en el dato" valor={perfil.calidad.tasaErrores} pais={refNacional?.tasaErrores} tono="danger" />
+                <FilaPais etiqueta="Información incompleta" valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} tono="danger" />
+                {/* Los errores son tasas mínimas (0,1%, el país 0,36%): una barra
+                    no se distingue de vacía. Se dicen en cifras y frente al país. */}
+                <div className="mt-4 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <p className="text-cuerpo [&_b]:font-bold">
+                    <b>{perfil.calidad.errores.toLocaleString('es-CO')}</b> contratos con errores en el dato
+                    <span className="text-textSecondary"> ({formatPct(perfil.calidad.tasaErrores, 2)}; país {refNacional?.tasaErrores != null ? formatPct(refNacional.tasaErrores, 2) : '…'})</span>
+                  </p>
+                  <VecesElPais valor={perfil.calidad.tasaErrores} pais={refNacional?.tasaErrores} />
                 </div>
               </div>
               <div>
@@ -315,6 +331,7 @@ function Perfil({ perfil, refNacional, pais }) {
             columns={columns}
             rows={perfil.contratos}
             keyField="id"
+            tanda={10}
             renderDetail={(row) => <ContractDetail contract={row} />}
           />
         </Modulo>

@@ -42,6 +42,20 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
   }
   const [filasVisibles, quedanEnTabla, verMasEnTabla] = useTanda(rows, keyField, tanda ?? Infinity, indiceAbierto + 1)
   const esMovil = useEsMovil()
+  // Si la tabla no cabe en su caja (pantallas medianas, o la tabla dentro de
+  // una tarjeta), se pasa a tarjetas en vez de desplazarse de lado: la barra
+  // horizontal quedaba al final de la lista, donde nadie llegaba a verla.
+  const caja = useRef(null)
+  const [anchoCaja, setAnchoCaja] = useState(null)
+  useEffect(() => {
+    const el = caja.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setAnchoCaja(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const minimoTabla = Number((anchoMinimo.match(/\[(\d+)px\]/) || [])[1]) || 0
+  const noCabe = anchoCaja != null && anchoCaja < minimoTabla
   const columns = columnasCrudas.map(normalizarColumna)
   const expandable = typeof renderDetail === 'function'
   const cols = expandable
@@ -75,8 +89,9 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
     }, 0)
   }
 
-  if (esMovil) {
+  if (esMovil || noCabe) {
     return (
+      <div ref={caja}>
       <Tarjetas
         columns={columns}
         rows={rows}
@@ -89,11 +104,12 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
         registrar={registrar}
         cerrarYVolver={cerrarYVolver}
       />
+      </div>
     )
   }
 
   return (
-    <div>
+    <div ref={caja}>
       <div className="overflow-x-auto">
         <table className={`w-full ${anchoMinimo} text-cuerpo`}>
           <thead>
@@ -106,7 +122,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                   // 2 px fuera de una pantalla de 1366 (nov 2026).
                   className={`px-3 pb-2.5 font-semibold text-nota align-bottom
                               text-textSecondary text-left
-                              border-b border-textPrimary/80 ${c.className || ''}`}
+                              border-b border-border ${c.className || ''}`}
                 >
                   {c.header}
                 </th>
@@ -139,7 +155,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                         {/* Barra que se despliega desde la izquierda al pasar el cursor */}
                         {ci === 0 && (
                           <span
-                            className={`absolute left-0 top-0 bottom-0 w-[2px] bg-textPrimary origin-top
+                            className={`absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-primary origin-top
                                         transition-transform duration-200 ease-out
                                         ${isOpen ? 'scale-y-100' : 'scale-y-0 group-hover:scale-y-100'}`}
                           />
@@ -216,11 +232,11 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
             key={key}
             ref={registrar(key)}
             data-fila={row[keyField]}
-            className={`border ${isOpen ? 'border-textPrimary bg-muted' : 'border-textPrimary/25 bg-bg'}`}
+            className={`tarjeta-fila rounded-xl overflow-hidden ${isOpen ? 'abierta' : ''}`}
           >
             <div
               onClick={renderDetail ? () => toggle(key) : undefined}
-              className={`p-4 ${renderDetail ? 'cursor-pointer active:bg-muted' : ''}`}
+              className={`p-4 ${renderDetail ? 'cursor-pointer' : ''}`}
             >
               {/* Los render de escritorio acotan el ancho (max-w-[200px]) y
                   truncan el objeto a una línea para que la tabla no crezca.
@@ -232,8 +248,8 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                 {rango && (
                   // El puesto en una casilla negra: es lo primero que se busca
                   // al bajar por un ranking.
-                  <span className="min-w-[1.75rem] h-7 px-1 inline-flex items-center justify-center
-                                   bg-textPrimary text-bg text-nota font-bold tabular-nums shrink-0">
+                  <span className="min-w-[1.75rem] h-7 px-1.5 inline-flex items-center justify-center rounded-full
+                                   bg-primary/10 text-primary text-nota font-bold tabular-nums shrink-0">
                     {celda(rango, row)}
                   </span>
                 )}
@@ -319,8 +335,8 @@ function BotonVerMas({ quedan, tanda, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-4 w-full min-h-[44px] border border-textPrimary text-cuerpo font-semibold
-                 hover:bg-textPrimary hover:text-bg transition-colors"
+      className="mt-4 w-full min-h-[44px] rounded-full border border-border text-cuerpo font-semibold text-primary
+                 hover:border-primary hover:bg-primary/5 transition-colors"
     >
       Ver {Math.min(tanda, quedan)} más · quedan {quedan.toLocaleString('es-CO')}
     </button>
@@ -337,8 +353,8 @@ function BotonOcultar({ onClick }) {
         onClick()
       }}
       className="mt-5 w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 inline-flex items-center justify-center gap-1.5
-                 border border-textPrimary/30 text-cuerpo font-semibold text-textPrimary
-                 hover:bg-textPrimary hover:text-bg transition-colors"
+                 rounded-full border border-border text-cuerpo font-semibold text-primary
+                 hover:border-primary hover:bg-primary/5 transition-colors"
     >
       Ocultar detalle
       <Icon name="chevronAbajo" className="h-4 w-4 rotate-180" />
