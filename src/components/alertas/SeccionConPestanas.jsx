@@ -29,7 +29,7 @@ export function SeccionConPestanas({ titulo, subtitulo, intro, items }) {
   }
 
   return (
-    <div className="pildoras space-y-5">
+    <div className="pildoras space-y-4 sm:space-y-5">
       <PageHeader title={titulo} subtitle={subtitulo} />
 
       {intro && (

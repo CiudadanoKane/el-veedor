@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { limpiarNombre } from '../../lib/textoVisible'
 import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { Methodology } from '../ui/Methodology'
 import { Segmented } from '../ui/Segmented'
+import { OpcionesCompactas } from '../ui/Pestanas'
 import { FilaControl } from '../ui/FilaControl'
 import { useFilters } from '../../context/FiltersContext'
 import {
@@ -11,7 +13,6 @@ import {
 } from '../../hooks/useEjecucionContratistas'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
 import { formatCOP, formatPct } from '../../lib/formatters'
-import { PESTANAS_ALERTAS } from '../../lib/pestanas'
 
 // Índice de ejecución de contratistas.
 //
@@ -45,6 +46,7 @@ export function IndiceEjecucion() {
 
   const columnaTasa = (clave, conteo, encabezado, refValor, destacada) => ({
     key: clave,
+    destacar: destacada,
     header: encabezado,
     className: 'text-right tabular-nums',
     render: (r) => (
@@ -69,6 +71,7 @@ export function IndiceEjecucion() {
   // extienden — y esa diferencia es justo lo que la tasa por número esconde.
   const colCuantia = (d) => ({
     key: 'tasaCuantia',
+    destacar: d,
     header: 'Del valor contratado',
     className: 'text-right tabular-nums',
     render: (r) => (
@@ -98,7 +101,7 @@ export function IndiceEjecucion() {
             to={`/contratista/${encodeURIComponent(r.documento)}`}
             className="font-semibold enlace-perfil enlace-visible"
           >
-            {r.nombre || '(sin nombre)'}
+            {limpiarNombre(r.nombre) || '(sin nombre)'}
           </Link>
           <div className="text-nota text-textSecondary">
             {etiquetaDocumento(r.tipoDocumento)}:{' '}
@@ -163,7 +166,7 @@ export function IndiceEjecucion() {
       </FilaControl>
 
       <FilaControl etiqueta="Ordenar por:" className="mb-2">
-        <Segmented
+        <OpcionesCompactas
           value={metrica}
           onChange={setMetrica}
           options={Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))}
@@ -171,34 +174,30 @@ export function IndiceEjecucion() {
       </FilaControl>
       {/* Qué mide la opción elegida, a la vista y no dentro de la
           metodología: es lo que hace falta para leer la tabla. */}
-      <p className="text-cuerpo text-textSecondary mb-5 max-w-2xl leading-snug">
+      <p className="text-nota sm:text-cuerpo text-textSecondary mb-3 sm:mb-5 max-w-2xl leading-snug">
         {METRICAS[metrica]?.explicacion}
       </p>
 
+      {/* La vara del país en un solo renglón: es lo que hace falta para leer
+          la tabla. La recomendación de mirar la última columna pasó a la
+          metodología; en el teléfono, estos dos párrafos dejaban el primer
+          contratista fuera de la pantalla. */}
       {referencia && (
-        <div className="mb-5 max-w-3xl">
-          <p className="text-lectura text-textSecondary font-light leading-relaxed">
-            En el conjunto del país,{' '}
-            <strong className="font-semibold text-textPrimary">
-              {formatPct(referencia.tasaProrroga, 1)}
-            </strong>{' '}
-            de los contratos evaluables necesitó una prórroga, y{' '}
-            <strong className="font-semibold text-textPrimary">
-              {formatPct(referencia.tasaExcesiva, 2)}
-            </strong>{' '}
-            se prorrogó por más tiempo del que se había pactado —su plazo más que se
-            duplicó—. Esas son las varas para
-            leer la tabla.
-          </p>
-          <p className="text-cuerpo text-textPrimary mt-3 leading-relaxed">
-            <strong>Mira siempre la última columna.</strong> Un patrón frente a decenas de
-            entidades distintas dice algo del contratista; el mismo patrón frente a una o
-            dos dice más de esa relación concreta que de él.
-          </p>
-        </div>
+        <p className="text-nota sm:text-cuerpo text-textSecondary mb-4 max-w-3xl leading-snug">
+          En el país,{' '}
+          <strong className="font-semibold text-textPrimary">{formatPct(referencia.tasaProrroga, 1)}</strong>{' '}
+          de los contratos tuvo prórroga y{' '}
+          <strong className="font-semibold text-textPrimary">{formatPct(referencia.tasaExcesiva, 2)}</strong>{' '}
+          más que duplicó su plazo.
+        </p>
       )}
 
       <Methodology>
+        <strong>Mira siempre la última columna.</strong> Un patrón frente a decenas de
+        entidades distintas dice algo del contratista; el mismo patrón frente a una o
+        dos dice más de esa relación concreta que de él.
+        <br />
+        <br />
         Mide <strong>prórrogas de plazo</strong>, no incumplimientos. Es una elección
         deliberada, y la tomamos después de comparar las dos alternativas con los datos:
         al ordenar por "contratos vencidos que nadie cerró", cinco de los veinte peores
@@ -258,17 +257,6 @@ export function IndiceEjecucion() {
       {/* Pareja de esta vista en la otra sección: aquí "qué contratista
           prorroga más seguido", allá "qué contratos se alargaron más". Mismo
           fenómeno, unidad distinta. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Esto compara <strong>actores</strong>. Para ver los contratos concretos que más se
-        alargaron, uno por uno,{' '}
-        <Link
-          to={`/alertas?t=${PESTANAS_ALERTAS.adiciones}`}
-          className="text-primary font-semibold enlace-sutil"
-        >
-          abre Adiciones de plazo en Alertas
-        </Link>
-        .
-      </p>
 
       <div className="mt-4">
         <QueryState query={query} empty="Sin contratistas que superen el mínimo de contratos.">

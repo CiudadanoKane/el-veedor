@@ -453,17 +453,10 @@ function RankingAdiciones({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Una adición es lo que un contrato creció frente al valor con que se firmó.{' '}
-        <strong className="font-semibold text-textPrimary">Adicionar es legal</strong> y a
-        veces inevitable; lo que esta tabla muestra es dónde ocurre más, para poder
-        preguntar por qué.{' '}
-        {hayAmbito
-          ? <>Estás viendo <strong className="font-semibold text-textPrimary">{lugar}</strong>.</>
-          : 'Elige un departamento o municipio arriba para ver quién adiciona más allí.'}
-      </p>
-
       <Methodology>
+        Adicionar es legal y a veces inevitable: esta tabla muestra dónde ocurre más, para poder preguntar por qué.
+        <br />
+        <br />
         El valor inicial no vive en el registro del contrato: hay que buscarlo en el{' '}
         <strong>dataset de Procesos</strong>. Como esa comparación no se puede hacer en
         vivo sobre más de 5 millones de contratos, se <strong>precalcula una vez al día</strong>{' '}
@@ -624,13 +617,6 @@ function RankingCategorias({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Qué compra el Estado, clasificado por tipo de bien o servicio con el estándar
-        internacional UNSPSC. Suma SECOP II y SECOP I. A diferencia de los demás rankings,
-        esta vista <strong className="font-semibold text-textPrimary">sí responde</strong>{' '}
-        al filtro de departamento o ciudad.
-      </p>
-
       <Methodology>
         Esta vista usa el código <code>UNSPSC</code>, un estándar internacional que
         clasifica <strong>qué se contrata</strong> — funciona igual para una alcaldía que
@@ -738,7 +724,7 @@ export function Rankings() {
   }
 
   return (
-    <div className="pildoras space-y-5">
+    <div className="pildoras space-y-4 sm:space-y-5">
       <PageHeader
         title="Rankings (actores)"
         subtitle="Aquí se comparan entidades y contratistas. Los contratos concretos detrás de estas cifras están en Alertas."

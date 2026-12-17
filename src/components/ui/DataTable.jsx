@@ -269,22 +269,22 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                         {celda(titulo, row)}
                       </div>
                       {valor && (
-                        <div className="shrink-0 text-cuerpo font-extrabold text-primary tabular-nums text-right">
+                        <div className="shrink-0 text-cuerpo font-extrabold text-primary tabular-nums text-right [&_.text-micro]:hidden [&_.text-nota]:hidden [&_*]:!text-primary">
                           <span className="sr-only">{valor.header}: </span>
                           {celda(valor, row)}
                         </div>
                       )}
                     </div>
                     {resto.length > 0 && (
-                      <p className="m-0 mt-1 text-nota text-textSecondary leading-snug">
+                      <div className="mt-1 text-nota text-textSecondary leading-snug [&>span]:inline">
                         {resto.map((c, j) => (
-                          <span key={c.key} className="whitespace-nowrap [&_.block]:inline [&_.block]:ml-1">
+                          <span key={c.key} className="[&_div]:inline [&_.block]:inline [&_.block]:ml-1 [&_.text-micro]:hidden">
                             {j > 0 && <span aria-hidden="true" className="mx-1.5">·</span>}
                             {c.header && <span>{c.header} </span>}
                             <span className="font-semibold text-textPrimary tabular-nums">{celda(c, row)}</span>
                           </span>
                         ))}
-                      </p>
+                      </div>
                     )}
                     {renderDetail && (
                       <div className="mt-2 text-nota font-semibold text-primary">
