@@ -9,7 +9,7 @@ import { Modulo, Cifra } from './Tarjetas'
 // primero que se lee.
 const TONO_MODULO = { danger: 'danger', warning: 'warning', neutral: 'primary' }
 
-export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, secundarios, contexto, enlace, children }) {
+export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, objeto, secundarios, contexto, enlace, children }) {
   const [verContexto, setVerContexto] = useState(false)
   const t = TONO_MODULO[tono] || 'primary'
 
@@ -32,6 +32,9 @@ export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, s
           <p className={`text-lectura font-semibold leading-snug text-textPrimary [&_strong]:font-extrabold ${cifra ? 'mt-2' : ''}`}>
             {children}
           </p>
+          {/* Qué se contrató: sin esto, la nota de un caso no dice de qué
+              contrato habla hasta abrirlo. */}
+          {objeto && <p className="text-nota text-textSecondary mt-1.5 italic">«{objeto}»</p>}
 
           {/* Segundo y tercer caso: si el primero es un error de registro, ver
               los siguientes deja calibrar la magnitud real. */}

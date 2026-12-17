@@ -8,6 +8,7 @@ import { useNoticiasData } from '../hooks/useNoticias'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatPct, formatDate } from '../lib/formatters'
 import { esPersonaJuridica } from '../lib/identidad'
 import { PESTANAS_ALERTAS, PESTANAS_ERRORES } from '../lib/pestanas'
+import { limpiarTexto } from '../lib/textoVisible'
 
 /* ---------------------------------------------------------------------------
    Noticias basadas en datos.
@@ -33,6 +34,30 @@ function conFiltros(path, t, filters) {
   if (filters.entity) p.set('entidad', filters.entity)
   const qs = p.toString()
   return qs ? `${path}?${qs}` : path
+}
+
+// Qué se contrató, corto y con mayúscula inicial: es lo que distingue un caso
+// del siguiente cuando la entidad se repite ("Departamento del Atlántico" dos
+// veces no decía nada).
+function objetoCorto(texto, max = 90) {
+  const s = limpiarTexto(texto || '').trim()
+  if (!s) return null
+  const o = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+  return o.length > max ? `${o.slice(0, max).replace(/\s+\S*$/, '')}…` : o
+}
+
+// Un caso de la lista "También": el objeto lleva al contrato; debajo, quién lo
+// firmó y el dato.
+function CasoContrato({ c, dato }) {
+  const obj = objetoCorto(c.description)
+  return (
+    <>
+      <EnlaceContrato id={c.id}>{obj || 'Ver el contrato'}</EnlaceContrato>
+      <span className="block text-textSecondary">
+        <EnlaceEntidad nombre={c.entityName} /> · <b className="font-semibold text-textPrimary">{dato}</b>
+      </span>
+    </>
+  )
 }
 
 // Las notas de caso nombran UN contrato: el texto que lo nombra lleva a él (el
@@ -90,27 +115,19 @@ export function Noticias() {
       enlace: { to: conFiltros('/alertas', PESTANAS_ALERTAS.adiciones, filters), texto: 'Ver todas las adiciones de tiempo' },
       titular: (
         <>
-          <EnlaceContrato id={a.id}>Un contrato</EnlaceContrato> de <strong><EnlaceEntidad nombre={a.entityName} /></strong> amplió su plazo
-          {/* El porcentaje puede faltar si el plazo original no se pudo
-              reconstruir; la tabla lo muestra como "—" y aquí se calla, en vez
-              de escribir "un null%". Los días añadidos, que son el dato de la
-              nota, salen igual. */}
-          {a.pctAdicion != null ? (
-            <> en un <strong>{num(a.pctAdicion)}%</strong></>
-          ) : null}{' '}
-          — {plazoTexto(a)}.
+          de plazo en <EnlaceContrato id={a.id}>un contrato</EnlaceContrato> de <strong><EnlaceEntidad nombre={a.entityName} /></strong>
+          {a.plazoOriginal != null ? <>: pasó de {num(a.plazoOriginal)} a {num(finDiasPlazo(a))} días</> : null}.
           {a.posibleError && <span className="text-textSecondary font-normal"> Puede ser un error de registro: más de diez veces su plazo original.</span>}
         </>
       ),
+      objeto: objetoCorto(a.description, 140),
       secundarios: casos.slice(1, 3).map((c) => ({
         key: c.id,
         node: (
-          <>
-            <EnlaceEntidad nombre={c.entityName} className="font-semibold" />
-            {c.pctAdicion != null ? `: +${num(c.pctAdicion)}%` : ':'}{' '}
-            (<EnlaceContrato id={c.id}>{plazoTexto(c)}</EnlaceContrato>)
-            {c.posibleError && <span className="text-textSecondary"> · posible error de registro</span>}
-          </>
+          <CasoContrato
+            c={c}
+            dato={`${c.pctAdicion != null ? `+${num(c.pctAdicion)}%, ` : ''}${plazoTexto(c)}${c.posibleError ? ' · posible error de registro' : ''}`}
+          />
         ),
       })),
     }
@@ -139,18 +156,14 @@ export function Noticias() {
       enlace: { to: conFiltros('/alertas', PESTANAS_ALERTAS.obra, filters), texto: 'Ver las obras paralizadas' },
       titular: (
         <>
-          <EnlaceContrato id={o.id}>Una obra</EnlaceContrato> contratada por <strong><EnlaceEntidad nombre={o.entityName} /></strong> sigue vencida
-          {venc ? ` hace ${venc}` : ''} con <strong>{formatCOP(o.sinEjecutar)}</strong> sin ejecutar.
+          sin ejecutar en <EnlaceContrato id={o.id}>una obra</EnlaceContrato> de <strong><EnlaceEntidad nombre={o.entityName} /></strong>, vencida
+          {venc ? ` hace ${venc}` : ''}.
         </>
       ),
+      objeto: objetoCorto(o.description, 140),
       secundarios: casos.slice(1, 3).map((c) => ({
         key: c.id,
-        node: (
-          <>
-            <EnlaceEntidad nombre={c.entityName} className="font-semibold" />:{' '}
-            <EnlaceContrato id={c.id}>{formatCOP(c.sinEjecutar)} sin ejecutar</EnlaceContrato>
-          </>
-        ),
+        node: <CasoContrato c={c} dato={`${formatCOP(c.sinEjecutar)} sin ejecutar`} />,
       })),
     }
   })()
@@ -175,8 +188,8 @@ export function Noticias() {
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
         <>
-          <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> prorrogó el <strong>{Math.round(c0.tasaProrroga)}%</strong> de
-          sus {num(c0.total)} contratos, repartidos en <strong>{num(c0.entidades)} entidades distintas</strong>.
+          de los {num(c0.total)} contratos de <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> tuvieron
+          prórroga, con <strong>{num(c0.entidades)} entidades distintas</strong>.
         </>
       ),
       secundarios: casos.slice(1, 3).map((c) => ({
@@ -208,7 +221,7 @@ export function Noticias() {
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
         <>
-          <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> recibió <strong>{formatCOP(c0.valor)}</strong> en {num(c0.contratos)}{' '}
+          para <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> en {num(c0.contratos)}{' '}
           contratos, todos con una sola entidad: <EnlaceEntidad nombre={c0.entidad} />.
         </>
       ),
@@ -238,7 +251,7 @@ export function Noticias() {
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
         <>
-          En {ambito}, <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> recibió <strong>{formatCOP(c0.valor)}</strong> en{' '}
+          para <strong><EnlaceContratista nombre={c0.nombre} documento={c0.documento} /></strong> en {ambito}, en{' '}
           {num(c0.contratos)} contratos adjudicados sin concurso.
         </>
       ),
@@ -267,8 +280,7 @@ export function Noticias() {
       enlace: { to: conFiltros('/', null, filters), texto: 'Ver el desglose en el Panorama' },
       titular: (
         <>
-          En {ambito}, <strong>{Math.round(d.pct)} de cada 100</strong> contratos de SECOP II se
-          adjudicaron por contratación directa, sin abrir un concurso.
+          contratos de SECOP II en {ambito} se adjudicaron por contratación directa, sin abrir un concurso.
         </>
       ),
     }
@@ -287,8 +299,7 @@ export function Noticias() {
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.cerradosinpago, filters), texto: 'Ver los contratos' },
       titular: (
         <>
-          En {ambito}, <strong>{num(d.total)}</strong> contratos se dieron por cerrados sin
-          registrar un solo pago
+          contratos en {ambito} se dieron por cerrados sin registrar un solo pago
           {d.valor ? <> (<strong>{formatCOP(d.valor)}</strong> sin rastro)</> : null}.
         </>
       ),
@@ -308,8 +319,7 @@ export function Noticias() {
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.sincontratista, filters), texto: 'Ver los contratos' },
       titular: (
         <>
-          En {ambito}, en <strong>{num(d.total)}</strong> contratos no quedó registrado a quién se
-          le pagó
+          contratos en {ambito} no registran a quién se le pagó
           {d.valor ? <> (<strong>{formatCOP(d.valor)}</strong> involucrados)</> : null}.
         </>
       ),
@@ -329,8 +339,7 @@ export function Noticias() {
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.fechas, filters), texto: 'Ver los contratos' },
       titular: (
         <>
-          En {ambito}, <strong>{num(d.total)}</strong> contratos registran una fecha de fin
-          anterior a su fecha de inicio.
+          contratos en {ambito} registran una fecha de fin anterior a su fecha de inicio.
         </>
       ),
     }
@@ -370,6 +379,7 @@ export function Noticias() {
               tono={n.tono}
               cargando={n.cargando}
               cifra={n.cifra}
+              objeto={n.objeto}
               secundarios={n.secundarios}
               contexto={n.contexto}
               enlace={n.enlace}
