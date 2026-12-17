@@ -105,6 +105,70 @@ const PATHS = {
       <line x1="8.2" y1="13.4" x2="15.8" y2="17.6" />
     </>
   ),
+  // Tipos de contrato (ver TipoContrato).
+  casco: (
+    <>
+      <path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1z" />
+      <path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" />
+      <path d="M4 15v-3a6 6 0 0 1 6-6" />
+      <path d="M14 6a6 6 0 0 1 6 6v3" />
+    </>
+  ),
+  persona: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+    </>
+  ),
+  caja: (
+    <>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
+      <path d="m3 8 9 5 9-5" />
+      <path d="M12 13v8" />
+    </>
+  ),
+  documento: (
+    <>
+      <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+      <polyline points="14 3 14 9 20 9" />
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="13" y2="17" />
+    </>
+  ),
+  lupa: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16" y2="16" />
+    </>
+  ),
+  manos: (
+    <>
+      <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+      <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+      <path d="m21 3 1 11h-2" />
+      <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+      <path d="M3 4h8" />
+    </>
+  ),
+  llave: (
+    <>
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="m10.7 12.3 9.3-9.3" />
+      <path d="m16 6 3 3" />
+      <path d="m19 3 2 2" />
+    </>
+  ),
+  banco: (
+    <>
+      <line x1="3" y1="21" x2="21" y2="21" />
+      <line x1="5" y1="17" x2="5" y2="11" />
+      <line x1="10" y1="17" x2="10" y2="11" />
+      <line x1="14" y1="17" x2="14" y2="11" />
+      <line x1="19" y1="17" x2="19" y2="11" />
+      <polygon points="12 3 21 8 3 8" />
+    </>
+  ),
+  otro: <path d="M6 12h.01M12 12h.01M18 12h.01" />,
   // Confirmación de "Compartir": reemplaza el ícono un instante tras copiar.
   visto: <polyline points="4 12 9.5 17.5 20 5" />,
 }

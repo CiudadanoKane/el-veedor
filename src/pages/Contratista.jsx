@@ -1,3 +1,4 @@
+import { TipoContrato } from '../components/ui/TipoContrato'
 import { useParams } from 'react-router-dom'
 import { etiquetaModalidad } from '../lib/catalogos'
 import { limpiarTexto, limpiarNombre } from '../lib/textoVisible'
@@ -88,7 +89,7 @@ function Perfil({ perfil }) {
               </span>
             )}
           </div>
-          <div className="text-nota text-textSecondary line-clamp-2">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary line-clamp-2"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },

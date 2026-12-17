@@ -1,6 +1,7 @@
 // Adiciones de plazo y de presupuesto. Eran una pestaña propia del menú; una
 // adición es también un patrón que merece atención, así que ahora conviven con
 // las demás alertas en vez de vivir aparte.
+import { TipoContrato } from '../ui/TipoContrato'
 import { useState, useMemo } from 'react'
 import { limpiarTexto } from '../../lib/textoVisible'
 import { QueryState } from '../ui/QueryState'
@@ -41,7 +42,7 @@ const colEntidad = {
             fila de SECOP I se leería con las reglas del sistema que no es. */}
         <FuenteBadge source={r.source} />
       </div>
-      <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+      <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
     </div>
   ),
 }

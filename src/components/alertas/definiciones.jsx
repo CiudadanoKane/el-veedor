@@ -3,6 +3,7 @@
 // de calidad del registro en Errores en SECOP. Son cosas distintas — un
 // contrato vencido dice algo de la ejecución; una fecha de fin anterior al
 // inicio dice algo de quién llenó el formulario.
+import { TipoContrato } from '../ui/TipoContrato'
 import { QueryState } from '../ui/QueryState'
 import { limpiarTexto } from '../../lib/textoVisible'
 import { DataTable } from '../ui/DataTable'
@@ -41,7 +42,7 @@ export function AlertaFechasInconsistentes() {
       render: (r) => (
         <div className="max-w-[220px]">
           <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
@@ -233,7 +234,7 @@ export function AlertaErrorDigitacion() {
             <EnlaceEntidad nombre={r.entityName} />
             <FuenteBadge source={r.source} />
           </div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
@@ -401,7 +402,7 @@ export function AlertaCerradoSinPago() {
       render: (r) => (
         <div className="max-w-[220px]">
           <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
@@ -482,7 +483,7 @@ export function AlertaContratosSinValor() {
       render: (r) => (
         <div className="max-w-[220px]">
           <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
@@ -491,7 +492,6 @@ export function AlertaContratosSinValor() {
       header: 'Contratista',
       render: (r) => <EnlaceContratista nombre={r.contractorName} documento={r.contractorId} />,
     },
-    { key: 'contractType', header: 'Tipo', render: (r) => etiquetaTipo(r.contractType) || '—' },
     {
       key: 'contractValue',
       header: 'Valor registrado',
@@ -568,7 +568,7 @@ export function AlertaSinContratista() {
             <EnlaceEntidad nombre={r.entityName} />
             <FuenteBadge source={r.source} />
           </div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
@@ -667,7 +667,7 @@ export function AlertaObraParalizada() {
       render: (r) => (
         <div className="max-w-[240px]">
           <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate">{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },
