@@ -20,18 +20,49 @@ import { formatCOPCorto, formatCOPLista, pct, formatPct, formatFechaCorta, nCont
 import { EnlaceEntidad } from '../components/ui/EnlacePerfil'
 
 
+const Desplegar = ({ abierto, onClick, children }) => (
+  <button type="button" onClick={onClick} aria-expanded={abierto} className="toque text-nota font-semibold text-primary enlace-visible inline-flex items-center gap-1">
+    {children}
+    <Icon name="chevronAbajo" className={`h-3.5 w-3.5 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
+  </button>
+)
+
+// Ningún nombre llega a la mitad de los contratos: el titular lo dice.
+const sinNombreDominante = (perfil) => perfil.documentoCompartido && perfil.proporcionDominante < 0.5
+
 // Cuando el documento agrupa organizaciones distintas, decirlo antes que
 // cualquier cifra: todo lo que sigue está sumando cosas que no van juntas.
 // El titular lleva el nombre más frecuente; este aviso aclara que no es el
-// único. Sin la lista de nombres: no aporta y ocupa espacio.
+// único. Los nombres se abren a pedido, seguidos en un párrafo y no uno por
+// renglón, que ocupaba mucho y no aportaba.
 function AvisoDocumentoCompartido({ perfil }) {
+  const [verNombres, setVerNombres] = useState(false)
   return (
-    <Modulo icono="alerta" tono="warning" pregunta="Este documento lo usan varias organizaciones">
+    <Modulo
+      icono="alerta"
+      tono="warning"
+      pregunta="Este documento lo usan varias organizaciones"
+      pie={(
+        <Desplegar abierto={verNombres} onClick={() => setVerNombres((v) => !v)}>
+          Ver los {perfil.nombres.length.toLocaleString('es-CO')} nombres
+        </Desplegar>
+      )}
+    >
       <p className="text-cuerpo [&_b]:font-bold">
         El nombre de arriba es el más frecuente, con el <b>{formatPct(perfil.proporcionDominante * 100, 0)}</b> de
         los contratos. El resto va a nombre de otras organizaciones, y{' '}
         <b>las cifras de esta página las suman todas</b>.
       </p>
+      {verNombres && (
+        <p className="mt-3 text-nota text-textSecondary leading-relaxed">
+          {perfil.nombres.map((n, i) => (
+            <span key={n.nombre}>
+              {i > 0 && <span aria-hidden="true"> · </span>}
+              {limpiarNombre(n.nombre)} <span className="tabular-nums font-semibold text-textPrimary">({n.n.toLocaleString('es-CO')})</span>
+            </span>
+          ))}
+        </p>
+      )}
     </Modulo>
   )
 }
@@ -91,18 +122,12 @@ function Perfil({ perfil, pais }) {
   const [verTodas, setVerTodas] = useState(false)
   const [verModalidades, setVerModalidades] = useState(false)
 
-  const Desplegar = ({ abierto, onClick, children }) => (
-    <button type="button" onClick={onClick} aria-expanded={abierto} className="toque text-nota font-semibold text-primary enlace-visible inline-flex items-center gap-1">
-      {children}
-      <Icon name="chevronAbajo" className={`h-3.5 w-3.5 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
-    </button>
-  )
 
   return (
     <div className="space-y-5">
       {/* El titular lleva siempre el nombre más frecuente. Si el documento
           agrupa varias organizaciones, el aviso de abajo lo aclara. */}
-      <PageHeader title={limpiarNombre(perfil.nombre)} />
+      <PageHeader title={`${limpiarNombre(perfil.nombre)}${sinNombreDominante(perfil) ? ' y otras organizaciones' : ''}`} />
       <p className="-mt-3 text-cuerpo text-textSecondary">
         {etiquetaDocumento(perfil.tipoDocumento)} {documentoVisible(perfil.documento, perfil.tipoDocumento)}
         {empresa ? '' : ' · Persona natural'}
