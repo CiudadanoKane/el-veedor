@@ -5,7 +5,7 @@ import { NotaCard } from '../components/ui/NotaCard'
 import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { useFilters } from '../context/FiltersContext'
 import { useNoticiasData } from '../hooks/useNoticias'
-import { formatCOP, daysSince, humanDuration, formatPct, formatDate } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatPct, formatDate } from '../lib/formatters'
 import { esPersonaJuridica } from '../lib/identidad'
 import { PESTANAS_ALERTAS, PESTANAS_ERRORES } from '../lib/pestanas'
 
@@ -85,6 +85,7 @@ export function Noticias() {
     if (!a) return null
     return {
       ...base,
+      cifra: a.pctAdicion != null ? `+${num(a.pctAdicion)}%` : `+${num(a.diasAcumulados)} días`,
       contexto: 'Que un contrato se prorrogue no es irregular por sí solo; lo llamativo es la magnitud. Mostramos varias por si la primera es un error de registro.',
       enlace: { to: conFiltros('/alertas', PESTANAS_ALERTAS.adiciones, filters), texto: 'Ver todas las adiciones de tiempo' },
       titular: (
@@ -133,6 +134,7 @@ export function Noticias() {
       // Antes decía que el dinero pendiente "es evidencia de que la obra no
       // terminó". No lo era: las obras que encabezaban la nota no tenían ni un
       // pago ni una factura registrados (ver condicionesObraParalizada).
+      cifra: formatCOPCorto(o.sinEjecutar),
       contexto: 'Solo cuenta obras con algún pago o factura registrados y a las que les falta al menos el 10% del valor; lo sin ejecutar es lo que falta por facturar o pagar. Su plazo venció hace más de seis meses. Mostramos varias por si la primera es un dato atípico.',
       enlace: { to: conFiltros('/alertas', PESTANAS_ALERTAS.obra, filters), texto: 'Ver las obras paralizadas' },
       titular: (
@@ -168,6 +170,7 @@ export function Noticias() {
     if (!c0 || !ref) return null
     return {
       ...base,
+      cifra: `${Math.round(c0.tasaProrroga)}%`,
       contexto: `Una prórroga aislada no dice nada; el mismo patrón frente a varias entidades deja de ser casualidad. El promedio nacional es ${formatPct(ref.tasaProrroga)}.`,
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
@@ -200,6 +203,7 @@ export function Noticias() {
     if (!c0) return null
     return {
       ...base,
+      cifra: formatCOPCorto(c0.valor),
       contexto: 'Trabajar con una sola entidad no es irregular, pero concentrar montos altos en una sola relación vale la pena mirarlo. Se mide en todo el país: dentro de un departamento tener un único contratante suele ser lo normal.',
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
@@ -229,6 +233,7 @@ export function Noticias() {
     if (!c0) return null
     return {
       ...base,
+      cifra: formatCOPCorto(c0.valor),
       contexto: 'La modalidad la elige la entidad, no el contratista. Aun así, dónde se acumula la contratación directa de mayor valor es una pregunta de veeduría. No cuenta los créditos con bancos ni los contratos entre entidades públicas, que por ley van sin concurso.',
       enlace: { to: `/contratista/${encodeURIComponent(c0.documento)}`, texto: 'Ver el perfil de la empresa' },
       titular: (
@@ -257,6 +262,7 @@ export function Noticias() {
     if (!d || d.pct == null) return null
     return {
       ...base,
+      cifra: `${Math.round(d.pct)} de cada 100`,
       contexto: 'La contratación directa es legal en muchos casos, pero sin concurso nada disciplina el precio.',
       enlace: { to: conFiltros('/', null, filters), texto: 'Ver el desglose en el Panorama' },
       titular: (
@@ -276,6 +282,7 @@ export function Noticias() {
     if (!d?.total) return null
     return {
       ...base,
+      cifra: num(d.total),
       contexto: 'Casi siempre falta el dato, no el pago: SECOP deja el campo vacío en un tercio de los contratos cerrados.',
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.cerradosinpago, filters), texto: 'Ver los contratos' },
       titular: (
@@ -296,6 +303,7 @@ export function Noticias() {
     if (!d?.total) return null
     return {
       ...base,
+      cifra: num(d.total),
       contexto: 'Sin el NIT o la cédula del contratista, ese pago público no se puede rastrear.',
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.sincontratista, filters), texto: 'Ver los contratos' },
       titular: (
@@ -316,6 +324,7 @@ export function Noticias() {
     if (!d?.total) return null
     return {
       ...base,
+      cifra: num(d.total),
       contexto: 'Un contrato no puede terminar antes de empezar: casi siempre es un error de digitación de la entidad.',
       enlace: { to: conFiltros('/errores', PESTANAS_ERRORES.fechas, filters), texto: 'Ver los contratos' },
       titular: (
@@ -352,7 +361,7 @@ export function Noticias() {
           No hay observaciones para este filtro. Prueba con un ámbito más amplio.
         </p>
       ) : (
-        <div className="space-y-8 max-w-3xl">
+        <div className="grid gap-4 md:grid-cols-2 items-start">
           {notas.map((n) => (
             <NotaCard
               key={n.key}
@@ -360,6 +369,7 @@ export function Noticias() {
               icon={n.icon}
               tono={n.tono}
               cargando={n.cargando}
+              cifra={n.cifra}
               secundarios={n.secundarios}
               contexto={n.contexto}
               enlace={n.enlace}
