@@ -91,32 +91,28 @@ export const Titular = ({ cifra, tono, frase, etiqueta }) => (
   </div>
 )
 
-// Barra con la marca del país rotulada sobre ella, sin leyenda aparte.
-export function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
-  const v = Math.max(0, Math.min(100, valor ?? 0))
-  const p = pais != null ? Math.max(0, Math.min(100, pais)) : null
+// Comparación explícita frente al país: dos barras rotuladas, una para el
+// lugar, entidad o contratista ("sujeto") y otra gris para el promedio del
+// país. Antes era una sola barra con una marca negra y el rótulo "País 77,8%",
+// y no se entendía qué se comparaba con qué.
+export function FilaPais({ etiqueta, valor, pais, sujeto = 'Aquí', tono = 'warning' }) {
+  const ancho = (x) => `${Math.max(Math.max(0, Math.min(100, x ?? 0)), 0.8)}%`
+  const fila = (nombre, x, clase, fuerte) => (
+    <div className="grid grid-cols-[6.5rem_1fr_3.25rem] sm:grid-cols-[8rem_1fr_3.5rem] items-center gap-2">
+      <span className={`text-nota truncate ${fuerte ? 'font-semibold text-textPrimary' : 'text-textSecondary'}`} title={nombre}>{nombre}</span>
+      <div className="h-3 bg-surface rounded-full" aria-hidden="true">
+        <div className={`crecer h-full rounded-full ${clase}`} style={{ width: ancho(x) }} />
+      </div>
+      <span className={`text-right tabular-nums ${fuerte ? 'text-cuerpo font-bold' : 'text-nota text-textSecondary'}`}>{formatPct(x)}</span>
+    </div>
+  )
   return (
     <div>
-      <div className="flex justify-between gap-3 text-cuerpo">
-        <span>{etiqueta}</span>
-        <span className="font-bold tabular-nums">{formatPct(valor)}</span>
+      <p className="text-cuerpo font-semibold mb-1.5">{etiqueta}</p>
+      <div className="space-y-1.5">
+        {fila(sujeto, valor, TONO[tono].barra, true)}
+        {pais != null && fila('Promedio del país', pais, 'bg-textSecondary/40', false)}
       </div>
-      <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
-        <div className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra}`} style={{ width: `${Math.max(v, 0.8)}%` }} />
-        {p != null && (
-          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${p}% - 1.5px)` }} />
-        )}
-      </div>
-      {p != null && (
-        <div className="relative h-5 mt-0.5 text-nota text-textSecondary tabular-nums">
-          <span
-            className="absolute whitespace-nowrap"
-            style={p > 70 ? { right: `${100 - p}%`, transform: 'translateX(50%)' } : { left: `${p}%`, transform: 'translateX(-50%)' }}
-          >
-            País {formatPct(pais)}
-          </span>
-        </div>
-      )}
     </div>
   )
 }

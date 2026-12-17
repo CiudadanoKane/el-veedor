@@ -236,8 +236,8 @@ function Perfil({ perfil, pais }) {
           />
           {empresa ? (
             <div className="space-y-3">
-              <FilaPais etiqueta="En contratos" valor={pctDirecta} pais={pais?.directa} />
-              {pctValorDirecta != null && <FilaPais etiqueta="En dinero" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
+              <FilaPais etiqueta="Contratos sin concurso" sujeto="Este contratista" valor={pctDirecta} pais={pais?.directa} />
+              {pctValorDirecta != null && <FilaPais etiqueta="Dinero recibido sin concurso" sujeto="Este contratista" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
             </div>
           ) : (
             <Leyenda>Para una persona natural es lo normal: los contratos de prestación de servicios se firman de forma directa.</Leyenda>

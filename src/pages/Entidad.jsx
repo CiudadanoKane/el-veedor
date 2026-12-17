@@ -254,8 +254,8 @@ function Perfil({ perfil, refNacional, pais }) {
             frase={<>de sus contratos se dan <b>sin concurso</b>{ambasFuentes ? ' (en SECOP II)' : ''}.</>}
           />
           <div className="space-y-3">
-            <FilaPais etiqueta="En contratos" valor={pctDirecta} pais={pais?.directa} />
-            {pctValorDirecta != null && <FilaPais etiqueta="En dinero" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
+            <FilaPais etiqueta="Contratos sin concurso" sujeto="Esta entidad" valor={pctDirecta} pais={pais?.directa} />
+            {pctValorDirecta != null && <FilaPais etiqueta="Dinero contratado sin concurso" sujeto="Esta entidad" valor={pctValorDirecta} pais={pais?.valorDirecta} />}
           </div>
           {verModalidades && (
             <div className="mt-5">
@@ -288,7 +288,7 @@ function Perfil({ perfil, refNacional, pais }) {
                   etiqueta={<FrenteAlPais valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} />}
                   frase={<>de sus contratos en SECOP II tienen <b>información incompleta</b>: cerrados sin ningún pago, o vencidos hace más de un año y aún «en ejecución».</>}
                 />
-                <FilaPais etiqueta="Información incompleta" valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} tono="danger" />
+                <FilaPais etiqueta="Contratos con información incompleta" sujeto="Esta entidad" valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} tono="danger" />
                 {/* Los errores son tasas mínimas (0,1%, el país 0,36%): una barra
                     no se distingue de vacía. Se dicen en cifras y frente al país. */}
                 <div className="mt-4 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
