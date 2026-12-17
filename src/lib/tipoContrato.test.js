@@ -31,13 +31,19 @@ describe('grupoMostrado', () => {
     expect(g.estimado).toBeUndefined()
   })
   it('con "Otro" o sin tipo, lo deduce del objeto y lo marca estimado', () => {
+    // La gerencia de unas obras es un servicio: la palabra que va primero manda.
     const g = grupoMostrado('Otro', 'GERENCIA INTEGRAL Y COORDINACION DE LAS OBRAS NECESARIAS PARA LA EJECUCION')
-    expect(g.id).toBe('obra')
+    expect(g.id).toBe('servicios')
     expect(g.estimado).toBe(true)
     expect(grupoMostrado(undefined, 'CONTRATO DE EMPRÉSTITO DE DEUDA PÚBLICA').id).toBe('financiero')
     expect(grupoMostrado('Otro Tipo de Contrato', 'AUNAR ESFUERZOS TÉCNICOS Y ADMINISTRATIVOS').id).toBe('convenio')
   })
   it('si el objeto tampoco dice, no inventa', () => {
     expect(grupoMostrado('Otro', 'CONTRATO 123')).toBeNull()
+  })
+
+  it('gana el tipo cuya palabra aparece primero en el objeto', () => {
+    expect(grupoMostrado('Otro', 'PRESTACIÓN DE SERVICIOS EN LA ADQUISICIÓN PREDIAL Y REASENTAMIENTO').id).toBe('servicios')
+    expect(grupoMostrado('Otro', 'INTERVENTORÍA A LA CONSTRUCCIÓN DEL PUENTE').id).toBe('interventoria')
   })
 })

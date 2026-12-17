@@ -51,7 +51,15 @@ export function grupoMostrado(tipo, objeto) {
     const g = grupoTipo(tipo)
     if (g && g.id !== 'otro') return g
   }
-  const hallado = objeto && POR_OBJETO.find((x) => x.re.test(objeto))
+  // Gana la palabra que aparece primero: el objeto suele empezar por lo que
+  // se contrata. "PRESTACIÓN DE SERVICIOS EN LA ADQUISICIÓN PREDIAL…" es un
+  // servicio, no un suministro, aunque diga "adquisición" más adelante.
+  let hallado = null
+  let primera = Infinity
+  for (const x of objeto ? POR_OBJETO : []) {
+    const m = x.re.exec(objeto)
+    if (m && m.index < primera) { primera = m.index; hallado = x }
+  }
   if (!hallado) return null
   return { ...GRUPOS.find((g) => g.id === hallado.id), estimado: true }
 }
