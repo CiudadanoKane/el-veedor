@@ -368,7 +368,7 @@ export function Noticias() {
           No hay observaciones para este filtro. Prueba con un ámbito más amplio.
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 grid-cols-[minmax(0,1fr)] md:grid-cols-2 [&>*]:min-w-0">
           {notas.map((n) => (
             <NotaCard
               key={n.key}
