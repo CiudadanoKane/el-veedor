@@ -29,18 +29,18 @@ export function SeccionConPestanas({ titulo, subtitulo, intro, items }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="pildoras space-y-5">
       <PageHeader title={titulo} subtitle={subtitulo} />
 
       {intro && (
-        <TextoPlegable className="text-lectura text-textSecondary font-light -mt-1 max-w-3xl leading-relaxed">
+        <TextoPlegable className="text-cuerpo text-textSecondary -mt-2 max-w-3xl leading-relaxed">
           {intro}
         </TextoPlegable>
       )}
 
       {/* data-pestanas: Compartir lee de aquí la pestaña activa para decir
           en el mensaje qué se está enviando. */}
-      <div data-pestanas>
+      <div data-pestanas className="pestanas">
         <Segmented
           envolver
           value={tab}
@@ -49,7 +49,9 @@ export function SeccionConPestanas({ titulo, subtitulo, intro, items }) {
         />
       </div>
 
-      <Activa />
+      <div className="hoja space-y-5">
+        <Activa />
+      </div>
     </div>
   )
 }

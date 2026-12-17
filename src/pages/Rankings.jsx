@@ -5,6 +5,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
 } from 'recharts'
 import { PageHeader } from '../components/layout/Layout'
+import { limpiarNombre } from '../lib/textoVisible'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { Methodology } from '../components/ui/Methodology'
@@ -105,7 +106,7 @@ function RankingContratistas({ filters }) {
             to={`/contratista/${encodeURIComponent(r.documento)}`}
             className="enlace-perfil enlace-visible font-medium"
           >
-            {r.nombre || '(sin nombre)'}
+            {limpiarNombre(r.nombre) || '(sin nombre)'}
           </Link>
           <div className="text-nota text-textSecondary">
             {etiquetaDocumento(r.tipoDocumento)}: {documentoVisible(r.documento, r.tipoDocumento)}
@@ -256,13 +257,13 @@ function RankingEntidades({ filters }) {
           {/* El perfil de entidad se arma con datos de SECOP II; los nombres de
               SECOP I no casan, así que ahí queda como texto plano. */}
           {esSecop1 ? (
-            <div className="text-textPrimary">{r.entidad}</div>
+            <div className="text-textPrimary">{limpiarNombre(r.entidad)}</div>
           ) : (
             <Link
               to={`/entidad/${encodeURIComponent(r.entidad)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.entidad}
+              {limpiarNombre(r.entidad)}
             </Link>
           )}
           <div className="text-nota text-textSecondary">NIT: {r.nit}</div>
@@ -584,7 +585,7 @@ function RankingCategorias({ filters }) {
   const nombreSector = (r) => {
     const a = aSector(r)
     return a ? (
-      <Link to={a} className="enlace-perfil enlace-visible">{r.nombre}</Link>
+      <Link to={a} className="enlace-perfil enlace-visible">{limpiarNombre(r.nombre)}</Link>
     ) : (
       r.nombre
     )
@@ -753,7 +754,7 @@ export function Rankings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="pildoras space-y-5">
       <PageHeader
         title="Rankings (actores)"
         subtitle="Quién recibe más recursos públicos, quién más prorroga, quién los entrega, quién más adiciona y en qué se contrata. Aquí se comparan actores; los contratos concretos detrás de estas cifras están en Alertas."
@@ -769,7 +770,7 @@ export function Rankings() {
           "Cómo ejecutan" pasó a "Quién más prorroga": es lo que de verdad
           muestra —su propio titular ya decía "Más prórrogas"— y deja las
           cinco etiquetas en paralelo, cuatro «quién» y un «qué». */}
-      <div data-pestanas>
+      <div data-pestanas className="pestanas">
         <Segmented
           envolver
           value={tab}
@@ -784,7 +785,7 @@ export function Rankings() {
         />
       </div>
 
-      <div className="border-b border-border pb-8">
+      <div className="hoja">
         {tab === 'contratistas' && <RankingContratistas filters={filters} />}
         {tab === 'ejecucion' && <IndiceEjecucion />}
         {tab === 'entidades' && <RankingEntidades filters={filters} />}

@@ -364,3 +364,30 @@ body.menu-abierto {
 .tarjeta-fila.abierta { box-shadow: 0 0 0 1.5px rgb(var(--c-primary) / 0.55), 3px 4px 12px -6px rgb(0 0 0 / 0.16); }
 [data-theme='dark'] .tarjeta-fila { background: rgb(var(--c-bg)); box-shadow: 0 0 0 1px rgb(var(--c-border)); }
 [data-theme='dark'] .tarjeta-fila.abierta { box-shadow: 0 0 0 1.5px rgb(var(--c-primary) / 0.7); }
+
+/* Alertas, Rankings y Errores (laboratorio, dic 2026): las pestañas y los
+   controles son las mismas pastillas de las tarjetas; sobre la página, la
+   pastilla apagada va en gris para que se vea. Y en tablet y escritorio, lo
+   de cada pestaña va en una hoja blanca con sombra, como las tarjetas. En el
+   teléfono no: una hoja dentro de la página le quitaba ancho a las filas. */
+.pildoras .seg-grupo { border: 0 !important; gap: 6px !important; flex-wrap: wrap !important; display: flex !important; }
+.pildoras .seg-btn {
+  border: 0 !important; border-radius: 9999px; font-weight: 600;
+  background: rgb(var(--c-muted)); color: rgb(var(--c-text-soft));
+  padding: 6px 14px; min-height: 0;
+}
+.pildoras .seg-btn:hover:not(:disabled) { color: rgb(var(--c-text)); box-shadow: inset 0 0 0 1px rgb(var(--c-border)); }
+.pildoras .seg-btn[aria-pressed='true'] { background: rgb(var(--c-primary)); color: rgb(var(--c-bg)); box-shadow: none; }
+.pildoras .pestanas .seg-btn { padding: 8px 16px; }
+@media (min-width: 768px) {
+  .hoja {
+    background: rgb(var(--c-bg));
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 0 0 1px rgb(var(--c-border) / 0.7), 5px 6px 16px -6px rgb(0 0 0 / 0.18);
+  }
+  [data-theme='dark'] .hoja {
+    background: rgb(var(--c-muted));
+    box-shadow: 0 0 0 1px rgb(var(--c-border)), 5px 6px 16px -6px rgb(0 0 0 / 0.6);
+  }
+}
