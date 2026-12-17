@@ -48,7 +48,10 @@ function describirVista() {
   else if (pathname.startsWith('/contratista/')) que = `Perfil del contratista ${titular}`
   else if (pathname === '/buscar' && params.get('q')) que = `Búsqueda de contratos: «${params.get('q')}»`
 
-  const pestana = limpio(document.querySelector('[data-pestanas] [aria-pressed="true"]')?.innerText)
+  const pestana = limpio(
+    document.querySelector('[data-pestanas] [aria-pressed="true"]')?.innerText ||
+    document.querySelector('[data-pestanas] select')?.selectedOptions?.[0]?.text,
+  )
   if (pestana) que += `: ${pestana}`
 
   const lugar = params.get('ciudad') || params.get('departamento')

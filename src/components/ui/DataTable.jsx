@@ -231,7 +231,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
         Con solo una línea fina entre filas —el tratamiento de la tabla— en el
         teléfono no se distinguía dónde terminaba un contrato y empezaba el
         siguiente: sin columnas alineadas, la línea sola no arma lectura. */}
-    <ul className="space-y-3">
+    <ul className={rango ? 'space-y-2' : 'space-y-3'}>
       {visiblesRows.map((row, i) => {
         const key = `${row[keyField] ?? 'row'}-${i}`
         const isOpen = openKey === key
@@ -244,7 +244,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
           >
             <div
               onClick={renderDetail ? () => toggle(key) : undefined}
-              className={`p-4 ${renderDetail ? 'cursor-pointer' : ''}`}
+              className={`${rango ? 'px-4 py-3' : 'p-4'} ${renderDetail ? 'cursor-pointer' : ''}`}
             >
               {/* Los render de escritorio acotan el ancho (max-w-[200px]) y
                   truncan el objeto a una línea para que la tabla no crezca.
@@ -252,6 +252,48 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   perdida: se anulan ambos, con un tope de tres líneas para que
                   un objeto larguísimo no se coma la tarjeta (completo, en el
                   detalle). */}
+              {rango ? (
+                // Ranking: una tarjeta baja. Puesto, nombre y valor en el mismo
+                // renglón, y los demás datos seguidos en uno solo debajo. Con el
+                // armado de las tarjetas de contrato (valor grande y una rejilla
+                // de datos) cada puesto ocupaba un tercio de la pantalla, y en un
+                // ranking lo que se hace es recorrer la lista de arriba abajo.
+                <div className="flex items-start gap-3 [&_*]:max-w-none">
+                  <span className="min-w-[1.75rem] h-7 px-1.5 inline-flex items-center justify-center rounded-full
+                                   bg-primary/10 text-primary text-nota font-bold tabular-nums shrink-0">
+                    {celda(rango, row)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-3 pt-[3px]">
+                      <div className="min-w-0 flex-1 text-cuerpo font-semibold leading-snug break-words [&_.text-nota]:font-normal">
+                        {celda(titulo, row)}
+                      </div>
+                      {valor && (
+                        <div className="shrink-0 text-cuerpo font-extrabold text-primary tabular-nums text-right">
+                          <span className="sr-only">{valor.header}: </span>
+                          {celda(valor, row)}
+                        </div>
+                      )}
+                    </div>
+                    {resto.length > 0 && (
+                      <p className="m-0 mt-1 text-nota text-textSecondary leading-snug">
+                        {resto.map((c, j) => (
+                          <span key={c.key} className="whitespace-nowrap [&_.block]:inline [&_.block]:ml-1">
+                            {j > 0 && <span aria-hidden="true" className="mx-1.5">·</span>}
+                            {c.header && <span>{c.header} </span>}
+                            <span className="font-semibold text-textPrimary tabular-nums">{celda(c, row)}</span>
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    {renderDetail && (
+                      <div className="mt-2 text-nota font-semibold text-primary">
+                        {isOpen ? 'Ocultar detalle' : 'Ver detalle'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
               <div className="flex items-start gap-3 [&_*]:max-w-none [&_.truncate]:whitespace-normal [&_.truncate]:line-clamp-3">
                 {rango && (
                   // El puesto en una casilla negra: es lo primero que se busca
@@ -315,6 +357,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   )}
                 </div>
               </div>
+              )}
             </div>
             {renderDetail && isOpen && (
               <div className="pb-5">

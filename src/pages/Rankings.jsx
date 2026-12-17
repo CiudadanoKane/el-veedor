@@ -10,6 +10,7 @@ import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { Methodology } from '../components/ui/Methodology'
 import { Segmented } from '../components/ui/Segmented'
+import { Pestanas } from '../components/ui/Pestanas'
 import { FilaControl } from '../components/ui/FilaControl'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { useEsMovil } from '../hooks/useEsMovil'
@@ -142,12 +143,6 @@ function RankingContratistas({ filters }) {
             )
           },
         }]),
-    {
-      key: 'diasAdicionales',
-      header: 'Días añadidos',
-      className: 'text-right tabular-nums',
-      render: (r) => r.diasAdicionales?.toLocaleString('es-CO'),
-    },
   ]
 
   return (
@@ -166,7 +161,7 @@ function RankingContratistas({ filters }) {
       <SelectorFuente fuente={fuente} onChange={setFuente} />
       {esSecop1 && <AvisoSecop1 />}
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
+      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
         Pulsa el nombre de un contratista para ver su perfil: con qué entidades
         contrata, cómo se le adjudica y su historial completo. Esta tabla solo muestra
         los 30 primeros —{' '}
@@ -469,7 +464,7 @@ function RankingAdiciones({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
+      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
         Una adición es lo que un contrato creció frente al valor con que se firmó.{' '}
         <strong className="font-semibold text-textPrimary">Adicionar es legal</strong> y a
         veces inevitable; lo que esta tabla muestra es dónde ocurre más, para poder
@@ -640,7 +635,7 @@ function RankingCategorias({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
+      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
         Qué compra el Estado, clasificado por tipo de bien o servicio con el estándar
         internacional UNSPSC. Suma SECOP II y SECOP I. A diferencia de los demás rankings,
         esta vista <strong className="font-semibold text-textPrimary">sí responde</strong>{' '}
@@ -757,7 +752,7 @@ export function Rankings() {
     <div className="pildoras space-y-5">
       <PageHeader
         title="Rankings (actores)"
-        subtitle="Quién recibe más recursos públicos, quién más prorroga, quién los entrega, quién más adiciona y en qué se contrata. Aquí se comparan actores; los contratos concretos detrás de estas cifras están en Alertas."
+        subtitle="Aquí se comparan entidades y contratistas. Los contratos concretos detrás de estas cifras están en Alertas."
       />
 
       {/* Orden por SUJETO, no por tema. Antes iba contratista, entidad, sector,
@@ -771,8 +766,7 @@ export function Rankings() {
           muestra —su propio titular ya decía "Más prórrogas"— y deja las
           cinco etiquetas en paralelo, cuatro «quién» y un «qué». */}
       <div data-pestanas className="pestanas">
-        <Segmented
-          envolver
+        <Pestanas
           value={tab}
           onChange={setTab}
           options={[

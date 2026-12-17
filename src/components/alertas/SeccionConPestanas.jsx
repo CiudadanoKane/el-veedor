@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../layout/Layout'
-import { Segmented } from '../ui/Segmented'
+import { Pestanas } from '../ui/Pestanas'
 import { TextoPlegable } from '../ui/TextoPlegable'
 
 // Sección de alertas en pestañas. La comparten Alertas y Errores en SECOP:
@@ -41,8 +41,7 @@ export function SeccionConPestanas({ titulo, subtitulo, intro, items }) {
       {/* data-pestanas: Compartir lee de aquí la pestaña activa para decir
           en el mensaje qué se está enviando. */}
       <div data-pestanas className="pestanas">
-        <Segmented
-          envolver
+        <Pestanas
           value={tab}
           onChange={cambiar}
           options={items.map(({ id, label }) => ({ value: id, label }))}
