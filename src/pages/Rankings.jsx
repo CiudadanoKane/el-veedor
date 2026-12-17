@@ -161,20 +161,9 @@ function RankingContratistas({ filters }) {
       <SelectorFuente fuente={fuente} onChange={setFuente} />
       {esSecop1 && <AvisoSecop1 />}
 
-      <p className="text-nota sm:text-cuerpo text-textSecondary -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Pulsa el nombre de un contratista para ver su perfil: con qué entidades
-        contrata, cómo se le adjudica y su historial completo. Esta tabla solo muestra
-        los 30 primeros —{' '}
-        <Link to="/buscar?modo=contratistas" className="text-primary enlace-sutil font-semibold">
-          búscalo por nombre
-        </Link>{' '}
-        si no está aquí.
-      </p>
-
       <Methodology>
         Agrupamos por <code>documento_proveedor</code> (NIT/cédula), nunca por nombre —
         los nombres no están normalizados en SECOP ("XYZ SAS" ≠ "X.Y.Z. S.A.S.").
-        "Días añadidos" es la suma de adiciones de plazo, un proxy de conflictividad.
         Top 30.
         <br />
         <br />
