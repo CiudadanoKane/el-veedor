@@ -206,10 +206,18 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
 // Sin configuración por página: la columna "#" va de prefijo, la primera
 // columna de datos es el título y el resto se lee como "etiqueta: valor".
 // Las columnas sin encabezado (un semáforo, un enlace) van sin etiqueta.
+const VALOR_PRINCIPAL = /^valor( del contrato| registrado| total| actual)?$/i
+
 function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver }) {
   const rango = columns.find((c) => c.header === '#')
   const datos = columns.filter((c) => c !== rango)
-  const [titulo, ...resto] = datos
+  const [titulo, ...demas] = datos
+  // El valor del contrato va destacado bajo el título, no como una cifra más
+  // entre las de abajo: es lo primero que se compara de un contrato al otro.
+  // Solo las columnas que son "el" valor; "Valor original", "Valor añadido" o
+  // "Valor sin ejecutar" siguen abajo, con las demás.
+  const valor = demas.find((c) => c.destacar || VALOR_PRINCIPAL.test(c.header || ''))
+  const resto = demas.filter((c) => c !== valor)
   const celda = (c, row) => (c.render ? c.render(row) : row[c.key] ?? '—')
 
   // De a TANDA tarjetas (ver useTanda). Una tarjeta ocupa lo que tres filas
@@ -257,6 +265,13 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   <div className={`text-cuerpo font-semibold leading-snug break-words ${rango ? 'pt-[3px]' : ''}`}>
                     {celda(titulo, row)}
                   </div>
+
+                  {valor && (
+                    <div className="mt-2 text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+                      <span className="sr-only">{valor.header}: </span>
+                      {celda(valor, row)}
+                    </div>
+                  )}
 
                   {resto.length > 0 && (
                     <dl className="mt-3 pt-3 border-t border-border grid grid-cols-2 gap-x-4 gap-y-3">

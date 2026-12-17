@@ -1,6 +1,6 @@
 import { interpretContract } from '../../lib/interpret'
 import { nombreCiudad } from '../../lib/nombreLugar'
-import { formatCOP, formatDate, formatPct, daysSince, humanDuration } from '../../lib/formatters'
+import { formatCOP, formatDate, formatFechaCorta, formatPct, daysSince, humanDuration } from '../../lib/formatters'
 import { plazoDelContrato, clasificarAdicion } from '../../lib/adiciones'
 import { useModificaciones, useValorOriginalProceso } from '../../hooks/useModificaciones'
 import { Link } from 'react-router-dom'
@@ -61,19 +61,28 @@ function LineaDeTiempo({ inicio, fin, atraso }) {
         : `Ha corrido el ${Math.round(frac * 100)}% del plazo`
   return (
     <div>
-      <div className="text-nota text-textSecondary mb-1">El plazo en el calendario</div>
       <p className={`text-cuerpo font-semibold ${vencido ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
-      <div className="relative h-2 bg-border mt-2.5" aria-hidden="true">
+      <div className="h-3 bg-surface rounded-full mt-2" aria-hidden="true">
         <div
-          className={`absolute inset-y-0 left-0 ${vencido ? 'bg-danger' : 'bg-primary'}`}
-          style={{ width: `${frac * 100}%` }}
+          className={`crecer h-full rounded-full ${vencido ? 'bg-danger' : 'bg-primary'}`}
+          style={{ width: `${Math.max(frac * 100, 1.5)}%` }}
         />
       </div>
       <div className="flex justify-between gap-3 mt-1.5 text-nota text-textSecondary">
-        <span>Inicio: {formatDate(inicio)}</span>
-        <span className="text-right">Fin: {formatDate(fin)}</span>
+        <span>{formatFechaCorta(inicio)}</span>
+        <span className="text-right">{formatFechaCorta(fin)}</span>
       </div>
     </div>
+  )
+}
+
+// Una tarjeta blanca por pregunta, como las del Panorama, más chica.
+function Bloque({ pregunta, className = '', children }) {
+  return (
+    <section className={`rounded-xl bg-bg border border-border p-4 ${className}`}>
+      <h4 className="text-nota font-bold text-textSecondary mb-3">{pregunta}</h4>
+      {children}
+    </section>
   )
 }
 
@@ -135,24 +144,58 @@ export function ContractDetail({ contract: c }) {
     plazoOriginal,
   })
 
+  const secop1 = c.source === 'SECOP I'
+  const pctPagado = !secop1 && c.contractValue > 0 ? Math.min(100, ((c.valuePaid || 0) / c.contractValue) * 100) : null
+
+  const diasAdicionados = hayHistorial ? (
+    <span>
+      +{diasAcumulados.toLocaleString('es-CO')} días
+      <span className="block text-micro text-textSecondary font-normal leading-snug mt-0.5">
+        {prorrogas === 1 ? 'En una prórroga, según el historial.' : `En ${prorrogas} prórrogas, según el historial.`}
+        {c.daysAdded !== diasAcumulados && (
+          <> El campo de SECOP declara +{(c.daysAdded || 0).toLocaleString('es-CO')}.</>
+        )}
+      </span>
+    </span>
+  ) : c.daysAdded ? `+${c.daysAdded.toLocaleString('es-CO')} días` : 'Ninguno'
+
+  const adicion = valorOriginal.isLoading ? (
+    '…'
+  ) : !valorOriginal.data ? (
+    <span className="text-textSecondary">Sin valor original en el proceso</span>
+  ) : adicionValor?.motivo ? (
+    <span className="text-textSecondary">
+      No verificable
+      <span className="block text-micro font-normal leading-snug mt-0.5">{adicionValor.motivo}</span>
+    </span>
+  ) : adicionValor?.adicion > 0 ? (
+    <span>
+      <b className="font-bold">+{formatCOP(adicionValor.adicion)}</b>
+      <span className="block text-micro text-textSecondary font-normal leading-snug mt-0.5">
+        +{formatPct(adicionValor.pctAdicion, 0)} sobre los {formatCOP(valorOriginal.data.valor)}{' '}
+        {valorOriginal.data.referencia === 'adjudicado' ? 'adjudicados' : 'del precio base'}.
+      </span>
+    </span>
+  ) : (
+    <span>Sin adición <span className="text-textSecondary">· sigue en el valor adjudicado</span></span>
+  )
+
   return (
-    <div className="bg-muted rounded-none p-4 space-y-4">
+    <div className="bg-surface/70 p-4 sm:p-5 space-y-4">
       {/* Interpretación neutral generada a partir de los datos */}
-      <div className="rounded-none bg-primary/5 border border-primary/20 p-4">
-        <div className="text-nota text-primary mb-2">
-          En palabras simples
-        </div>
+      <section className="rounded-xl bg-bg border border-border p-4">
+        <h4 className="text-nota font-bold text-primary mb-2">En palabras simples</h4>
         <div className="space-y-1.5 text-cuerpo text-textPrimary leading-relaxed">
-          {sentences.map((t, i) => (
-            <p key={i}>{t}</p>
+          {sentences.map((s, i) => (
+            <p key={i}>{s}</p>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Alerta: fecha de fin anterior a la de inicio (imposible lógicamente) */}
       {c.startDate && c.endDate && new Date(c.endDate) < new Date(c.startDate) && (
-        <div className="rounded-none bg-danger/10 border border-danger/30 p-4 text-cuerpo">
-          <span className="text-danger font-medium">Fechas inconsistentes</span>
+        <div className="rounded-xl bg-danger/10 border border-danger/30 p-4 text-cuerpo">
+          <span className="text-danger font-semibold">Fechas inconsistentes</span>
           <p className="text-textSecondary mt-1 leading-relaxed">
             La fecha de fin (<strong className="text-textPrimary">{formatDate(c.endDate)}</strong>)
             es anterior a la de inicio (<strong className="text-textPrimary">{formatDate(c.startDate)}</strong>),
@@ -164,8 +207,8 @@ export function ContractDetail({ contract: c }) {
 
       {/* Explicación de contratos en $0 — duda frecuente de los usuarios */}
       {!c.contractValue && (
-        <div className="rounded-none bg-warning/10 border border-warning/30 p-4 text-cuerpo">
-          <span className="text-warning font-medium">¿Por qué aparece en $0?</span>
+        <div className="rounded-xl bg-warning/10 border border-warning/30 p-4 text-cuerpo">
+          <span className="text-warning font-semibold">¿Por qué aparece en $0?</span>
           <p className="text-textSecondary mt-1 leading-relaxed">
             SECOP registra este contrato sin valor. Suele ocurrir en contratos que por
             naturaleza no tienen valor monetario (comodatos, algunos convenios, o acuerdos
@@ -183,123 +226,83 @@ export function ContractDetail({ contract: c }) {
         </div>
       )}
 
-      <LineaDeTiempo inicio={c.startDate} fin={c.endDate} atraso={atraso} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {/* ¿Cuánto vale? El valor en grande y, debajo, cuánto se ha pagado. */}
+        <Bloque pregunta="¿Cuánto vale?">
+          <p className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">{formatCOP(c.contractValue)}</p>
+          <div className="mt-1 text-nota">{adicion}</div>
+          {/* SECOP I no reporta ejecución financiera (ver ROADMAP.md sección 8):
+              un guion ahí se leería como "$0 registrado". */}
+          {secop1 ? (
+            <p className="mt-3 text-nota text-textSecondary">SECOP I no reporta pagos.</p>
+          ) : (
+            <>
+              {pctPagado != null && (
+                <div className="mt-3">
+                  <div className="flex justify-between gap-3 text-nota">
+                    <span>Pagado: <b className="font-bold tabular-nums">{formatCOP(c.valuePaid)}</b></span>
+                    <span className="font-bold tabular-nums">{formatPct(pctPagado, 0)}</span>
+                  </div>
+                  <div className="h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+                    <div className="crecer h-full rounded-full bg-primary" style={{ width: `${Math.max(pctPagado, 1)}%` }} />
+                  </div>
+                </div>
+              )}
+              {/* Lo facturado suele estar lleno cuando el pago no: sin él, una obra
+                  facturada al 100% se leía como "nada pagado, todo pendiente". */}
+              <dl className="mt-3 space-y-1 text-nota">
+                {[['Facturado', c.valueInvoiced], ['Pendiente por ejecutar', c.valuePending], ['Anticipo', c.valueAdvance]].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3">
+                    <dt className="text-textSecondary">{k}</dt>
+                    <dd className="m-0 font-semibold tabular-nums text-right">{formatCOP(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </Bloque>
 
-      {/* Ficha de datos */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
-        {/* Los tres campos que usan vocabulario de contratación estatal llevan
-            su "?" al lado: son justo los que no significan nada para quien no
-            trabaja en el sector. Ver glosario.js. */}
-        <Fact label="Estado" value={<TerminoConAyuda termino={c.status} texto={etiquetaEstado(c.status)} />} />
-        <Fact label="Modalidad" value={<TerminoConAyuda termino={c.modality} texto={etiquetaModalidad(c.modality)} />} />
-        <Fact label="Tipo de contrato" value={<TerminoConAyuda termino={c.contractType} texto={etiquetaTipo(c.contractType)} />} />
-        {/* "No aplica", "Servicio Público"… no dicen nada de la entidad; antes
-            salía "Sin sector", que se leía como un dato. Se omite. */}
-        {esSectorTematico(c.sector) && c.sector && <Fact label="Sector de la entidad" value={c.sector} />}
-        <Fact label="Fecha de firma" value={formatDate(c.signDate)} />
-        <Fact label="Inicio" value={formatDate(c.startDate)} />
-        <Fact
-          label="Fin previsto"
-          value={
-            atraso != null ? (
-              <span className="text-danger font-medium">
-                {formatDate(c.endDate)}
-                <span className="block text-nota font-normal">
-                  {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`} de atraso
-                </span>
-              </span>
-            ) : (
-              formatDate(c.endDate)
-            )
-          }
-        />
-        {/* Se reconstruye desde el historial en vez de leer `dias_adicionados`,
-            que no acumula. Cuando los dos números difieren se dicen los dos: en
-            una plataforma de veeduría, que el campo oficial declare menos de lo
-            que su propio historial demuestra es información, no ruido que
-            convenga esconder. */}
-        <Fact
-          label="Días adicionados"
-          value={
-            hayHistorial ? (
-              <span>
-                +{diasAcumulados.toLocaleString('es-CO')}
-                <span className="block text-micro text-textSecondary font-normal leading-snug mt-0.5">
-                  {prorrogas === 1
-                    ? 'En una prórroga, según el historial.'
-                    : `En ${prorrogas} prórrogas, según el historial.`}
-                  {c.daysAdded !== diasAcumulados && (
-                    <> El campo de SECOP declara +{(c.daysAdded || 0).toLocaleString('es-CO')}.</>
-                  )}
-                </span>
-              </span>
-            ) : c.daysAdded ? (
-              `+${c.daysAdded.toLocaleString('es-CO')}`
-            ) : (
-              '0'
-            )
-          }
-        />
-        <Fact label="Valor del contrato" value={formatCOP(c.contractValue)} />
-        {/* La pareja de "Días adicionados": cuánto creció en plata. Se muestra
-            siempre que se pueda establecer el valor original del proceso; cuando
-            no se puede —o el crecimiento no es creíble como adición real— se
-            dice, en vez de dejar la casilla en cero como si no hubiera crecido. */}
-        <Fact
-          label="Adición de presupuesto"
-          value={
-            valorOriginal.isLoading ? (
-              '…'
-            ) : !valorOriginal.data ? (
-              <span className="text-textSecondary">Sin valor original en el proceso</span>
-            ) : adicionValor?.motivo ? (
-              <span className="text-textSecondary">
-                No verificable
-                <span className="block text-micro font-normal leading-snug mt-0.5">
-                  {adicionValor.motivo}
-                </span>
-              </span>
-            ) : adicionValor?.adicion > 0 ? (
-              <span>
-                +{formatCOP(adicionValor.adicion)}
-                <span className="block text-micro text-textSecondary font-normal leading-snug mt-0.5">
-                  +{formatPct(adicionValor.pctAdicion, 0)} sobre los {formatCOP(valorOriginal.data.valor)}{' '}
-                  {valorOriginal.data.referencia === 'adjudicado'
-                    ? 'adjudicados'
-                    : 'del precio base'}.
-                </span>
-              </span>
-            ) : (
-              <span>
-                Sin adición
-                <span className="block text-micro text-textSecondary font-normal leading-snug mt-0.5">
-                  Sigue en el valor con que se adjudicó.
-                </span>
-              </span>
-            )
-          }
-        />
-        {/* SECOP I no reporta ejecución financiera (ver ROADMAP.md sección 8):
-            un guion ahí se leería como "$0 registrado" en vez de "esta fuente
-            no lo mide". */}
-        <Fact
-          label="Pagado"
-          value={c.source === 'SECOP I' ? 'No disponible en SECOP I' : formatCOP(c.valuePaid)}
-        />
-        {/* Lo facturado suele estar lleno cuando el pago no: sin él, una obra
-            facturada al 100% se leía como "nada pagado, todo pendiente". */}
-        <Fact
-          label="Facturado"
-          value={c.source === 'SECOP I' ? 'No disponible en SECOP I' : formatCOP(c.valueInvoiced)}
-        />
-        <Fact
-          label="Pendiente por ejecutar"
-          value={c.source === 'SECOP I' ? 'No disponible en SECOP I' : formatCOP(c.valuePending)}
-        />
-        <Fact
-          label="Anticipo"
-          value={c.source === 'SECOP I' ? 'No disponible en SECOP I' : formatCOP(c.valueAdvance)}
-        />
+        {/* ¿Cómo va el plazo? */}
+        <Bloque pregunta="¿Cómo va el plazo?">
+          <LineaDeTiempo inicio={c.startDate} fin={c.endDate} atraso={atraso} />
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+            <Fact label="Firma" value={formatFechaCorta(c.signDate)} />
+            <Fact
+              label="Fin previsto"
+              value={
+                atraso != null ? (
+                  <span className="text-danger font-semibold">
+                    {formatFechaCorta(c.endDate)}
+                    <span className="block text-nota font-normal">
+                      {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`} de atraso
+                    </span>
+                  </span>
+                ) : (
+                  formatFechaCorta(c.endDate)
+                )
+              }
+            />
+            {/* Se reconstruye desde el historial en vez de leer `dias_adicionados`,
+                que no acumula. Cuando los dos números difieren se dicen los dos. */}
+            <div className="col-span-2"><Fact label="Tiempo adicionado" value={diasAdicionados} /></div>
+          </div>
+        </Bloque>
+
+        {/* ¿Cómo se contrató? Los términos de contratación estatal llevan su
+            "?" al lado (ver glosario.js). */}
+        <Bloque pregunta="¿Cómo se contrató?" className="md:col-span-2 xl:col-span-1">
+          <div className="grid grid-cols-2 xl:grid-cols-1 gap-x-3 gap-y-2">
+            <Fact label="Modalidad" value={<TerminoConAyuda termino={c.modality} texto={etiquetaModalidad(c.modality)} />} />
+            <Fact label="Tipo de contrato" value={<TerminoConAyuda termino={c.contractType} texto={etiquetaTipo(c.contractType)} />} />
+            <Fact label="Estado" value={<TerminoConAyuda termino={c.status} texto={etiquetaEstado(c.status)} />} />
+            {/* "No aplica", "Servicio Público"… no dicen nada de la entidad. */}
+            {esSectorTematico(c.sector) && c.sector && <Fact label="Sector de la entidad" value={c.sector} />}
+          </div>
+        </Bloque>
+      </div>
+
+      {/* Identificadores: datos de consulta, en un renglón discreto. */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 px-1">
         <Fact label="Entidad (NIT)" value={c.entityNit} />
         <Fact label="Contratista (NIT/CC)" value={c.contractorId} />
         <Fact label="Referencia" value={c.reference} />
@@ -310,7 +313,7 @@ export function ContractDetail({ contract: c }) {
           modificaciones, solo cubre SECOP II). Para SECOP I se avisa que no
           está disponible en vez de dejar que el componente diga "sin
           modificaciones", que implicaría que sí se buscó y no había. */}
-      <div className="border-t border-border pt-4">
+      <div className="rounded-xl bg-bg border border-border p-4">
         {c.source === 'SECOP I' ? (
           <div className="text-cuerpo text-textSecondary">
             Historial de modificaciones no disponible para contratos de SECOP I.
