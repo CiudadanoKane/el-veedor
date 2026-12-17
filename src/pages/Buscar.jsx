@@ -992,7 +992,7 @@ export function Buscar() {
               </span>
             )}
           </div>
-          <div className="text-nota text-textSecondary line-clamp-2"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary line-clamp-2"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</div>
           {/* Misma etiqueta y color para toda pista de "por qué apareció esta
               fila", venga de un campo del registro o de un documento anexo: es
               la misma promesa —explicar la coincidencia— sin importar la fuente. */}

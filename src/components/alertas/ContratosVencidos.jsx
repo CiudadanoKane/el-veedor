@@ -53,7 +53,7 @@ export function ContratosVencidos() {
       render: (r) => (
         <div className="max-w-[200px]">
           <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },

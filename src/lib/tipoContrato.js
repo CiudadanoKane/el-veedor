@@ -20,9 +20,38 @@ const GRUPOS = [
 ]
 const OTRO = { id: 'otro', etiqueta: 'Otro', icono: 'otro' }
 
+// Cuando SECOP dice "Otro" o la fila no trae el tipo, se deduce del objeto.
+// Va marcado como estimado (ver TipoContrato): es una lectura nuestra del
+// texto, no lo que registró la entidad. Mismo orden de precedencia que arriba.
+const POR_OBJETO = [
+  { id: 'financiero', re: /empr[eé]stito|cr[eé]dito p[uú]blico|deuda p[uú]blica|p[oó]liza|seguros?\b|fiducia/i },
+  { id: 'interventoria', re: /interventor/i },
+  { id: 'consultoria', re: /consultor[ií]a|estudios? y dise[ñn]os?|estudios? t[eé]cnicos?|dise[ñn]os? (t[eé]cnicos?|de ingenier)/i },
+  { id: 'convenio', re: /aunar esfuerzos|\bconvenio|interadministrativ|cooperaci[oó]n/i },
+  { id: 'obra', re: /\bobras?\b|construcci[oó]n|pavimentaci[oó]n|remodelaci[oó]n|rehabilitaci[oó]n|adecuaci[oó]n|mejoramiento de (la )?(v[ií]a|malla)|infraestructura/i },
+  { id: 'arriendo', re: /arrendamiento|comodato/i },
+  { id: 'suministro', re: /suministro|adquisici[oó]n|compraventa|\bcompra\b|dotaci[oó]n/i },
+  { id: 'servicios', re: /prestaci[oó]n de (los )?servicios|apoyo a la gesti[oó]n|servicios? (profesionales|de apoyo|de)|gerencia integral|operaci[oó]n|administraci[oó]n/i },
+]
+const SIN_TIPO = /^(otro|otro tipo de contrato|no especificado|no definido)$/i
+
 // null cuando la fila no trae el tipo (algunas consultas no lo piden): sin
 // dato no se dice "Otro", que se leería como un tipo registrado.
 export function grupoTipo(tipo) {
   if (tipo == null || String(tipo).trim() === '') return null
   return GRUPOS.find((g) => g.re.test(tipo)) ?? OTRO
+}
+
+// El grupo para mostrar: el registrado si dice algo, y si no ("Otro", vacío)
+// el deducido del objeto, con `estimado: true`. null si tampoco el objeto
+// permite deducirlo.
+export function grupoMostrado(tipo, objeto) {
+  const sinTipo = tipo == null || SIN_TIPO.test(String(tipo).trim()) || String(tipo).trim() === ''
+  if (!sinTipo) {
+    const g = grupoTipo(tipo)
+    if (g && g.id !== 'otro') return g
+  }
+  const hallado = objeto && POR_OBJETO.find((x) => x.re.test(objeto))
+  if (!hallado) return null
+  return { ...GRUPOS.find((g) => g.id === hallado.id), estimado: true }
 }

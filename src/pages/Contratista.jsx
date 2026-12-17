@@ -89,7 +89,7 @@ function Perfil({ perfil }) {
               </span>
             )}
           </div>
-          <div className="text-nota text-textSecondary line-clamp-2"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
+          <div className="text-nota text-textSecondary line-clamp-2"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</div>
         </div>
       ),
     },

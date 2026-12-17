@@ -72,7 +72,7 @@ function Perfil({ perfil, refNacional, pais }) {
               SECOP I
             </span>
           )}
-          <span className="text-textPrimary line-clamp-2"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</span>
+          <span className="text-textPrimary line-clamp-2"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</span>
         </div>
       ),
     },

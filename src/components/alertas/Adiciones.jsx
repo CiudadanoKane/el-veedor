@@ -42,7 +42,7 @@ const colEntidad = {
             fila de SECOP I se leería con las reglas del sistema que no es. */}
         <FuenteBadge source={r.source} />
       </div>
-      <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} />{limpiarTexto(r.description)}</div>
+      <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</div>
     </div>
   ),
 }
