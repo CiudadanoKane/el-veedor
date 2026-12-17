@@ -940,8 +940,8 @@ function PanoramaPorPreguntas({
                 etiqueta={<FrenteAlPais valor={aqui.directa} pais={nacional?.directa} />}
               />
               <div className="space-y-2">
-                <FilaPais etiqueta="Contratos sin concurso" sujeto={lugar || "Todo el país"} valor={aqui.directa} pais={nacional?.directa} />
-                <FilaPais etiqueta="Dinero contratado sin concurso" sujeto={lugar || "Todo el país"} valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
+                <FilaPais etiqueta="Contratos sin concurso" valor={aqui.directa} pais={nacional?.directa} />
+                <FilaPais etiqueta="Dinero sin concurso" valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
               </div>
               <Leyenda>En dinero pesan menos: los contratos sin concurso suelen ser los más pequeños.</Leyenda>
             </div>
