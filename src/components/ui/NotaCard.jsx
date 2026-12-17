@@ -9,7 +9,7 @@ import { Modulo, Cifra } from './Tarjetas'
 // primero que se lee.
 const TONO_MODULO = { danger: 'danger', warning: 'warning', neutral: 'primary' }
 
-export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, objeto, secundarios, contexto, enlace, children }) {
+export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, unidad, objeto, secundarios, contexto, enlace, children }) {
   const [verContexto, setVerContexto] = useState(false)
   const t = TONO_MODULO[tono] || 'primary'
 
@@ -28,8 +28,15 @@ export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, o
         <p className="text-textSecondary text-cuerpo animate-pulse">Cargando datos de SECOP…</p>
       ) : (
         <>
-          {cifra && <Cifra tono={t}>{cifra}</Cifra>}
-          <p className={`text-lectura font-semibold leading-snug text-textPrimary [&_strong]:font-extrabold ${cifra ? 'mt-2' : ''}`}>
+          {/* La cifra y su unidad en un renglón ("+807% de plazo"); la frase
+              debajo se lee sola, no como continuación partida. */}
+          {cifra && (
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <Cifra tono={t}>{cifra}</Cifra>
+              {unidad && <span className="text-lectura font-bold text-textSecondary">{unidad}</span>}
+            </div>
+          )}
+          <p className={`text-cuerpo leading-snug text-textPrimary [&_strong]:font-bold ${cifra ? 'mt-2' : ''}`}>
             {children}
           </p>
           {/* Qué se contrató: sin esto, la nota de un caso no dice de qué
@@ -41,9 +48,9 @@ export function NotaCard({ categoria, icon, tono = 'neutral', cargando, cifra, o
           {secundarios && secundarios.length > 0 && (
             <div className="mt-4 pt-3 border-t border-border">
               <span className="text-nota text-textSecondary font-semibold">También</span>
-              <ul className="mt-1 space-y-1">
+              <ul className="mt-1">
                 {secundarios.map((s, i) => (
-                  <li key={s.key ?? i} className="text-nota text-textSecondary leading-snug">{s.node}</li>
+                  <li key={s.key ?? i} className="text-nota leading-snug">{s.node}</li>
                 ))}
               </ul>
             </div>
