@@ -178,7 +178,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                   </tr>
                   {expandable && isOpen && (
                     <tr className="bg-muted border-b border-border">
-                      <td colSpan={cols.length} className="px-1 pb-6 pt-1">
+                      <td colSpan={cols.length} className="px-2 pb-6 pt-1">
                         {renderDetail(row)}
                         <BotonOcultar onClick={() => cerrarYVolver(key)} />
                       </td>

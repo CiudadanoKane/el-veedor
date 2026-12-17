@@ -335,7 +335,7 @@ export function ContractDetail({ contract: c }) {
   )
 
   return (
-    <div className="bg-surface/70 px-1 py-3 sm:px-2 sm:py-4 space-y-3">
+    <div className="bg-surface/70 px-2 py-3 sm:px-3 sm:py-4 space-y-3">
       {/* En palabras simples: un titular con quién, a quién y cuánto; el objeto
           citado aparte, y los hechos sueltos en renglones cortos con ícono,
           en vez de un párrafo parejo. */}
