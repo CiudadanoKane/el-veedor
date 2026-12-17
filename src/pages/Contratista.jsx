@@ -15,7 +15,7 @@ import { useDashboardStats } from '../hooks/useDashboard'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { Methodology } from '../components/ui/Methodology'
 import { usePerfilContratista } from '../hooks/usePerfilContratista'
-import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
+import { documentoVisible, etiquetaDocumento, esPersonaJuridica, nucleo } from '../lib/identidad'
 import { formatCOPCorto, formatCOPLista, pct, formatPct, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceEntidad } from '../components/ui/EnlacePerfil'
 
@@ -33,35 +33,53 @@ const sinNombreDominante = (perfil) => perfil.documentoCompartido && perfil.prop
 // Cuando el documento agrupa organizaciones distintas, decirlo antes que
 // cualquier cifra: todo lo que sigue está sumando cosas que no van juntas.
 // El titular lleva el nombre más frecuente; este aviso aclara que no es el
-// único. Los nombres se abren a pedido, seguidos en un párrafo y no uno por
-// renglón, que ocupaba mucho y no aportaba.
+// único. Los nombres se abren a pedido, en columnas, con el botón arriba y
+// otro abajo para cerrarlos sin volver a subir. Las formas de escribir un
+// mismo nombre (SECOP I y II lo escriben distinto) se cuentan juntas.
+function agruparNombres(nombres) {
+  const mapa = new Map()
+  for (const x of nombres) {
+    const clave = nucleo(x.nombre) || x.nombre
+    const prev = mapa.get(clave)
+    if (prev) {
+      prev.n += x.n
+      if (x.n > prev.nMayor) { prev.nombre = x.nombre; prev.nMayor = x.n }
+    } else {
+      mapa.set(clave, { nombre: x.nombre, n: x.n, nMayor: x.n })
+    }
+  }
+  return [...mapa.values()].sort((p, q) => q.n - p.n)
+}
+
 function AvisoDocumentoCompartido({ perfil }) {
   const [verNombres, setVerNombres] = useState(false)
+  const nombres = agruparNombres(perfil.nombres)
+  const boton = (
+    <Desplegar abierto={verNombres} onClick={() => setVerNombres((v) => !v)}>
+      {verNombres ? 'Ocultar los nombres' : `Ver los ${nombres.length.toLocaleString('es-CO')} nombres`}
+    </Desplegar>
+  )
   return (
-    <Modulo
-      icono="alerta"
-      tono="warning"
-      pregunta="Este documento lo usan varias organizaciones"
-      pie={(
-        <Desplegar abierto={verNombres} onClick={() => setVerNombres((v) => !v)}>
-          Ver los {perfil.nombres.length.toLocaleString('es-CO')} nombres
-        </Desplegar>
-      )}
-    >
+    <Modulo icono="alerta" tono="warning" pregunta="Este documento lo usan varias organizaciones">
       <p className="text-cuerpo [&_b]:font-bold">
         El nombre de arriba es el más frecuente, con el <b>{formatPct(perfil.proporcionDominante * 100, 0)}</b> de
         los contratos. El resto va a nombre de otras organizaciones, y{' '}
         <b>las cifras de esta página las suman todas</b>.
       </p>
+      <div className="mt-3">{boton}</div>
       {verNombres && (
-        <p className="mt-3 text-nota text-textSecondary leading-relaxed">
-          {perfil.nombres.map((n, i) => (
-            <span key={n.nombre}>
-              {i > 0 && <span aria-hidden="true"> · </span>}
-              {limpiarNombre(n.nombre)} <span className="tabular-nums font-semibold text-textPrimary">({n.n.toLocaleString('es-CO')})</span>
-            </span>
-          ))}
-        </p>
+        <>
+          <div className="mt-3 grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 border-t border-border">
+            <p className="sr-only">Nombre y número de contratos</p>
+            {nombres.map((n) => (
+              <div key={n.nombre} className="flex items-baseline justify-between gap-3 py-1.5 border-b border-border text-nota">
+                <span className="text-textPrimary">{limpiarNombre(n.nombre)}</span>
+                <span className="tabular-nums font-semibold text-textSecondary shrink-0">{n.n.toLocaleString('es-CO')}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3">{boton}</div>
+        </>
       )}
     </Modulo>
   )
