@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon'
 import { TextoPlegable } from '../ui/TextoPlegable'
 import { AvisoFuenteIncompleta } from '../ui/AvisoFuenteIncompleta'
 import { useFilters } from '../../context/FiltersContext'
+import { nombreCiudad } from '../../lib/nombreLugar'
 
 // Secciones donde el ámbito geográfico significa algo. Se deja fuera el manual
 // de la plataforma (Aprende, Metodología, Escríbenos) y los perfiles de un
@@ -20,7 +21,14 @@ const SIN_FILTRO = ['/aprender', '/transparencia', '/reportar', '/contratista/',
 export function Layout() {
   const { pathname } = useLocation()
   const [menuAbierto, setMenuAbierto] = useState(false)
-  const { rutaConAmbito } = useFilters()
+  const { rutaConAmbito, filters } = useFilters()
+  // En el teléfono el lugar va en una pastilla dentro del renglón de búsqueda
+  // y los dos selectores se abren al tocarla: en dos renglones, la banda negra
+  // ocupaba 110 px antes de llegar al contenido.
+  const [lugarAbierto, setLugarAbierto] = useState(false)
+  const nombreLugar = filters.city
+    ? nombreCiudad(filters.city, filters.department)
+    : filters.department || 'Colombia'
 
   const conFiltro = !SIN_FILTRO.some((p) => pathname.startsWith(p))
   // En el buscador no se repite: ahí manda su propia caja, con filtros
@@ -61,6 +69,7 @@ export function Layout() {
     return () => window.removeEventListener('scroll', alMover)
   }, [])
   useEffect(() => setCabeceraOculta(false), [pathname, menuAbierto])
+  useEffect(() => setLugarAbierto(false), [pathname, filters.city])
 
   // Cada página nueva empieza arriba. Un SPA no lo hace solo: el documento es
   // el mismo, así que al tocar "Rankings" en la barra de abajo desde la mitad
@@ -150,7 +159,7 @@ export function Layout() {
           }`}
         >
           <div className="px-4 sm:px-8 lg:px-8 xl:px-14 lg:flex lg:items-center lg:gap-5 xl:gap-8">
-            <div className="flex items-center gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
+            <div className="flex items-center gap-2 sm:gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
               <button
                 onClick={() => setMenuAbierto(true)}
                 /* El último paso de la guía lo usa como objetivo en móvil: el
@@ -185,6 +194,19 @@ export function Layout() {
 
               {conBusqueda && <BusquedaRapida onEnfoque={setBuscando} />}
 
+              {conFiltro && (
+                <button
+                  onClick={() => setLugarAbierto((v) => !v)}
+                  aria-expanded={lugarAbierto}
+                  aria-label={`Lugar: ${nombreLugar}. Cambiar`}
+                  className={`lg:hidden shrink-0 max-w-[7rem] inline-flex items-center gap-1 rounded-full
+                              border border-sideSoft/50 px-2 py-1 text-nota font-semibold text-sideActive ${apartar}`}
+                >
+                  <span className="truncate">{nombreLugar}</span>
+                  <span aria-hidden="true" className={`text-[9px] transition-transform ${lugarAbierto ? 'rotate-180' : ''}`}>▼</span>
+                </button>
+              )}
+
               {/* Atajo a "Graficar", con su nombre al lado: solo el ícono no
                   se leía como una acción, sino como un adorno de la cabecera.
                   El texto se oculta en el móvil más angosto (debajo de sm),
@@ -195,7 +217,7 @@ export function Layout() {
                 to={rutaConAmbito('/constructor')}
                 aria-label="Graficar"
                 title="Graficar"
-                className={`toque shrink-0 flex items-center gap-1.5 text-sideSoft hover:text-sideActive p-1 ${apartar}`}
+                className={`toque shrink-0 items-center gap-1.5 text-sideSoft hover:text-sideActive p-1 ${conFiltro ? 'hidden sm:flex' : 'flex'} ${apartar}`}
               >
                 <Icon name="constructor" className="h-[18px] w-[18px]" />
                 <span className="hidden sm:inline lg:hidden xl:inline text-cuerpo font-semibold whitespace-nowrap">
@@ -208,7 +230,7 @@ export function Layout() {
               </div>
             </div>
 
-            {conFiltro && <BarraFiltro />}
+            {conFiltro && <BarraFiltro className={lugarAbierto ? '' : 'max-lg:hidden'} />}
           </div>
         </div>
 
