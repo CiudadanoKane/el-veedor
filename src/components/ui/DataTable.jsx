@@ -274,7 +274,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   )}
 
                   {resto.length > 0 && (
-                    <dl className="mt-3 pt-3 border-t border-border grid grid-cols-2 gap-x-4 gap-y-3">
+                    <dl className="mt-2.5 pt-2.5 border-t border-border grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-4 gap-y-2">
                       {resto.map((c) => (
                         <div key={c.key} className="min-w-0">
                           {c.header && (
@@ -288,8 +288,12 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                           )}
                           {/* Las cifras en seminegrita: son lo que se compara
                               de una tarjeta a la siguiente. */}
+                          {/* Las aclaraciones que en la tabla van en renglón
+                              propio ("5 años", "en 12 prórrogas") siguen a la
+                              cifra en el mismo renglón, separadas por un punto:
+                              apiladas, cuatro datos ocupaban media pantalla. */}
                           <dd
-                            className={`m-0 text-cuerpo leading-snug break-words ${
+                            className={`m-0 text-cuerpo leading-snug break-words [&_.block]:inline [&_.block]:ml-1 [&_.block]:before:mr-1 [&_.block]:before:content-['·'] ${
                               (c.className || '').includes('tabular-nums') ? 'font-semibold tabular-nums' : ''
                             }`}
                           >
