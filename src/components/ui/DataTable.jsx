@@ -243,8 +243,19 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
             className={`tarjeta-fila rounded-xl overflow-hidden ${isOpen ? 'abierta' : ''}`}
           >
             <div
-              onClick={renderDetail ? () => toggle(key) : undefined}
-              className={`${rango ? 'px-4 py-3' : 'p-4'} ${renderDetail ? 'cursor-pointer' : ''}`}
+              // En un ranking sin detalle, toda la tarjeta lleva al perfil del
+              // nombre: en el teléfono el enlace azul solo era un blanco chico.
+              onClick={
+                renderDetail
+                  ? () => toggle(key)
+                  : rango
+                    ? (e) => {
+                        if (e.target.closest('a, button')) return
+                        e.currentTarget.querySelector('a')?.click()
+                      }
+                    : undefined
+              }
+              className={`${rango ? 'px-4 py-3' : 'p-4'} ${renderDetail || rango ? 'cursor-pointer' : ''}`}
             >
               {/* Los render de escritorio acotan el ancho (max-w-[200px]) y
                   truncan el objeto a una línea para que la tabla no crezca.
@@ -276,15 +287,20 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                       )}
                     </div>
                     {resto.length > 0 && (
-                      <div className="mt-1 text-nota text-textSecondary leading-snug [&>span]:inline">
-                        {resto.map((c, j) => (
-                          <span key={c.key} className="[&_div]:inline [&_.block]:inline [&_.block]:ml-1 [&_.text-micro]:hidden">
-                            {j > 0 && <span aria-hidden="true" className="mx-1.5">·</span>}
-                            {c.header && <span>{c.header} </span>}
-                            <span className="font-semibold text-textPrimary tabular-nums">{celda(c, row)}</span>
-                          </span>
+                      // Los demás datos en dos columnas, cada uno con su
+                      // nombre corto a la izquierda y la cifra a la derecha.
+                      // Seguidos con puntos, cinco datos se leían como una
+                      // sola frase revuelta.
+                      <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-nota leading-snug">
+                        {resto.map((c) => (
+                          <div key={c.key} className="flex items-baseline justify-between gap-2 min-w-0">
+                            <dt className="text-textSecondary truncate">{c.corto || c.header}</dt>
+                            <dd className="m-0 shrink-0 font-semibold text-textPrimary tabular-nums [&_div]:inline [&_.text-micro]:hidden [&_.block]:hidden">
+                              {celda(c, row)}
+                            </dd>
+                          </div>
                         ))}
-                      </div>
+                      </dl>
                     )}
                     {renderDetail && (
                       <div className="mt-2 text-nota font-semibold text-primary">

@@ -44,8 +44,9 @@ export function IndiceEjecucion() {
 
   const referencia = query.data?.referencia
 
-  const columnaTasa = (clave, conteo, encabezado, refValor, destacada) => ({
+  const columnaTasa = (clave, conteo, encabezado, refValor, destacada, corto) => ({
     key: clave,
+    corto,
     destacar: destacada,
     header: encabezado,
     className: 'text-right tabular-nums',
@@ -62,9 +63,9 @@ export function IndiceEjecucion() {
   })
 
   const colProrroga = (d) =>
-    columnaTasa('tasaProrroga', 'prorrogados', 'Necesitaron prórroga', referencia?.tasaProrroga, d)
+    columnaTasa('tasaProrroga', 'prorrogados', 'Necesitaron prórroga', referencia?.tasaProrroga, d, 'Con prórroga')
   const colExcesiva = (d) =>
-    columnaTasa('tasaExcesiva', 'excesivas', 'Plazo más que duplicado', referencia?.tasaExcesiva, d)
+    columnaTasa('tasaExcesiva', 'excesivas', 'Plazo más que duplicado', referencia?.tasaExcesiva, d, 'Plazo ×2')
 
   // La misma prórroga, medida sobre el dinero. Un contratista puede prorrogar
   // pocos contratos y casi toda su cuantía si los grandes son los que se
@@ -72,6 +73,7 @@ export function IndiceEjecucion() {
   const colCuantia = (d) => ({
     key: 'tasaCuantia',
     destacar: d,
+    corto: 'Del valor',
     header: 'Del valor contratado',
     className: 'text-right tabular-nums',
     render: (r) => (
@@ -119,6 +121,7 @@ export function IndiceEjecucion() {
     {
       key: 'intensidad',
       header: 'Días añadidos por 100 pactados',
+      corto: 'Días añadidos /100',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className="text-textPrimary">
@@ -129,6 +132,7 @@ export function IndiceEjecucion() {
     {
       key: 'tasaSinEjecutar',
       header: 'Valor sin ejecutar',
+      corto: 'Sin ejecutar',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className={r.tasaSinEjecutar >= 50 ? 'text-warning font-medium' : 'text-textPrimary'}>
@@ -140,6 +144,7 @@ export function IndiceEjecucion() {
       // La columna decisiva para leer el resto con honestidad.
       key: 'entidades',
       header: 'Entidades distintas',
+      corto: 'Entidades',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className={r.entidades <= 2 ? 'text-textSecondary' : 'text-textPrimary font-medium'}>
