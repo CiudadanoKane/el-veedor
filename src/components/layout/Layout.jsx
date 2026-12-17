@@ -149,7 +149,7 @@ export function Layout() {
             cabeceraOculta && !menuAbierto ? '-translate-y-full' : ''
           }`}
         >
-          <div className="px-4 sm:px-8 lg:px-14 lg:flex lg:items-center lg:gap-8">
+          <div className="px-4 sm:px-8 lg:px-8 xl:px-14 lg:flex lg:items-center lg:gap-5 xl:gap-8">
             <div className="flex items-center gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
               <button
                 onClick={() => setMenuAbierto(true)}
@@ -198,7 +198,7 @@ export function Layout() {
                 className={`toque shrink-0 flex items-center gap-1.5 text-sideSoft hover:text-sideActive p-1 ${apartar}`}
               >
                 <Icon name="constructor" className="h-[18px] w-[18px]" />
-                <span className="hidden sm:inline text-cuerpo font-semibold whitespace-nowrap">
+                <span className="hidden sm:inline lg:hidden xl:inline text-cuerpo font-semibold whitespace-nowrap">
                   Graficar
                 </span>
               </Link>
