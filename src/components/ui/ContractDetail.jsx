@@ -1,4 +1,6 @@
-import { interpretContract } from '../../lib/interpret'
+import { useState } from 'react'
+import { Icon } from './Icon'
+import { limpiarNombre, limpiarTexto } from '../../lib/textoVisible'
 import { nombreCiudad } from '../../lib/nombreLugar'
 import { formatCOP, formatDate, formatFechaCorta, formatPct, daysSince, humanDuration } from '../../lib/formatters'
 import { plazoDelContrato, clasificarAdicion } from '../../lib/adiciones'
@@ -43,14 +45,19 @@ function diasAtraso(c) {
 // del avance de la obra, que SECOP no reporta. Se omite si faltan las fechas,
 // si están invertidas o si el plazo pasa de 15 años, que casi siempre es un
 // error de registro (el estadio de Barranquilla figura con fin en 2036).
-function LineaDeTiempo({ inicio, fin, atraso }) {
+function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
   if (!inicio || !fin) return null
   const a = new Date(inicio).getTime()
   const b = new Date(fin).getTime()
   if (!(b > a) || a < new Date('2000-01-01').getTime()) return null
   if (b - a > 15 * 365.25 * 864e5) return null
   const hoy = Date.now()
-  const frac = Math.min(1, Math.max(0, (hoy - a) / (b - a)))
+  // El fin original solo cuenta si cae dentro del plazo actual.
+  const o = finOriginal ? new Date(finOriginal).getTime() : null
+  const conExtension = o != null && o > a && o < b
+  const pos = (x) => Math.min(100, Math.max(0, ((x - a) / (b - a)) * 100))
+  const pOrig = conExtension ? pos(o) : 100
+  const pHoy = pos(hoy)
   const vencido = atraso != null
   const estado = vencido
     ? 'El plazo ya venció y el contrato sigue abierto'
@@ -58,21 +65,132 @@ function LineaDeTiempo({ inicio, fin, atraso }) {
       ? 'El plazo ya terminó'
       : hoy < a
         ? 'El plazo todavía no empieza'
-        : `Ha corrido el ${Math.round(frac * 100)}% del plazo`
+        : `Ha corrido el ${Math.round(pHoy)}% del plazo`
+  const pctExt = conExtension ? Math.round(((b - o) / (o - a)) * 100) : null
+  const hoyDentro = hoy > a && hoy < b
   return (
     <div>
       <p className={`text-cuerpo font-semibold ${vencido ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
-      <div className="h-3 bg-surface rounded-full mt-2" aria-hidden="true">
-        <div
-          className={`crecer h-full rounded-full ${vencido ? 'bg-danger' : 'bg-primary'}`}
-          style={{ width: `${Math.max(frac * 100, 1.5)}%` }}
-        />
+      {/* Barra del calendario: el plazo original en azul y la extensión en
+          ámbar; lo que ya corrió va lleno y lo que falta, claro. Una marca
+          negra señala hoy. */}
+      <div className="relative mt-5" aria-hidden="true">
+        {hoyDentro && (
+          <span
+            className="absolute -top-4 text-micro font-bold text-textPrimary -translate-x-1/2 whitespace-nowrap"
+            style={{ left: `${pHoy}%` }}
+          >
+            Hoy
+          </span>
+        )}
+        <div className="h-3 rounded-full overflow-hidden flex bg-surface">
+          <div className="relative h-full bg-primary/25" style={{ width: `${pOrig}%` }}>
+            <div className="crecer absolute inset-y-0 left-0 bg-primary" style={{ width: `${Math.min(100, (pHoy / pOrig) * 100)}%` }} />
+          </div>
+          {conExtension && (
+            <div className="relative h-full bg-warning/25 border-l-2 border-bg" style={{ width: `${100 - pOrig}%` }}>
+              <div
+                className={`crecer absolute inset-y-0 left-0 ${vencido ? 'bg-danger' : 'bg-warning'}`}
+                style={{ width: `${Math.max(0, Math.min(100, ((pHoy - pOrig) / (100 - pOrig)) * 100))}%` }}
+              />
+            </div>
+          )}
+        </div>
+        {hoyDentro && (
+          <span className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${pHoy}% - 1.5px)` }} />
+        )}
       </div>
-      <div className="flex justify-between gap-3 mt-1.5 text-nota text-textSecondary">
-        <span>{formatFechaCorta(inicio)}</span>
-        <span className="text-right">{formatFechaCorta(fin)}</span>
+      <div className="relative h-9 mt-1 text-micro text-textSecondary">
+        <span className="absolute left-0">Inicio<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(inicio)}</b></span>
+        <span className="absolute right-0 text-right">Fin<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(fin)}</b></span>
       </div>
+      {conExtension && (
+        <dl className="mt-2 space-y-1 text-nota">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-primary shrink-0" />Plazo original</dt>
+            <dd className="m-0 text-right">hasta <b className="font-semibold">{formatFechaCorta(finOriginal)}</b></dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-warning shrink-0" />Extensión</dt>
+            <dd className="m-0 text-right"><b className="font-bold">+{pctExt}%</b> · hasta <b className="font-semibold">{formatFechaCorta(fin)}</b></dd>
+          </div>
+        </dl>
+      )}
     </div>
+  )
+}
+
+// Barra de la plata del contrato, autocontenida: el valor completo partido en
+// pagado, facturado sin pagar y sin facturar. Debajo, dos rieles finos: el
+// anticipo (desde la izquierda) y lo que SECOP reporta pendiente por ejecutar
+// (desde la derecha). Cada tramo dice su cifra en la leyenda.
+function BarraPlata({ c }) {
+  const v = c.contractValue
+  if (!(v > 0)) return null
+  const pagado = Math.min(v, Math.max(0, c.valuePaid || 0))
+  const facturado = Math.min(v, Math.max(0, c.valueInvoiced || 0))
+  const facturadoSinPagar = Math.max(0, facturado - pagado)
+  const sinFacturar = Math.max(0, v - pagado - facturadoSinPagar)
+  const anticipo = Math.min(v, Math.max(0, c.valueAdvance || 0))
+  const pendiente = Math.min(v, Math.max(0, c.valuePending || 0))
+  const w = (x) => `${(x / v) * 100}%`
+  const tramos = [
+    { k: 'Pagado', x: pagado, clase: 'bg-primary' },
+    { k: 'Facturado sin pagar', x: facturadoSinPagar, clase: 'bg-primary/45' },
+    { k: 'Sin facturar', x: sinFacturar, clase: 'bg-surface' },
+  ]
+  return (
+    <div className="mt-4">
+      <div className="h-4 rounded-full overflow-hidden flex bg-surface" aria-hidden="true">
+        {tramos.filter((s) => s.x > 0).map((s) => (
+          <div key={s.k} className={`crecer h-full ${s.clase}`} style={{ width: w(s.x) }} />
+        ))}
+      </div>
+      {(anticipo > 0 || pendiente > 0) && (
+        <div className="relative h-2 mt-1" aria-hidden="true">
+          {anticipo > 0 && <div className="absolute left-0 top-0 h-1.5 rounded-full bg-warning" style={{ width: w(anticipo) }} />}
+          {pendiente > 0 && <div className="absolute right-0 top-0 h-1.5 rounded-full bg-danger/70" style={{ width: `max(${w(pendiente)}, 6px)` }} />}
+        </div>
+      )}
+      <dl className="mt-2 grid grid-cols-1 gap-y-1 text-nota">
+        {[
+          ...tramos.map((s) => ({ ...s, pct: (s.x / v) * 100 })),
+          ...(anticipo > 0 ? [{ k: 'Anticipo', x: anticipo, clase: 'bg-warning', pct: (anticipo / v) * 100 }] : []),
+          ...(pendiente > 0 ? [{ k: 'Pendiente por ejecutar', x: pendiente, clase: 'bg-danger/70', pct: (pendiente / v) * 100 }] : []),
+        ].map((s) => (
+          <div key={s.k} className="flex items-center justify-between gap-3">
+            <dt className="inline-flex items-center gap-1.5 text-textSecondary">
+              <i className={`h-2.5 w-2.5 rounded-sm shrink-0 ${s.clase} ${s.clase === 'bg-surface' ? 'border border-border' : ''}`} />
+              {s.k}
+            </dt>
+            <dd className="m-0 tabular-nums text-right whitespace-nowrap">
+              <b className="font-semibold">{formatCOP(s.x)}</b>
+              <span className="text-textSecondary"> · {formatPct(s.pct, 0)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+// El objeto tal como se registró, citado; los largos se abren a pedido.
+function Objeto({ texto }) {
+  const [completo, setCompleto] = useState(false)
+  const largo = texto.length > 220
+  return (
+    <blockquote className="mt-3 border-l-4 border-primary/25 pl-3 text-cuerpo text-textSecondary leading-relaxed">
+      «{largo && !completo ? texto.slice(0, 220).trimEnd() + '…' : texto}»
+      {largo && (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setCompleto((v) => !v) }}
+          className="ml-2 text-nota font-semibold text-primary enlace-visible"
+        >
+          {completo ? 'Ver menos' : 'Ver completo'}
+        </button>
+      )}
+    </blockquote>
   )
 }
 
@@ -137,15 +255,51 @@ export function ContractDetail({ contract: c }) {
   // El resumen en palabras simples se arma con las cifras ya corregidas, no con
   // el contrato crudo: si no, seguiría diciendo "el plazo se amplió 30 días"
   // mientras la ficha de al lado muestra 1.076.
-  const sentences = interpretContract({
-    ...c,
-    diasAcumulados: hayHistorial ? diasAcumulados : undefined,
-    prorrogas,
-    plazoOriginal,
-  })
+  const diasAnadidos = hayHistorial ? diasAcumulados : c.daysAdded
+  const resumen = [
+    (c.signDate || c.endDate) && {
+      icono: 'calendario',
+      texto: 'fechas',
+      contenido: (
+        <>
+          {c.signDate && <>Firmado el <b>{formatFechaCorta(c.signDate)}</b></>}
+          {c.signDate && c.endDate && ' · '}
+          {c.endDate && <>termina el <b>{formatFechaCorta(c.endDate)}</b></>}
+        </>
+      ),
+    },
+    atraso != null && {
+      icono: 'alerta',
+      tono: 'danger',
+      texto: 'atraso',
+      contenido: <>Venció hace <b>{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}</b> y sigue registrado como abierto.</>,
+    },
+    diasAnadidos > 0 && {
+      icono: 'reloj',
+      texto: 'prorrogas',
+      contenido: (
+        <>
+          El plazo se amplió <b>{diasAnadidos.toLocaleString('es-CO')} días</b>
+          {plazoOriginal > 0 && <> (<b>+{Math.round((diasAnadidos / plazoOriginal) * 100)}%</b>)</>}
+          {prorrogas > 1 && <> en {prorrogas} prórrogas</>}.
+        </>
+      ),
+    },
+    c.source !== 'SECOP I' && c.contractValue > 0 && c.valuePaid != null && {
+      icono: 'billete',
+      texto: 'pagos',
+      contenido: <>Se ha pagado <b>{formatPct(Math.min(100, (c.valuePaid / c.contractValue) * 100), 0)}</b> del valor ({formatCOP(c.valuePaid)}).</>,
+    },
+  ].filter(Boolean)
 
   const secop1 = c.source === 'SECOP I'
-  const pctPagado = !secop1 && c.contractValue > 0 ? Math.min(100, ((c.valuePaid || 0) / c.contractValue) * 100) : null
+  // El fin original: del historial si lo hay; si no, del plazo original
+  // estimado con el campo de días adicionados.
+  const finOriginalMostrado = hayHistorial
+    ? finOriginal
+    : diasAcumulados > 0 && plazoOriginal > 0 && c.startDate
+      ? new Date(new Date(c.startDate).getTime() + plazoOriginal * 864e5).toISOString()
+      : null
 
   const diasAdicionados = hayHistorial ? (
     <span>
@@ -182,14 +336,27 @@ export function ContractDetail({ contract: c }) {
 
   return (
     <div className="bg-surface/70 p-4 sm:p-5 space-y-4">
-      {/* Interpretación neutral generada a partir de los datos */}
-      <section className="rounded-xl bg-bg border border-border p-4">
+      {/* En palabras simples: un titular con quién, a quién y cuánto; el objeto
+          citado aparte, y los hechos sueltos en renglones cortos con ícono,
+          en vez de un párrafo parejo. */}
+      <section className="rounded-xl bg-bg border border-border p-4 sm:p-5">
         <h4 className="text-nota font-bold text-primary mb-2">En palabras simples</h4>
-        <div className="space-y-1.5 text-cuerpo text-textPrimary leading-relaxed">
-          {sentences.map((s, i) => (
-            <p key={i}>{s}</p>
+        <p className="text-titulo-3 leading-snug text-textPrimary [&_b]:font-bold">
+          {c.entityName ? <b>{limpiarNombre(c.entityName)}</b> : 'Una entidad'} le contrató a{' '}
+          {c.contractorName ? <b>{limpiarNombre(c.contractorName)}</b> : 'un contratista'} por{' '}
+          <b className="text-primary">{formatCOP(c.contractValue)}</b>.
+        </p>
+        {c.description && <Objeto texto={limpiarTexto(c.description)} />}
+        <ul className="mt-4 space-y-2">
+          {resumen.map((h) => (
+            <li key={h.icono + h.texto} className={`flex items-start gap-2.5 text-cuerpo ${h.tono === 'danger' ? 'text-danger' : 'text-textPrimary'} [&_b]:font-bold`}>
+              <span className={`h-6 w-6 rounded-full grid place-items-center shrink-0 ${h.tono === 'danger' ? 'bg-danger/10' : 'bg-primary/10 text-primary'}`} aria-hidden="true">
+                <Icon name={h.icono} className="h-3.5 w-3.5" />
+              </span>
+              <span className="pt-0.5">{h.contenido}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       {/* Alerta: fecha de fin anterior a la de inicio (imposible lógicamente) */}
@@ -226,7 +393,7 @@ export function ContractDetail({ contract: c }) {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {/* ¿Cuánto vale? El valor en grande y, debajo, cuánto se ha pagado. */}
         <Bloque pregunta="¿Cuánto vale?">
           <p className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">{formatCOP(c.contractValue)}</p>
@@ -237,51 +404,27 @@ export function ContractDetail({ contract: c }) {
             <p className="mt-3 text-nota text-textSecondary">SECOP I no reporta pagos.</p>
           ) : (
             <>
-              {pctPagado != null && (
-                <div className="mt-3">
-                  <div className="flex justify-between gap-3 text-nota">
-                    <span>Pagado: <b className="font-bold tabular-nums">{formatCOP(c.valuePaid)}</b></span>
-                    <span className="font-bold tabular-nums">{formatPct(pctPagado, 0)}</span>
-                  </div>
-                  <div className="h-3 bg-surface rounded-full mt-1" aria-hidden="true">
-                    <div className="crecer h-full rounded-full bg-primary" style={{ width: `${Math.max(pctPagado, 1)}%` }} />
-                  </div>
-                </div>
-              )}
-              {/* Lo facturado suele estar lleno cuando el pago no: sin él, una obra
-                  facturada al 100% se leía como "nada pagado, todo pendiente". */}
-              <dl className="mt-3 space-y-1 text-nota">
-                {[['Facturado', c.valueInvoiced], ['Pendiente por ejecutar', c.valuePending], ['Anticipo', c.valueAdvance]].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3">
-                    <dt className="text-textSecondary">{k}</dt>
-                    <dd className="m-0 font-semibold tabular-nums text-right">{formatCOP(v)}</dd>
-                  </div>
-                ))}
-              </dl>
+              <BarraPlata c={c} />
             </>
           )}
         </Bloque>
 
         {/* ¿Cómo va el plazo? */}
         <Bloque pregunta="¿Cómo va el plazo?">
-          <LineaDeTiempo inicio={c.startDate} fin={c.endDate} atraso={atraso} />
+          <LineaDeTiempo inicio={c.startDate} fin={c.endDate} finOriginal={finOriginalMostrado} atraso={atraso} />
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             <Fact label="Firma" value={formatFechaCorta(c.signDate)} />
-            <Fact
-              label="Fin previsto"
-              value={
-                atraso != null ? (
+            {/* El fin ya está en la barra; aquí solo si hay atraso. */}
+            {atraso != null && (
+              <Fact
+                label="Atraso"
+                value={
                   <span className="text-danger font-semibold">
-                    {formatFechaCorta(c.endDate)}
-                    <span className="block text-nota font-normal">
-                      {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`} de atraso
-                    </span>
+                    {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}
                   </span>
-                ) : (
-                  formatFechaCorta(c.endDate)
-                )
-              }
-            />
+                }
+              />
+            )}
             {/* Se reconstruye desde el historial en vez de leer `dias_adicionados`,
                 que no acumula. Cuando los dos números difieren se dicen los dos. */}
             <div className="col-span-2"><Fact label="Tiempo adicionado" value={diasAdicionados} /></div>
@@ -290,8 +433,8 @@ export function ContractDetail({ contract: c }) {
 
         {/* ¿Cómo se contrató? Los términos de contratación estatal llevan su
             "?" al lado (ver glosario.js). */}
-        <Bloque pregunta="¿Cómo se contrató?" className="md:col-span-2 xl:col-span-1">
-          <div className="grid grid-cols-2 xl:grid-cols-1 gap-x-3 gap-y-2">
+        <Bloque pregunta="¿Cómo se contrató?" className="md:col-span-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
             <Fact label="Modalidad" value={<TerminoConAyuda termino={c.modality} texto={etiquetaModalidad(c.modality)} />} />
             <Fact label="Tipo de contrato" value={<TerminoConAyuda termino={c.contractType} texto={etiquetaTipo(c.contractType)} />} />
             <Fact label="Estado" value={<TerminoConAyuda termino={c.status} texto={etiquetaEstado(c.status)} />} />
