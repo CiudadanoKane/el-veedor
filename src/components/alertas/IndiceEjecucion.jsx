@@ -172,27 +172,25 @@ export function IndiceEjecucion() {
           options={Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))}
         />
       </FilaControl>
-      {/* Qué mide la opción elegida, a la vista y no dentro de la
-          metodología: es lo que hace falta para leer la tabla. */}
-      <p className="text-nota sm:text-cuerpo text-textSecondary mb-3 sm:mb-5 max-w-2xl leading-snug">
-        {METRICAS[metrica]?.explicacion}
+      {/* Qué mide la cifra destacada y la vara del país, en un solo renglón:
+          en dos párrafos dejaban el primer contratista fuera de la pantalla del
+          teléfono. La explicación larga quedó en la metodología. */}
+      <p className="text-nota sm:text-cuerpo text-textSecondary mb-3 sm:mb-4 max-w-3xl leading-snug">
+        {METRICAS[metrica]?.corta}
+        {referencia?.[METRICAS[metrica]?.referencia] != null && (
+          <>
+            {' · '}País:{' '}
+            <strong className="font-semibold text-textPrimary">
+              {formatPct(referencia[METRICAS[metrica].referencia], METRICAS[metrica].decimales)}
+            </strong>
+          </>
+        )}
       </p>
 
-      {/* La vara del país en un solo renglón: es lo que hace falta para leer
-          la tabla. La recomendación de mirar la última columna pasó a la
-          metodología; en el teléfono, estos dos párrafos dejaban el primer
-          contratista fuera de la pantalla. */}
-      {referencia && (
-        <p className="text-nota sm:text-cuerpo text-textSecondary mb-4 max-w-3xl leading-snug">
-          En el país,{' '}
-          <strong className="font-semibold text-textPrimary">{formatPct(referencia.tasaProrroga, 1)}</strong>{' '}
-          de los contratos tuvo prórroga y{' '}
-          <strong className="font-semibold text-textPrimary">{formatPct(referencia.tasaExcesiva, 2)}</strong>{' '}
-          más que duplicó su plazo.
-        </p>
-      )}
-
       <Methodology>
+        {METRICAS[metrica]?.explicacion}
+        <br />
+        <br />
         <strong>Mira siempre la última columna.</strong> Un patrón frente a decenas de
         entidades distintas dice algo del contratista; el mismo patrón frente a una o
         dos dice más de esa relación concreta que de él.

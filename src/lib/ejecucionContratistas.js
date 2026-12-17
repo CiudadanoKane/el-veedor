@@ -65,17 +65,26 @@ export const UMBRAL_CONTRATOS = 50
 // entendía (¿mayor a qué plazo?), y "cuantía" es jerga.
 export const METRICAS = {
   prorroga: {
+    corta: 'Qué parte de sus contratos tuvo prórroga',
+    referencia: 'tasaProrroga',
+    decimales: 1,
     label: 'Por número de contratos',
     explicacion: 'Qué parte de sus contratos necesitó al menos una prórroga.',
     razon: `${SUMA_PRORROGADOS} / ${CONTEO}`,
   },
   cuantia: {
+    corta: 'Qué parte del dinero se prorrogó',
+    referencia: 'tasaCuantia',
+    decimales: 1,
     label: 'Por valor contratado',
     explicacion:
       'Qué parte del dinero de sus contratos estuvo en contratos prorrogados. Muestra si los que se alargan son los grandes.',
     razon: `${SUMA_VALOR_PRORROGADO} / ${SUMA_VALOR}`,
   },
   excesiva: {
+    corta: 'Qué parte de sus contratos duplicó su plazo',
+    referencia: 'tasaExcesiva',
+    decimales: 2,
     label: 'Plazo más que duplicado',
     explicacion:
       'Qué parte de sus contratos se prorrogó por más tiempo del que se había pactado al firmar: por ejemplo, uno de 6 meses que terminó durando más de un año.',
