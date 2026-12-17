@@ -124,6 +124,18 @@ export function FilaPais({ etiqueta, valor, pais, tono = 'warning' }) {
 // Barras por año sin ejes, con el valor encima: da el tiempo a una cifra total
 // sin ocupar una sección. `v1` (SECOP I) va apilada y más clara; el último año
 // va resaltado. filas: [{ anio, v2, v1 }].
+//
+// Etiqueta corta encima de cada barra: "$1,5 bill.", "$373 mil M", "$58,9 mil M".
+// Antes salía "$58.939 M" (millones con punto de miles) junto a "$373 mil M",
+// y se leía como si 58.939 fuera más que 373.
+function etiquetaBarra(v) {
+  const n = (x) => x.toLocaleString('es-CO', { maximumFractionDigits: x < 100 ? 1 : 0 })
+  if (v >= 1e12) return `$${n(v / 1e12)} bill.`
+  if (v >= 1e9) return `$${n(v / 1e9)} mil M`
+  if (v >= 1e6) return `$${n(v / 1e6)} M`
+  return formatCOPCorto(v)
+}
+
 export function BarrasAnios({ filas, nota = '', titulo = 'Firmado cada año' }) {
   if (!filas?.length) return <div className="h-24 bg-border/40 rounded-md animate-pulse" />
   const max = Math.max(...filas.map((f) => (f.v2 ?? 0) + (f.v1 ?? 0)), 1)
@@ -137,7 +149,7 @@ export function BarrasAnios({ filas, nota = '', titulo = 'Firmado cada año' }) 
           return (
             <div key={f.anio} className="flex-1 h-full flex flex-col justify-end items-center">
               <span className={`text-[11px] tabular-nums mb-1 whitespace-nowrap ${ultimo ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>
-                {formatCOPCorto(tot).replace(/ (billones|mil millones|millones)$/, (m) => ({ ' billones': ' bill.', ' mil millones': ' mil M', ' millones': ' M' })[m])}
+                {etiquetaBarra(tot)}
               </span>
               <div className="w-full max-w-[3rem] flex flex-col justify-end rounded-t-md overflow-hidden" style={{ height: `${(tot / max) * 100}%` }}>
                 {f.v1 > 0 && <div className="bg-primary/35" style={{ height: `${(f.v1 / tot) * 100}%` }} />}

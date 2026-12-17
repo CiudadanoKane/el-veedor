@@ -264,6 +264,7 @@ export function usePerfilContratista(documento) {
         // cuando el contratista también tiene contratos en SECOP I, para que
         // no se lea como "lo pagado de todo".
         valorPagado: numero(g.pagado),
+        valorSecop2: numero(g.valor),
         tieneSecop1: totalContratosSecop1 > 0,
         totalContratosSecop1,
         // Sin sumar fuentes: los nombres de entidad no coinciden entre ellas, y
