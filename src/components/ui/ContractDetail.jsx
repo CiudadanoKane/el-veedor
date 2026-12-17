@@ -197,7 +197,7 @@ function Objeto({ texto }) {
 // Una tarjeta blanca por pregunta, como las del Panorama, más chica.
 function Bloque({ pregunta, className = '', children }) {
   return (
-    <section className={`rounded-xl bg-bg border border-border p-4 ${className}`}>
+    <section className={`rounded-xl bg-bg border border-border p-3 sm:p-4 ${className}`}>
       <h4 className="text-nota font-bold text-textSecondary mb-3">{pregunta}</h4>
       {children}
     </section>
@@ -335,11 +335,11 @@ export function ContractDetail({ contract: c }) {
   )
 
   return (
-    <div className="bg-surface/70 p-4 sm:p-5 space-y-4">
+    <div className="bg-surface/70 px-1 py-3 sm:px-2 sm:py-4 space-y-3">
       {/* En palabras simples: un titular con quién, a quién y cuánto; el objeto
           citado aparte, y los hechos sueltos en renglones cortos con ícono,
           en vez de un párrafo parejo. */}
-      <section className="rounded-xl bg-bg border border-border p-4 sm:p-5">
+      <section className="rounded-xl bg-bg border border-border p-3 sm:p-4">
         <h4 className="text-nota font-bold text-primary mb-2">En palabras simples</h4>
         <p className="text-titulo-3 leading-snug text-textPrimary [&_b]:font-bold">
           {c.entityName ? <b>{limpiarNombre(c.entityName)}</b> : 'Una entidad'} le contrató a{' '}
@@ -393,7 +393,7 @@ export function ContractDetail({ contract: c }) {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {/* ¿Cuánto vale? El valor en grande y, debajo, cuánto se ha pagado. */}
         <Bloque pregunta="¿Cuánto vale?">
           <p className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">{formatCOP(c.contractValue)}</p>
@@ -456,7 +456,7 @@ export function ContractDetail({ contract: c }) {
           modificaciones, solo cubre SECOP II). Para SECOP I se avisa que no
           está disponible en vez de dejar que el componente diga "sin
           modificaciones", que implicaría que sí se buscó y no había. */}
-      <div className="rounded-xl bg-bg border border-border p-4">
+      <div className="rounded-xl bg-bg border border-border p-3 sm:p-4">
         {c.source === 'SECOP I' ? (
           <div className="text-cuerpo text-textSecondary">
             Historial de modificaciones no disponible para contratos de SECOP I.
