@@ -65,10 +65,15 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
   // El fin original solo cuenta si cae dentro del plazo actual.
   const o = finOriginal ? new Date(finOriginal).getTime() : null
   const conExtension = o != null && o > a && o < b
-  const pos = (x) => Math.min(100, Math.max(0, ((x - a) / (z - a)) * 100))
-  const pFin = pos(b)
-  const pOrig = conExtension ? pos(o) : pFin
-  const pHoy = pos(hoy)
+  // Con un vencimiento largo el rojo se comía la barra y el plazo quedaba como
+  // una astilla. Por eso el tramo vencido ocupa como mucho el 40% y, cuando se
+  // recorta, lleva una marca de corte; la duración exacta va en la leyenda.
+  const pFinReal = ((b - a) / (z - a)) * 100
+  const recortado = vencido && pFinReal < 60
+  const pFin = recortado ? 60 : pFinReal
+  const enPlazo = (x) => Math.min(1, Math.max(0, (x - a) / (b - a))) * pFin
+  const pOrig = conExtension ? enPlazo(o) : pFin
+  const pHoy = hoy > b ? (vencido ? 100 : pFin) : enPlazo(hoy)
   const estado = vencido
     ? 'El plazo ya venció y el contrato sigue abierto'
     : hoy > b
@@ -106,7 +111,16 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
               <div className="crecer absolute inset-y-0 left-0 bg-warning" style={{ width: `${lleno(pOrig, pFin)}%` }} />
             </div>
           )}
-          {vencido && <div className="crecer h-full bg-danger" style={{ width: `${100 - pFin}%` }} />}
+          {vencido && (
+            <div className="crecer relative h-full bg-danger" style={{ width: `${100 - pFin}%` }}>
+              {recortado && (
+                <span className="absolute inset-y-0 left-1/2 -translate-x-1/2 flex gap-[3px]">
+                  <i className="h-full w-[3px] bg-bg -skew-x-[25deg]" />
+                  <i className="h-full w-[3px] bg-bg -skew-x-[25deg]" />
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {verHoy && (
           <span className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${pHoy}% - ${pHoy >= 99 ? 3 : 1.5}px)` }} />
@@ -145,6 +159,7 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
               <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-danger shrink-0" />Vencido</dt>
               <dd className="m-0 text-right">
                 <b className="font-bold text-danger">{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}</b> desde el {formatFechaCorta(fin)}
+                {recortado && <span className="block text-micro text-textSecondary">El tramo rojo va recortado: a escala ocuparía el {Math.round(100 - pFinReal)}% de la barra.</span>}
               </dd>
             </div>
           )}
@@ -171,11 +186,11 @@ function BarraPlata({ c }) {
   const tramos = [
     { k: 'Pagado', x: pagado, clase: 'bg-primary' },
     { k: 'Facturado sin pagar', x: facturadoSinPagar, clase: 'bg-primary/45' },
-    { k: 'Sin facturar', x: sinFacturar, clase: 'bg-surface' },
+    { k: 'Sin facturar', x: sinFacturar, clase: 'bg-primary/20' },
   ]
   return (
     <div className="mt-4">
-      <div className="h-4 rounded-full overflow-hidden flex bg-surface" aria-hidden="true">
+      <div className="h-4 rounded-full overflow-hidden flex bg-primary/20 gap-[2px]" aria-hidden="true">
         {tramos.filter((s) => s.x > 0).map((s) => (
           <div key={s.k} className={`crecer h-full ${s.clase}`} style={{ width: w(s.x) }} />
         ))}
