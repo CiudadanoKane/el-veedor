@@ -253,7 +253,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   ? () => toggle(key)
                   : rango
                     ? (e) => {
-                        if (e.target.closest('a, button')) return
+                        if (e.target.closest('a, button, [data-sin-clic]')) return
                         e.currentTarget.querySelector('a')?.click()
                       }
                     : undefined
@@ -272,7 +272,10 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                 // armado de las tarjetas de contrato (valor grande y una rejilla
                 // de datos) cada puesto ocupaba un tercio de la pantalla, y en un
                 // ranking lo que se hace es recorrer la lista de arriba abajo.
-                <div className="flex items-start gap-3 [&_*]:max-w-none">
+                // Un `cuerpoTarjeta` va debajo a todo el ancho, no sangrado
+                // bajo el nombre: en el teléfono esa sangría le quitaba espacio.
+                <div className="[&_*]:max-w-none">
+                <div className="flex items-start gap-3">
                   <span className="min-w-[1.75rem] h-7 px-1.5 inline-flex items-center justify-center rounded-full
                                    bg-primary/10 text-primary text-nota font-bold tabular-nums shrink-0">
                     {celda(rango, row)}
@@ -289,7 +292,6 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                         </div>
                       )}
                     </div>
-                    {cuerpoTarjeta && <div className="mt-2">{cuerpoTarjeta(row)}</div>}
                     {!cuerpoTarjeta && resto.length > 0 && (
                       // Los demás datos en dos columnas, cada uno con su
                       // nombre corto a la izquierda y la cifra a la derecha.
@@ -312,6 +314,8 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                       </div>
                     )}
                   </div>
+                </div>
+                {cuerpoTarjeta && <div className="mt-2.5">{cuerpoTarjeta(row)}</div>}
                 </div>
               ) : (
               <div className="flex items-start gap-3 [&_*]:max-w-none [&_.truncate]:whitespace-normal [&_.truncate]:line-clamp-3">

@@ -1,5 +1,6 @@
 import { socrataQuery } from './socrataClient.js'
-import { DATASETS, HOY } from './constants.js'
+import { DATASETS, HOY, CONTRACT_FIELDS } from './constants.js'
+import { secop2Adapter } from '../adapters/secop2Adapter.js'
 import { whereFromFilters, buildWhere, soloContratosValidos } from './soql.js'
 import { valorMasFrecuente, documentoIdentifica } from './identidad.js'
 import { sinEntidadesPublicas } from './contratistasPublicos.js'
@@ -258,4 +259,31 @@ export function prorrogasNoticiasQueryOptions(filters = {}) {
 // quita nada.
 export async function tablaSinEntidadesPublicas(tabla) {
   return { ...tabla, contratistas: await sinEntidadesPublicas(tabla.contratistas) }
+}
+
+// Detalle de un contratista en «Quién más prorroga», al abrirlo: el contrato
+// con la prórroga más larga (para poder verlo) y en cuántas entidades
+// distintas prorrogó. Mismas condiciones y mismo lugar que el ranking.
+export function detalleProrrogasQueryOptions(documento, filters = {}) {
+  return {
+    queryKey: ['ejecucion', 'detalle-prorrogas', documento, filters],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const where = buildWhere(
+        whereFromFilters(filters, [
+          ...condicionesEvaluables(),
+          `documento_proveedor = '${String(documento).replace(/'/g, "''")}'`,
+          'dias_adicionados > 0',
+        ]),
+      )
+      const [mayor, entidades] = await Promise.all([
+        socrataQuery(DS, `SELECT ${CONTRACT_FIELDS} ${where} ORDER BY dias_adicionados DESC LIMIT 1`),
+        socrataQuery(DS, `SELECT count(distinct nombre_entidad) as n ${where}`),
+      ])
+      return {
+        mayor: mayor[0] ? secop2Adapter(mayor[0]) : null,
+        entidades: entero(entidades[0]?.n),
+      }
+    },
+  }
 }

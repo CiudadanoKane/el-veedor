@@ -13,7 +13,9 @@ import {
   useEjecucionContratistas, UMBRAL_CONTRATOS, METRICAS,
 } from '../../hooks/useEjecucionContratistas'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
-import { formatCOP, formatCOPCorto, formatPct, humanDuration } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, formatPct, humanDuration, formatFechaCorta } from '../../lib/formatters'
+import { SecopLink } from '../ui/SecopLink'
+import { detalleProrrogasQueryOptions } from '../../lib/ejecucionContratistas'
 import { FilaPais } from '../ui/Tarjetas'
 
 // Índice de ejecución de contratistas.
@@ -51,17 +53,18 @@ const BARRA_METRICA = {
 }
 function n(v) { return (v ?? 0).toLocaleString('es-CO') }
 
-function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
+function TarjetaProrroga({ r, metrica, referencia, intensidadPais, filters }) {
   const [abierto, setAbierto] = useState(false)
+  const extra = useQuery({ ...detalleProrrogasQueryOptions(r.documento, filters), enabled: abierto && !!r.documento })
   // El detalle se queda en la prórroga, que es de lo que trata el ranking.
   const dias = (d) => `${n(d)} ${d === 1 ? 'día' : 'días'}${d >= 60 ? ` (${humanDuration(d)})` : ''}`
   const filas = [
-    ['Contratos con el plazo terminado', n(r.total)],
-    ['Tuvieron al menos una prórroga', `${n(r.prorrogados)} (${formatPct(r.tasaProrroga, 1)})`],
+    ['Contratos con prórroga', `${n(r.prorrogados)} de ${n(r.total)} (${formatPct(r.tasaProrroga, 1)})`],
+    extra.data && ['Entidades donde prorrogó', n(extra.data.entidades)],
     r.diasAnadidos != null && ['Días añadidos en total', dias(r.diasAnadidos)],
     r.diasAnadidos != null && r.prorrogados > 0 && ['En promedio, por contrato prorrogado', dias(Math.round(r.diasAnadidos / r.prorrogados))],
-    r.maxAnadidos != null && r.maxAnadidos > 0 && ['La prórroga más larga', dias(r.maxAnadidos)],
   ].filter(Boolean)
+  const mayor = extra.data?.mayor
   return (
     <div>
       <FilaPais {...BARRA_METRICA[metrica](r, referencia)} tono="warning" />
@@ -80,7 +83,7 @@ function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
         <span aria-hidden="true" className={`text-[9px] transition-transform ${abierto ? 'rotate-180' : ''}`}>▼</span>
       </button>
       {abierto && (
-        <div className="mt-2 pt-2 border-t border-border">
+        <div data-sin-clic className="mt-2 pt-2 border-t border-border">
           <dl className="m-0 space-y-1 text-nota">
             {filas.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3">
@@ -89,9 +92,28 @@ function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
               </div>
             ))}
           </dl>
+          <div className="mt-2.5 rounded-lg bg-surface px-3 py-2.5 text-nota">
+            <p className="m-0 font-semibold text-textPrimary">
+              La prórroga más larga{mayor ? <>: <span className="text-warning tabular-nums">{dias(mayor.daysAdded)}</span></> : ''}
+            </p>
+            {extra.isLoading && <p className="m-0 mt-1 text-textSecondary">Buscando el contrato…</p>}
+            {extra.isError && <p className="m-0 mt-1 text-textSecondary">No se pudo consultar el contrato.</p>}
+            {mayor && (
+              <>
+                <p className="m-0 mt-1 text-textSecondary leading-snug line-clamp-2">
+                  {mayor.description || mayor.object || 'Sin objeto registrado'}
+                </p>
+                <p className="m-0 mt-1 text-textSecondary leading-snug">
+                  {limpiarNombre(mayor.entityName)} · {formatCOPCorto(mayor.contractValue)}
+                  {mayor.startDate && mayor.endDate && <> · {formatFechaCorta(mayor.startDate)} a {formatFechaCorta(mayor.endDate)}</>}
+                </p>
+                {mayor.processUrl && <div className="mt-1.5"><SecopLink url={mayor.processUrl} /></div>}
+              </>
+            )}
+          </div>
           <p className="m-0 mt-2 text-micro text-textSecondary leading-snug">
-            SECOP II, solo contratos con el plazo ya terminado y fechas
-            coherentes. Los días son los que SECOP registra como adicionados.
+            Se cuentan solo los contratos de SECOP II cuyo plazo ya terminó, porque en
+            los que siguen en curso todavía no se sabe si se van a prorrogar.
           </p>
         </div>
       )}
@@ -169,7 +191,7 @@ export function IndiceEjecucion() {
 
   const intensidadPais = referencia?.intensidad ?? paisPrecalculado.data
   const tarjeta = (r) => (
-    <TarjetaProrroga r={r} metrica={metrica} referencia={referencia} intensidadPais={intensidadPais} />
+    <TarjetaProrroga r={r} metrica={metrica} referencia={referencia} intensidadPais={intensidadPais} filters={filters} />
   )
 
   const columns = [
