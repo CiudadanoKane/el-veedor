@@ -116,7 +116,10 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Límite: contar con texto a nivel nacional tarda ~20 s (la tabla no espera al total).
 
 Siguen, en orden:
-1. Revisar Investigar en producción (la IA solo se puede probar ahí).
+1. Revisar Investigar en producción (la IA solo se puede probar ahí). Error conocido:
+   «obras en Soledad de más de 500 millones» deja `q=obras` además de `tipo=Obra`, y el
+   texto exige que el objeto diga «obras» → 0 resultados (sin `q` salen 2). Al aplicar
+   la IA, descartar el texto cuando solo repite el tipo/modalidad que ya se filtró.
 2. Entrega 2 de Investigar: filtros por señales (con prórroga, con adición, vencido),
    más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más
    prorroga. Considerar el CSV con nombres de columna legibles.
