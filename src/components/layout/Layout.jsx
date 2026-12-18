@@ -33,7 +33,7 @@ export function Layout() {
   // En el buscador no se repite: ahí manda su propia caja, con filtros
   // avanzados y búsqueda con IA. Dos campos compitiendo confundirían cuál es
   // el que vale.
-  const conBusqueda = pathname !== '/investigar'
+  const conBusqueda = !pathname.startsWith('/investigar')
   // Mientras se escribe en la búsqueda, en el teléfono la caja se queda con la
   // fila: logo, Graficar y Compartir se apartan. Compartiendo fila, a 360 px
   // se veían unos 10 caracteres de lo escrito —"alcaldía d"— y a 320 px aún
