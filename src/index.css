@@ -396,3 +396,8 @@ body.menu-abierto {
    gris, que sobre la tarjeta blanca no se veía y la barra parecía un trazo suelto. */
 .tarjeta-fila .pista-pais { background: rgb(var(--c-border)); }
 [data-theme='dark'] .tarjeta-fila .pista-pais { background: rgb(var(--c-border)); }
+
+/* Columnas del podio de Rankings: crecen desde abajo. */
+@keyframes crecer-alto { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.crecer-alto { transform-origin: bottom; animation: crecer-alto 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .crecer-alto { animation: none; } }

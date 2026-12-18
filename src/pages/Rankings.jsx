@@ -24,7 +24,7 @@ import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
 import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { FilaPais } from '../components/ui/Tarjetas'
-import { BarraRelativa, DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres } from '../components/ui/TarjetasRanking'
+import { BarraRelativa, DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente, copPodio } from '../components/ui/TarjetasRanking'
 import { useQuery } from '@tanstack/react-query'
 import { useDashboardStats } from '../hooks/useDashboard'
 import {
@@ -222,17 +222,21 @@ function RankingContratistas({ filters }) {
   // contra el primero, cuántos contratos y con cuántas entidades, y el detalle.
   const filasR = Array.isArray(query.data) ? query.data : []
   const porValor = orderBy !== 'total_contratos'
-  const maximo = Math.max(0, ...filasR.map((x) => (porValor ? x.valorTotal : x.contratos)))
+  const cifraDe = (x) => (porValor ? x.valorTotal : x.contratos)
+  const formatoCifra = (v) => (porValor ? formatCOPCorto(v) : `${n(v)} contratos`)
+  // La tarjeta compara con el puesto siguiente en vez de una barra contra el
+  // primero (ver VecesSiguiente).
   const tarjeta = (r) => {
     const concentrado = esPersonaJuridica(r.tipoDocumento) && r.entidadesPais === 1 && r.contratosPais >= 3
+    const siguiente = filasR[r._rank]
     return (
       <div>
-        <div className="flex items-baseline justify-between gap-3 mb-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
-            {porValor ? formatCOPCorto(r.valorTotal) : `${n(r.contratos)} contratos`}
+            {formatoCifra(cifraDe(r))}
           </span>
+          {siguiente && <VecesSiguiente valor={cifraDe(r)} siguiente={cifraDe(siguiente)} puesto={r._rank} />}
         </div>
-        <BarraRelativa valor={porValor ? r.valorTotal : r.contratos} maximo={maximo} />
         <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
           {porValor ? <>{negrita(n(r.contratos))} {r.contratos === 1 ? 'contrato' : 'contratos'}</> : <>{negrita(formatCOPCorto(r.valorTotal))}</>}
           {' · '}contrata con {negrita(n(r.entidadesPais))} {r.entidadesPais === 1 ? 'entidad' : 'entidades'} en el país
@@ -299,12 +303,22 @@ function RankingContratistas({ filters }) {
       <div className="mt-4">
         <QueryState query={query} empty="Sin contratistas con estos filtros.">
           {(rows) => (
+            <>
+            <Podio
+              filas={rows.slice(0, 3).map((x) => ({
+                nombre: limpiarNombre(x.nombre) || '(sin nombre)',
+                valor: cifraDe(x),
+                enlace: `/contratista/${encodeURIComponent(x.documento)}`,
+              }))}
+              formato={(v) => (porValor ? copPodio(v) : `${n(v)} contratos`)}
+            />
             <DataTable
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
               cuerpoTarjeta={esSecop1 ? undefined : tarjeta}
             />
+            </>
           )}
         </QueryState>
       </div>

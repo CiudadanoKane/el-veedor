@@ -3,6 +3,7 @@
 // concreto (el más grande, la prórroga más larga) para poder revisarlo.
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { formatCOPCorto, formatCOPLista, formatFechaCorta } from '../../lib/formatters'
 import { limpiarNombre } from '../../lib/textoVisible'
 import { SecopLink } from './SecopLink'
@@ -109,4 +110,69 @@ export function TopTres({ titulo, filas }) {
       </ol>
     </div>
   )
+}
+
+// Podio proporcional de los tres primeros: 2.º · 1.º · 3.º, con la altura de
+// cada columna proporcional a su cifra. Si el primero dobla al segundo se ve
+// de inmediato; si van parejos, el podio sale casi plano, y eso también dice
+// algo. Reemplaza a las barras contra el primero, que sugerían un 100% que no
+// se sabía cuál era. filas: [{ nombre, valor, enlace (ruta) }], ya en orden.
+export function Podio({ filas, formato, alto = 112 }) {
+  const top = (filas || []).slice(0, 3)
+  if (top.length < 2) return null
+  const max = Math.max(...top.map((f) => f.valor))
+  const orden = top.length === 3 ? [1, 0, 2] : [1, 0]
+  const tonos = ['bg-primary', 'bg-primary/60', 'bg-primary/40']
+  return (
+    <div className="mb-4 max-w-lg grid gap-2 items-end" style={{ gridTemplateColumns: `repeat(${orden.length}, minmax(0, 1fr))` }} aria-label="Los tres primeros">
+      {orden.map((idx) => {
+        const f = top[idx]
+        const h = max > 0 ? Math.max(10, Math.round((f.valor / max) * alto)) : 10
+        return (
+          <div key={idx} className="min-w-0 flex flex-col items-center text-center">
+            <Link
+              to={f.enlace}
+              className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 enlace-visible break-words"
+            >
+              {f.nombre}
+            </Link>
+            <span className={`mt-1 tabular-nums font-extrabold leading-tight ${idx === 0 ? 'text-cuerpo text-primary' : 'text-nota text-textPrimary'}`}>
+              {formato(f.valor)}
+            </span>
+            <div
+              className={`crecer-alto mt-1.5 w-full rounded-t-lg ${tonos[idx]} flex items-start justify-center pt-1.5`}
+              style={{ height: `${h}px` }}
+            >
+              <span className="text-micro font-bold text-white tabular-nums">{idx + 1}.º</span>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// Cuánto le saca un puesto al siguiente: «1,4 veces el 2.º». Responde con un
+// número lo que la barra solo insinuaba.
+export function VecesSiguiente({ valor, siguiente, puesto }) {
+  if (!siguiente || siguiente <= 0 || !valor) return null
+  const v = valor / siguiente
+  const texto = v >= 10 ? Math.round(v).toLocaleString('es-CO') : v.toLocaleString('es-CO', { maximumFractionDigits: 1, minimumFractionDigits: v < 1.95 ? 1 : 0 })
+  return (
+    <span className="inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary text-micro font-semibold tabular-nums whitespace-nowrap">
+      {v < 1.05 ? `casi igual al ${puesto + 1}.º` : `${texto} veces el ${puesto + 1}.º`}
+    </span>
+  )
+}
+
+// Cifra corta para el podio, que tiene un tercio del ancho: «$279 mil M»,
+// «$1,5 bill.», en un solo renglón.
+export function copPodio(v) {
+  // Trunca, como el resto del sitio: «$379 mil millones» en la tarjeta no puede
+  // ser «$380 mil M» en el podio.
+  const x = (y) => (y < 100 ? Math.floor(y * 10) / 10 : Math.floor(y)).toLocaleString('es-CO')
+  if (v >= 1e12) return `$${x(v / 1e12)} bill.`
+  if (v >= 1e9) return `$${x(v / 1e9)} mil M`
+  if (v >= 1e6) return `$${x(v / 1e6)} M`
+  return formatCOPCorto(v)
 }
