@@ -24,6 +24,12 @@ import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
 import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { FilaPais } from '../components/ui/Tarjetas'
+import { BarraRelativa, DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres } from '../components/ui/TarjetasRanking'
+import { useQuery } from '@tanstack/react-query'
+import { useDashboardStats } from '../hooks/useDashboard'
+import {
+  detalleContratistaQueryOptions, detalleEntidadQueryOptions, sinConcursoEntidadesQueryOptions,
+} from '../lib/detalleRankings'
 import { CHART, tooltipProps } from '../lib/chartTheme'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
 import { PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
@@ -89,6 +95,72 @@ function AvisoSecop1() {
   )
 }
 
+const n = (v) => (v ?? 0).toLocaleString('es-CO')
+const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
+const SIN_ABIERTAS = new Set()
+
+function DetalleContratista({ r, filters }) {
+  return (
+    <DetalleDesplegable>
+      {(abierto) => <CuerpoDetalleContratista r={r} filters={filters} abierto={abierto} />}
+    </DetalleDesplegable>
+  )
+}
+function CuerpoDetalleContratista({ r, filters, abierto }) {
+  const q = useQuery({ ...detalleContratistaQueryOptions(r.documento, filters), enabled: abierto && !!r.documento })
+  const d = q.data
+  return (
+    <>
+      {d && (
+        <FilasDetalle
+          filas={[
+            ['Entidades que le contratan aquí', n(d.totalEntidades)],
+            d.pctSinConcurso != null && ['Su dinero que llegó sin concurso', formatPct(d.pctSinConcurso, 1)],
+          ]}
+        />
+      )}
+      {d && <TopTres titulo="Quién le contrata más" filas={d.entidades} />}
+      <ContratoDestacado
+        titulo="Su contrato más grande"
+        cifra={d?.mayor ? formatCOPCorto(d.mayor.contractValue) : null}
+        contrato={d?.mayor}
+        cargando={q.isLoading}
+        error={q.isError}
+        mostrar="entidad"
+      />
+    </>
+  )
+}
+
+function DetalleEntidad({ r, filters, calidad }) {
+  return (
+    <DetalleDesplegable>
+      {(abierto) => <CuerpoDetalleEntidad r={r} filters={filters} abierto={abierto} calidad={calidad} />}
+    </DetalleDesplegable>
+  )
+}
+function CuerpoDetalleEntidad({ r, filters, abierto, calidad }) {
+  const q = useQuery({ ...detalleEntidadQueryOptions(r.entidad, r.nit, filters), enabled: abierto })
+  const d = q.data
+  const c = calidad
+  return (
+    <>
+      {c?.suficiente && (
+        <FilasDetalle filas={[['Contratos con errores de registro', `${n(c.errores)} (${formatPct(c.tasa, 2)})`]]} />
+      )}
+      {d && <TopTres titulo="A quién le contrata más" filas={d.contratistas} />}
+      <ContratoDestacado
+        titulo="Su contrato más grande"
+        cifra={d?.mayor ? formatCOPCorto(d.mayor.contractValue) : null}
+        contrato={d?.mayor}
+        cargando={q.isLoading}
+        error={q.isError}
+        mostrar="contratista"
+      />
+    </>
+  )
+}
+
 function RankingContratistas({ filters }) {
   const [orderBy, setOrderBy] = useState('valor_total')
   const [fuente, setFuente] = useState('secop2')
@@ -146,6 +218,35 @@ function RankingContratistas({ filters }) {
         }]),
   ]
 
+  // Tarjeta del teléfono (SECOP II): la cifra por la que se ordena, una barra
+  // contra el primero, cuántos contratos y con cuántas entidades, y el detalle.
+  const filasR = Array.isArray(query.data) ? query.data : []
+  const porValor = orderBy !== 'total_contratos'
+  const maximo = Math.max(0, ...filasR.map((x) => (porValor ? x.valorTotal : x.contratos)))
+  const tarjeta = (r) => {
+    const concentrado = esPersonaJuridica(r.tipoDocumento) && r.entidadesPais === 1 && r.contratosPais >= 3
+    return (
+      <div>
+        <div className="flex items-baseline justify-between gap-3 mb-1">
+          <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+            {porValor ? formatCOPCorto(r.valorTotal) : `${n(r.contratos)} contratos`}
+          </span>
+        </div>
+        <BarraRelativa valor={porValor ? r.valorTotal : r.contratos} maximo={maximo} />
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          {porValor ? <>{negrita(n(r.contratos))} {r.contratos === 1 ? 'contrato' : 'contratos'}</> : <>{negrita(formatCOPCorto(r.valorTotal))}</>}
+          {' · '}contrata con {negrita(n(r.entidadesPais))} {r.entidadesPais === 1 ? 'entidad' : 'entidades'} en el país
+        </p>
+        {concentrado && (
+          <p className="m-0 mt-1 text-nota text-warning font-medium leading-snug">
+            Todos sus contratos en el país son con una sola entidad
+          </p>
+        )}
+        <DetalleContratista r={r} filters={filters} />
+      </div>
+    )
+  }
+
   return (
     <>
       <Encabezado titulo="Quién recibe más recursos públicos" etiqueta="Ordenar por:">
@@ -202,6 +303,7 @@ function RankingContratistas({ filters }) {
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
+              cuerpoTarjeta={esSecop1 ? undefined : tarjeta}
             />
           )}
         </QueryState>
@@ -304,6 +406,44 @@ function RankingEntidades({ filters }) {
         }]),
   ]
 
+  // Tarjeta del teléfono (SECOP II): el valor con una barra contra la
+  // primera, contratos y contratistas, qué parte se dio sin concurso frente al
+  // país y el detalle. «Errores de registro» pasa al detalle: no responde a
+  // quién entrega más.
+  const filasE = query.data ?? []
+  const maxE = Math.max(0, ...filasE.map((x) => x.valorTotal))
+  const sinConcurso = useQuery({ ...sinConcursoEntidadesQueryOptions(esSecop1 ? [] : filasE, filters) })
+  const nacional = useDashboardStats({}, SIN_ABIERTAS)
+  const g = nacional.generales?.data
+  const paisDirecta = g ? pct(g.directa, g.totalCompetencia) : null
+  const tarjetaE = (r) => {
+    const s = sinConcurso.data?.get(`${r.entidad}|${r.nit}`)
+    return (
+      <div>
+        <span className="block mb-1 text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+          {formatCOPCorto(r.valorTotal)}
+        </span>
+        <BarraRelativa valor={r.valorTotal} maximo={maxE} />
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          {negrita(n(r.contratos))} contratos con {negrita(n(r.proveedores))} contratistas
+        </p>
+        <div className="mt-2.5">
+          {s?.base ? (
+            <FilaPais
+              etiqueta="Sin concurso"
+              detalle={`${n(s.directa)} de ${n(s.base)}`}
+              valor={(s.directa / s.base) * 100}
+              pais={paisDirecta}
+            />
+          ) : sinConcurso.isLoading ? (
+            <p className="m-0 text-nota text-textSecondary">Calculando qué parte se dio sin concurso…</p>
+          ) : null}
+        </div>
+        <DetalleEntidad r={r} filters={filters} calidad={calidad.data?.get(r.entidad)} />
+      </div>
+    )
+  }
+
   return (
     <>
       <Encabezado titulo="Quién entrega más recursos públicos" />
@@ -359,6 +499,7 @@ function RankingEntidades({ filters }) {
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
+              cuerpoTarjeta={esSecop1 ? undefined : tarjetaE}
             />
           )}
         </QueryState>
