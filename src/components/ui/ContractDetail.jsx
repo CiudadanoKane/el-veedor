@@ -45,20 +45,30 @@ function diasAtraso(c) {
 // del avance de la obra, que SECOP no reporta. Se omite si faltan las fechas,
 // si están invertidas o si el plazo pasa de 15 años, que casi siempre es un
 // error de registro (el estadio de Barranquilla figura con fin en 2036).
-function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
-  if (!inicio || !fin) return null
+function lineaValida(inicio, fin) {
+  if (!inicio || !fin) return false
   const a = new Date(inicio).getTime()
   const b = new Date(fin).getTime()
-  if (!(b > a) || a < new Date('2000-01-01').getTime()) return null
-  if (b - a > 15 * 365.25 * 864e5) return null
+  return b > a && a >= new Date('2000-01-01').getTime() && b - a <= 15 * 365.25 * 864e5
+}
+
+function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
+  if (!lineaValida(inicio, fin)) return null
+  const a = new Date(inicio).getTime()
+  const b = new Date(fin).getTime()
   const hoy = Date.now()
+  const vencido = atraso != null && hoy > b
+  // Si el contrato está vencido, la escala se estira hasta hoy: así se ve
+  // cuánto lleva pasado de su fecha de fin en proporción al plazo. En un
+  // contrato ya cerrado no se estira: el tiempo desde que terminó no dice nada.
+  const z = vencido ? hoy : b
   // El fin original solo cuenta si cae dentro del plazo actual.
   const o = finOriginal ? new Date(finOriginal).getTime() : null
   const conExtension = o != null && o > a && o < b
-  const pos = (x) => Math.min(100, Math.max(0, ((x - a) / (b - a)) * 100))
-  const pOrig = conExtension ? pos(o) : 100
+  const pos = (x) => Math.min(100, Math.max(0, ((x - a) / (z - a)) * 100))
+  const pFin = pos(b)
+  const pOrig = conExtension ? pos(o) : pFin
   const pHoy = pos(hoy)
-  const vencido = atraso != null
   const estado = vencido
     ? 'El plazo ya venció y el contrato sigue abierto'
     : hoy > b
@@ -67,53 +77,77 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
         ? 'El plazo todavía no empieza'
         : `Ha corrido el ${Math.round(pHoy)}% del plazo`
   const pctExt = conExtension ? Math.round(((b - o) / (o - a)) * 100) : null
-  const hoyDentro = hoy > a && hoy < b
+  const verHoy = hoy > a && (hoy < b || vencido)
+  const lleno = (desde, hasta) => Math.max(0, Math.min(100, ((pHoy - desde) / (hasta - desde || 1)) * 100))
+  // La etiqueta se corre con su punto: en 0% queda alineada a la izquierda, en
+  // 100% a la derecha y en medio centrada, sin salirse de la tarjeta.
+  const etiqueta = (p) => ({ left: `${p}%`, transform: `translateX(-${p}%)` })
+  const hoyTexto = new Date(hoy).toISOString().slice(0, 10)
   return (
     <div>
       <p className={`text-cuerpo font-semibold ${vencido ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
-      {/* Barra del calendario: el plazo original en azul y la extensión en
-          ámbar; lo que ya corrió va lleno y lo que falta, claro. Una marca
-          negra señala hoy. */}
-      <div className="relative mt-5" aria-hidden="true">
-        {hoyDentro && (
-          <span
-            className="absolute -top-4 text-micro font-bold text-textPrimary -translate-x-1/2 whitespace-nowrap"
-            style={{ left: `${pHoy}%` }}
-          >
-            Hoy
+      {/* Arriba, hoy con su fecha. La barra: el plazo original en azul, la
+          extensión en ámbar y, si venció, el tiempo vencido en rojo hasta hoy.
+          Lo que ya corrió va lleno y lo que falta, claro. Abajo, inicio y fin. */}
+      <div className="relative mt-1 h-8" aria-hidden="true">
+        {verHoy && (
+          <span className="absolute bottom-0 text-micro text-textSecondary whitespace-nowrap leading-tight" style={etiqueta(pHoy)}>
+            <b className="font-bold text-textPrimary">Hoy</b><br />{formatFechaCorta(hoyTexto)}
           </span>
         )}
-        <div className="h-3 rounded-full overflow-hidden flex bg-surface">
+      </div>
+      <div className="relative mt-1" aria-hidden="true">
+        <div className="h-4 rounded-full overflow-hidden flex bg-surface gap-[2px]">
           <div className="relative h-full bg-primary/25" style={{ width: `${pOrig}%` }}>
-            <div className="crecer absolute inset-y-0 left-0 bg-primary" style={{ width: `${Math.min(100, (pHoy / pOrig) * 100)}%` }} />
+            <div className="crecer absolute inset-y-0 left-0 bg-primary" style={{ width: `${lleno(0, pOrig)}%` }} />
           </div>
           {conExtension && (
-            <div className="relative h-full bg-warning/25 border-l-2 border-bg" style={{ width: `${100 - pOrig}%` }}>
-              <div
-                className={`crecer absolute inset-y-0 left-0 ${vencido ? 'bg-danger' : 'bg-warning'}`}
-                style={{ width: `${Math.max(0, Math.min(100, ((pHoy - pOrig) / (100 - pOrig)) * 100))}%` }}
-              />
+            <div className="relative h-full bg-warning/25" style={{ width: `${pFin - pOrig}%` }}>
+              <div className="crecer absolute inset-y-0 left-0 bg-warning" style={{ width: `${lleno(pOrig, pFin)}%` }} />
             </div>
           )}
+          {vencido && <div className="crecer h-full bg-danger" style={{ width: `${100 - pFin}%` }} />}
         </div>
-        {hoyDentro && (
-          <span className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${pHoy}% - 1.5px)` }} />
+        {verHoy && (
+          <span className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${pHoy}% - ${pHoy >= 99 ? 3 : 1.5}px)` }} />
+        )}
+        {vencido && (
+          <span className="absolute -top-1 -bottom-1 w-[2px] bg-textPrimary/50" style={{ left: `calc(${pFin}% - 1px)` }} />
         )}
       </div>
       <div className="relative h-9 mt-1 text-micro text-textSecondary">
-        <span className="absolute left-0">Inicio<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(inicio)}</b></span>
-        <span className="absolute right-0 text-right">Fin<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(fin)}</b></span>
+        <span className="absolute left-0 leading-tight">Inicio<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(inicio)}</b></span>
+        {/* El fin solo se separa del borde si la escala se estiró hasta hoy;
+            si queda pegado al inicio (vencido hace mucho frente a un plazo
+            corto) se omite y lo dice la leyenda. */}
+        {(!vencido || pFin > 28) && (
+          <span className="absolute text-right leading-tight whitespace-nowrap" style={vencido ? etiqueta(pFin) : { right: 0 }}>
+            Fin<br /><b className="font-semibold text-textPrimary">{formatFechaCorta(fin)}</b>
+          </span>
+        )}
       </div>
-      {conExtension && (
+      {(conExtension || vencido) && (
         <dl className="mt-2 space-y-1 text-nota">
-          <div className="flex items-center justify-between gap-3">
-            <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-primary shrink-0" />Plazo original</dt>
-            <dd className="m-0 text-right">hasta <b className="font-semibold">{formatFechaCorta(finOriginal)}</b></dd>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-warning shrink-0" />Extensión</dt>
-            <dd className="m-0 text-right"><b className="font-bold">+{pctExt}%</b> · hasta <b className="font-semibold">{formatFechaCorta(fin)}</b></dd>
-          </div>
+          {conExtension && (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-primary shrink-0" />Plazo original</dt>
+                <dd className="m-0 text-right">hasta <b className="font-semibold">{formatFechaCorta(finOriginal)}</b></dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-warning shrink-0" />Extensión</dt>
+                <dd className="m-0 text-right"><b className="font-bold">+{pctExt}%</b> · hasta <b className="font-semibold">{formatFechaCorta(fin)}</b></dd>
+              </div>
+            </>
+          )}
+          {vencido && (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-danger shrink-0" />Vencido</dt>
+              <dd className="m-0 text-right">
+                <b className="font-bold text-danger">{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}</b> desde el {formatFechaCorta(fin)}
+              </dd>
+            </div>
+          )}
         </dl>
       )}
     </div>
@@ -414,8 +448,9 @@ export function ContractDetail({ contract: c }) {
           <LineaDeTiempo inicio={c.startDate} fin={c.endDate} finOriginal={finOriginalMostrado} atraso={atraso} />
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             <Fact label="Firma" value={formatFechaCorta(c.signDate)} />
-            {/* El fin ya está en la barra; aquí solo si hay atraso. */}
-            {atraso != null && (
+            {/* El atraso ya lo dice la barra (tramo rojo y su leyenda); aquí
+                solo si la barra no se puede dibujar. */}
+            {atraso != null && !lineaValida(c.startDate, c.endDate) && (
               <Fact
                 label="Atraso"
                 value={
