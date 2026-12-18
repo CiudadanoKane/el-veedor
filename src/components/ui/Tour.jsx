@@ -31,7 +31,6 @@ const PASOS = [
     cuerpo: (
       <ul className="space-y-1.5">
         <li><strong className="text-textPrimary">Panorama</strong>: el resumen del país —y de tu municipio, si eliges uno arriba.</li>
-        <li><strong className="text-textPrimary">Señales del día</strong>: lo que la plataforma observó hoy en los datos, ya explicado.</li>
         {/* Las dos van seguidas y con el mismo aspecto de tabla, así que la
             guía dice de qué está hecha cada una: en Alertas cada fila es un
             contrato, en Rankings cada fila es un actor. Un mismo tema
@@ -40,12 +39,6 @@ const PASOS = [
         <li><strong className="text-textPrimary">Rankings (actores)</strong>: quién destaca en el conjunto: quién recibe más, quién más prorroga, quién entrega, quién más adiciona y en qué se contrata.</li>
       </ul>
     ),
-  },
-  {
-    target: '[data-tour="senales"]',
-    titulo: 'Empieza por aquí',
-    cuerpo:
-      'Señales del día reúne lo más llamativo que la plataforma observó hoy en los datos de SECOP, ya masticado y con enlace a la evidencia. Es la puerta de entrada más rápida.',
   },
   {
     // Sin "a la izquierda / al lado": eso describía el escritorio, donde

@@ -16,7 +16,6 @@ import { SelectorTema } from './SelectorTema'
 // municipio activo en la barra de arriba.
 const NAV = [
   { to: '/', label: 'Panorama', end: true },
-  { to: '/senales', label: 'Señales del día' },
   { to: '/buscar', label: 'Buscador inteligente' },
   // El calificativo dice de qué está hecha cada lista: Alertas son contratos
   // uno por uno, Rankings compara actores (entidades y contratistas). Las dos
@@ -27,7 +26,6 @@ const NAV = [
   // 375px con ícono encima, y no entra ningún calificativo.
   { to: '/alertas', label: 'Alertas (contratos)' },
   { to: '/rankings', label: 'Rankings (actores)' },
-  { to: '/constructor', label: 'Graficar' },
 ]
 
 // Navegación sobre banda oscura: descansa la vista del blanco del contenido.
@@ -101,7 +99,6 @@ export function Sidebar({ abierto, onCerrar }) {
               to={rutaConAmbito(item.to)}
               end={item.end}
               onClick={onCerrar}
-              data-tour={item.to === '/senales' ? 'senales' : undefined}
               className={({ isActive }) =>
                 `block -ml-7 pl-7 pr-3 py-2 text-cuerpo border-l-2 ${
                   isActive

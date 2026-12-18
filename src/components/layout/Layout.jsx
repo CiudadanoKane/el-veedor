@@ -6,7 +6,6 @@ import { BusquedaRapida } from './BusquedaRapida'
 import { BotonCompartir } from './BotonCompartir'
 import { NavInferior } from './NavInferior'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
-import { Icon } from '../ui/Icon'
 import { TextoPlegable } from '../ui/TextoPlegable'
 import { AvisoFuenteIncompleta } from '../ui/AvisoFuenteIncompleta'
 import { useFilters } from '../../context/FiltersContext'
@@ -206,24 +205,6 @@ export function Layout() {
                   <span aria-hidden="true" className={`text-[9px] transition-transform ${lugarAbierto ? 'rotate-180' : ''}`}>▼</span>
                 </button>
               )}
-
-              {/* Atajo a "Graficar", con su nombre al lado: solo el ícono no
-                  se leía como una acción, sino como un adorno de la cabecera.
-                  El texto se oculta en el móvil más angosto (debajo de sm),
-                  donde ya compite con la búsqueda que ocupa el resto de la
-                  fila; el ícono solo sigue siendo reconocible ahí porque tiene
-                  el título como respaldo (tooltip / lector de pantalla). */}
-              <Link
-                to={rutaConAmbito('/constructor')}
-                aria-label="Graficar"
-                title="Graficar"
-                className={`toque shrink-0 items-center gap-1.5 text-sideSoft hover:text-sideActive p-1 ${conFiltro ? 'hidden sm:flex' : 'flex'} ${apartar}`}
-              >
-                <Icon name="constructor" className="h-[18px] w-[18px]" />
-                <span className="hidden sm:inline lg:hidden xl:inline text-cuerpo font-semibold whitespace-nowrap">
-                  Graficar
-                </span>
-              </Link>
 
               <div className={`shrink-0 flex ${apartar}`}>
                 <BotonCompartir />

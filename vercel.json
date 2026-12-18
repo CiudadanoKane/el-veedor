@@ -27,14 +27,6 @@
       "schedule": "5 9 * * *"
     },
     {
-      "path": "/api/noticias",
-      "schedule": "15 9 * * *"
-    },
-    {
-      "path": "/api/noticias-fechas",
-      "schedule": "20 9 * * *"
-    },
-    {
       "path": "/api/alertas-vencidos",
       "schedule": "25 9 * * *"
     },
@@ -47,10 +39,6 @@
       "schedule": "45 9 * * *"
     },
     {
-      "path": "/api/noticias-actores",
-      "schedule": "50 9 * * *"
-    },
-    {
       "path": "/api/concentracion",
       "schedule": "55 9 * * *"
     },
@@ -60,12 +48,6 @@
     }
   ],
   "functions": {
-    "api/noticias.js": {
-      "maxDuration": 300
-    },
-    "api/noticias-fechas.js": {
-      "maxDuration": 300
-    },
     "api/geo.js": {
       "maxDuration": 300
     },
@@ -89,9 +71,6 @@
     },
     "api/buscar-ia.js": {
       "maxDuration": 30
-    },
-    "api/noticias-actores.js": {
-      "maxDuration": 300
     }
   }
 }

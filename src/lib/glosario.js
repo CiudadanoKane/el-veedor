@@ -109,8 +109,7 @@ export const TIPOS_GLOSARIO = {
     detalle:
       'Se registra como contratación directa porque la ley no exige concurso para ' +
       'endeudarse; se autoriza por otras vías (el concejo, la asamblea o el Ministerio de ' +
-      'Hacienda). En El Veedor aparece como "Crédito" y no cuenta como contrato sin concurso ' +
-      'en Señales.',
+      'Hacienda). En El Veedor aparece como "Crédito" y no cuenta como contrato sin concurso.',
   },
   'Prestación de servicios': {
     resumen: 'Una persona o empresa hace una labor concreta, sin ser empleada de la entidad.',
