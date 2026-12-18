@@ -8,6 +8,7 @@ import { esc, whereFromFilters, buildWhere, soloContratosValidos } from './soql.
 import { documentoIdentifica, valorMasFrecuente } from './identidad.js'
 import { DIRECTA_SIN_CREDITOS, NO_ES_CREDITO } from './dashboardQueries.js'
 import { secop2Adapter } from '../adapters/secop2Adapter.js'
+import { documentosPublicos } from './contratistasPublicos.js'
 
 const DS = DATASETS.CONTRATOS
 const i = (v) => parseInt(v ?? 0, 10) || 0
@@ -77,8 +78,13 @@ export function detalleEntidadQueryOptions(entidad, nit, filters = {}) {
         x.valor += f(r.v)
       }
       const top = [...por.values()].sort((a, b) => b.valor - a.valor).slice(0, 3)
+      // Las entidades públicas (EDUBAR, Puerta de Oro…) se dejan en la lista,
+      // porque es a quién le pasa el dinero, pero marcadas: son convenios
+      // dentro del Estado, no contratación con particulares.
+      const publicos = await documentosPublicos(top.map((x) => x.documento)).catch(() => new Set())
       return {
         contratistas: top.map((x) => ({
+          publica: publicos.has(x.documento),
           documento: x.documento,
           nombre: valorMasFrecuente(x.filas, 'proveedor_adjudicado')?.valor,
           contratos: x.contratos,

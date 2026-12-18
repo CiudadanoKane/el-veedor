@@ -95,7 +95,14 @@ export function TopTres({ titulo, filas }) {
       <ol className="m-0 mt-1 p-0 list-none space-y-0.5">
         {filas.map((f, idx) => (
           <li key={idx} className="flex justify-between gap-3">
-            <span className="min-w-0 flex-1 text-textSecondary leading-snug">{idx + 1}. {limpiarNombre(f.nombre) || '(sin nombre)'}</span>
+            <span className="min-w-0 flex-1 text-textSecondary leading-snug">
+              {idx + 1}. {limpiarNombre(f.nombre) || '(sin nombre)'}
+              {f.publica && (
+                <span className="ml-1.5 inline-block align-middle px-1.5 rounded-full bg-primary/10 text-primary text-micro font-semibold whitespace-nowrap">
+                  Entidad pública
+                </span>
+              )}
+            </span>
             <span className="shrink-0 font-semibold text-textPrimary tabular-nums">{cop(f.valor)}</span>
           </li>
         ))}
