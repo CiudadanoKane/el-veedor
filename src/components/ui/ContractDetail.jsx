@@ -256,8 +256,11 @@ function Bloque({ pregunta, className = '', children }) {
 function Fact({ label, value }) {
   return (
     <div>
-      <div className="text-nota text-textSecondary">{label}</div>
-      <div className="text-cuerpo text-textPrimary break-words">{value ?? '—'}</div>
+      {/* Rótulo pequeño en versalitas y dato en negrita: antes eran casi del
+          mismo tamaño y peso, y «Modalidad Mínima cuantía» se leía como una
+          sola frase. */}
+      <div className="text-micro font-semibold uppercase tracking-[0.06em] text-textSecondary">{label}</div>
+      <div className="mt-0.5 text-cuerpo font-semibold text-textPrimary break-words leading-snug">{value ?? '—'}</div>
     </div>
   )
 }
