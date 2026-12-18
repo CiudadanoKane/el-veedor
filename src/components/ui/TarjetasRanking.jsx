@@ -130,12 +130,18 @@ export function Podio({ filas, formato, alto = 112 }) {
         const h = max > 0 ? Math.max(10, Math.round((f.valor / max) * alto)) : 10
         return (
           <div key={idx} className="min-w-0 flex flex-col items-center text-center">
-            <Link
-              to={f.enlace}
-              className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 enlace-visible break-words"
-            >
-              {f.nombre}
-            </Link>
+            {f.enlace ? (
+              <Link
+                to={f.enlace}
+                className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 enlace-visible break-words"
+              >
+                {f.nombre}
+              </Link>
+            ) : (
+              <span className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 break-words">
+                {f.nombre}
+              </span>
+            )}
             <span className={`mt-1 tabular-nums font-extrabold leading-tight ${idx === 0 ? 'text-cuerpo text-primary' : 'text-nota text-textPrimary'}`}>
               {formato(f.valor)}
             </span>
@@ -172,11 +178,10 @@ export function VecesSiguiente({ valor, siguiente, puesto }) {
 // Cifra corta para el podio, que tiene un tercio del ancho: «$279 mil M»,
 // «$1,5 bill.», en un solo renglón.
 export function copPodio(v) {
-  // Trunca, como el resto del sitio: «$379 mil millones» en la tarjeta no puede
-  // ser «$380 mil M» en el podio.
-  const x = (y) => (y < 100 ? Math.floor(y * 10) / 10 : Math.floor(y)).toLocaleString('es-CO')
-  if (v >= 1e12) return `$${x(v / 1e12)} bill.`
-  if (v >= 1e9) return `$${x(v / 1e9)} mil M`
-  if (v >= 1e6) return `$${x(v / 1e6)} M`
+  // Misma cifra que la tarjeta (formatCOPCorto), solo con la unidad abreviada:
+  // el podio no puede decir «$1,1 bill.» si la tarjeta dice «$1,2 billones».
   return formatCOPCorto(v)
+    .replace(/ billones?$/, ' bill.')
+    .replace(/ mil millones$/, ' mil M')
+    .replace(/ millones?$/, ' M')
 }

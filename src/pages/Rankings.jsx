@@ -24,7 +24,7 @@ import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
 import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { FilaPais } from '../components/ui/Tarjetas'
-import { BarraRelativa, DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente, copPodio } from '../components/ui/TarjetasRanking'
+import { DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente, copPodio } from '../components/ui/TarjetasRanking'
 import { useQuery } from '@tanstack/react-query'
 import { useDashboardStats } from '../hooks/useDashboard'
 import {
@@ -425,7 +425,6 @@ function RankingEntidades({ filters }) {
   // país y el detalle. «Errores de registro» pasa al detalle: no responde a
   // quién entrega más.
   const filasE = query.data ?? []
-  const maxE = Math.max(0, ...filasE.map((x) => x.valorTotal))
   const sinConcurso = useQuery({ ...sinConcursoEntidadesQueryOptions(esSecop1 ? [] : filasE, filters) })
   const nacional = useDashboardStats({}, SIN_ABIERTAS)
   const g = nacional.generales?.data
@@ -434,10 +433,12 @@ function RankingEntidades({ filters }) {
     const s = sinConcurso.data?.get(`${r.entidad}|${r.nit}`)
     return (
       <div>
-        <span className="block mb-1 text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
-          {formatCOPCorto(r.valorTotal)}
-        </span>
-        <BarraRelativa valor={r.valorTotal} maximo={maxE} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+            {formatCOPCorto(r.valorTotal)}
+          </span>
+          {filasE[r._rank] && <VecesSiguiente valor={r.valorTotal} siguiente={filasE[r._rank].valorTotal} puesto={r._rank} />}
+        </div>
         <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
           {negrita(n(r.contratos))} contratos con {negrita(n(r.proveedores))} contratistas
         </p>
@@ -509,12 +510,22 @@ function RankingEntidades({ filters }) {
       <div className="mt-4">
         <QueryState query={query} empty="Sin entidades con estos filtros.">
           {(rows) => (
+            <>
+            <Podio
+              filas={rows.slice(0, 3).map((x) => ({
+                nombre: limpiarNombre(x.entidad),
+                valor: x.valorTotal,
+                enlace: esSecop1 ? null : `/entidad/${encodeURIComponent(x.entidad)}`,
+              }))}
+              formato={copPodio}
+            />
             <DataTable
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
               cuerpoTarjeta={esSecop1 ? undefined : tarjetaE}
             />
+            </>
           )}
         </QueryState>
       </div>
@@ -549,11 +560,14 @@ function RankingAdiciones({ filters }) {
   const tasaPais = pais?.evaluables ? (pais.conAdicion / pais.evaluables) * 100 : null
   const crecPais = pais?.originalConAdicion ? (pais.adicion / pais.originalConAdicion) * 100 : null
   const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
-  const tarjetaAdicion = (r) => (
+  const tarjetaAdicion = (r, siguiente) => (
     <div>
-      <p className="m-0 mb-1.5 text-cuerpo">
-        Añadió <b className="font-extrabold text-warning tabular-nums">{formatCOPCorto(r.adicion)}</b>
-      </p>
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="m-0 text-cuerpo">
+          Añadió <b className="font-extrabold text-warning tabular-nums">{formatCOPCorto(r.adicion)}</b>
+        </p>
+        {siguiente && <VecesSiguiente valor={r.adicion} siguiente={siguiente.adicion} puesto={r._rank} />}
+      </div>
       <FilaPais
         etiqueta="Crecieron"
         detalle={`${r.conAdicion.toLocaleString('es-CO')} de ${r.evaluables.toLocaleString('es-CO')}`}
@@ -693,11 +707,21 @@ function RankingAdiciones({ filters }) {
             }
             return (
               <>
+                <Podio
+                  filas={filas.slice(0, 3).map((x) => ({
+                    nombre: limpiarNombre(x.etiqueta) || '(sin nombre)',
+                    valor: x.adicion,
+                    enlace: esEntidades
+                      ? `/entidad/${encodeURIComponent(x.etiqueta)}`
+                      : `/contratista/${encodeURIComponent(x.id)}`,
+                  }))}
+                  formato={copPodio}
+                />
                 <DataTable
                   columns={columnas}
                   rows={filas.map((f, i) => ({ ...f, _rank: i + 1 }))}
                   keyField="id"
-                  cuerpoTarjeta={tarjetaAdicion}
+                  cuerpoTarjeta={(r) => tarjetaAdicion(r, filas[r._rank])}
                 />
                 <p className="mt-3 text-nota text-textSecondary">
                   {filas.length} primeros por valor añadido{hayAmbito ? ` en ${lugar}` : ''}.
