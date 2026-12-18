@@ -5,12 +5,13 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
 } from 'recharts'
 import { PageHeader } from '../components/layout/Layout'
+import { limpiarNombre } from '../lib/textoVisible'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { Methodology } from '../components/ui/Methodology'
 import { Segmented } from '../components/ui/Segmented'
+import { Pestanas } from '../components/ui/Pestanas'
 import { FilaControl } from '../components/ui/FilaControl'
-import { ListaBarra } from '../components/ui/ListaBarra'
 import { useEsMovil } from '../hooks/useEsMovil'
 import { IndiceEjecucion } from '../components/alertas/IndiceEjecucion'
 import { useFilters } from '../context/FiltersContext'
@@ -20,10 +21,17 @@ import {
 } from '../hooks/useAdicionesPrecalculadas'
 import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
-import { formatCOP, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
+import { FilaPais } from '../components/ui/Tarjetas'
+import { DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente, copPodio } from '../components/ui/TarjetasRanking'
+import { useQuery } from '@tanstack/react-query'
+import { useDashboardStats } from '../hooks/useDashboard'
+import {
+  detalleContratistaQueryOptions, detalleEntidadQueryOptions, sinConcursoEntidadesQueryOptions,
+} from '../lib/detalleRankings'
 import { CHART, tooltipProps } from '../lib/chartTheme'
 import { documentoVisible, etiquetaDocumento, esPersonaJuridica } from '../lib/identidad'
-import { PESTANAS_ALERTAS, PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
+import { PESTANAS_RANKINGS, PESTANAS_ERRORES } from '../lib/pestanas'
 
 // Encabezado de sección con su control (orden, o el toggle entidad/contratista)
 // justo al lado del título, a la izquierda. Antes iba alineado a la derecha con
@@ -86,6 +94,72 @@ function AvisoSecop1() {
   )
 }
 
+const n = (v) => (v ?? 0).toLocaleString('es-CO')
+const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
+const SIN_ABIERTAS = new Set()
+
+function DetalleContratista({ r, filters }) {
+  return (
+    <DetalleDesplegable>
+      {(abierto) => <CuerpoDetalleContratista r={r} filters={filters} abierto={abierto} />}
+    </DetalleDesplegable>
+  )
+}
+function CuerpoDetalleContratista({ r, filters, abierto }) {
+  const q = useQuery({ ...detalleContratistaQueryOptions(r.documento, filters), enabled: abierto && !!r.documento })
+  const d = q.data
+  return (
+    <>
+      {d && (
+        <FilasDetalle
+          filas={[
+            ['Entidades que le contratan aquí', n(d.totalEntidades)],
+            d.pctSinConcurso != null && ['Su dinero que llegó sin concurso', formatPct(d.pctSinConcurso, 1)],
+          ]}
+        />
+      )}
+      {d && <TopTres titulo="Quién le contrata más" filas={d.entidades} />}
+      <ContratoDestacado
+        titulo="Su contrato más grande"
+        cifra={d?.mayor ? formatCOPCorto(d.mayor.contractValue) : null}
+        contrato={d?.mayor}
+        cargando={q.isLoading}
+        error={q.isError}
+        mostrar="entidad"
+      />
+    </>
+  )
+}
+
+function DetalleEntidad({ r, filters, calidad }) {
+  return (
+    <DetalleDesplegable>
+      {(abierto) => <CuerpoDetalleEntidad r={r} filters={filters} abierto={abierto} calidad={calidad} />}
+    </DetalleDesplegable>
+  )
+}
+function CuerpoDetalleEntidad({ r, filters, abierto, calidad }) {
+  const q = useQuery({ ...detalleEntidadQueryOptions(r.entidad, r.nit, filters), enabled: abierto })
+  const d = q.data
+  const c = calidad
+  return (
+    <>
+      {c?.suficiente && (
+        <FilasDetalle filas={[['Contratos con errores de registro', `${n(c.errores)} (${formatPct(c.tasa, 2)})`]]} />
+      )}
+      {d && <TopTres titulo="A quién le contrata más" filas={d.contratistas} />}
+      <ContratoDestacado
+        titulo="Su contrato más grande"
+        cifra={d?.mayor ? formatCOPCorto(d.mayor.contractValue) : null}
+        contrato={d?.mayor}
+        cargando={q.isLoading}
+        error={q.isError}
+        mostrar="contratista"
+      />
+    </>
+  )
+}
+
 function RankingContratistas({ filters }) {
   const [orderBy, setOrderBy] = useState('valor_total')
   const [fuente, setFuente] = useState('secop2')
@@ -105,7 +179,7 @@ function RankingContratistas({ filters }) {
             to={`/contratista/${encodeURIComponent(r.documento)}`}
             className="enlace-perfil enlace-visible font-medium"
           >
-            {r.nombre || '(sin nombre)'}
+            {limpiarNombre(r.nombre) || '(sin nombre)'}
           </Link>
           <div className="text-nota text-textSecondary">
             {etiquetaDocumento(r.tipoDocumento)}: {documentoVisible(r.documento, r.tipoDocumento)}
@@ -141,13 +215,40 @@ function RankingContratistas({ filters }) {
             )
           },
         }]),
-    {
-      key: 'diasAdicionales',
-      header: 'Días añadidos',
-      className: 'text-right tabular-nums',
-      render: (r) => r.diasAdicionales?.toLocaleString('es-CO'),
-    },
   ]
+
+  // Tarjeta del teléfono (SECOP II): la cifra por la que se ordena, una barra
+  // contra el primero, cuántos contratos y con cuántas entidades, y el detalle.
+  const filasR = Array.isArray(query.data) ? query.data : []
+  const porValor = orderBy !== 'total_contratos'
+  const cifraDe = (x) => (porValor ? x.valorTotal : x.contratos)
+  const formatoCifra = (v) => (porValor ? formatCOPCorto(v) : `${n(v)} contratos`)
+  // La tarjeta compara con el puesto siguiente en vez de una barra contra el
+  // primero (ver VecesSiguiente).
+  const tarjeta = (r) => {
+    const concentrado = esPersonaJuridica(r.tipoDocumento) && r.entidadesPais === 1 && r.contratosPais >= 3
+    const siguiente = filasR[r._rank]
+    return (
+      <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+            {formatoCifra(cifraDe(r))}
+          </span>
+          {siguiente && <VecesSiguiente valor={cifraDe(r)} siguiente={cifraDe(siguiente)} puesto={r._rank} />}
+        </div>
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          {porValor ? <>{negrita(n(r.contratos))} {r.contratos === 1 ? 'contrato' : 'contratos'}</> : <>{negrita(formatCOPCorto(r.valorTotal))}</>}
+          {' · '}contrata con {negrita(n(r.entidadesPais))} {r.entidadesPais === 1 ? 'entidad' : 'entidades'} en el país
+        </p>
+        {concentrado && (
+          <p className="m-0 mt-1 text-nota text-warning font-medium leading-snug">
+            Todos sus contratos en el país son con una sola entidad
+          </p>
+        )}
+        <DetalleContratista r={r} filters={filters} />
+      </div>
+    )
+  }
 
   return (
     <>
@@ -165,20 +266,9 @@ function RankingContratistas({ filters }) {
       <SelectorFuente fuente={fuente} onChange={setFuente} />
       {esSecop1 && <AvisoSecop1 />}
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Pulsa el nombre de un contratista para ver su perfil: con qué entidades
-        contrata, cómo se le adjudica y su historial completo. Esta tabla solo muestra
-        los 30 primeros —{' '}
-        <Link to="/buscar?modo=contratistas" className="text-primary enlace-sutil font-semibold">
-          búscalo por nombre
-        </Link>{' '}
-        si no está aquí.
-      </p>
-
       <Methodology>
         Agrupamos por <code>documento_proveedor</code> (NIT/cédula), nunca por nombre —
         los nombres no están normalizados en SECOP ("XYZ SAS" ≠ "X.Y.Z. S.A.S.").
-        "Días añadidos" es la suma de adiciones de plazo, un proxy de conflictividad.
         Top 30.
         <br />
         <br />
@@ -212,11 +302,22 @@ function RankingContratistas({ filters }) {
       <div className="mt-4">
         <QueryState query={query} empty="Sin contratistas con estos filtros.">
           {(rows) => (
+            <>
+            <Podio
+              filas={rows.slice(0, 3).map((x) => ({
+                nombre: limpiarNombre(x.nombre) || '(sin nombre)',
+                valor: cifraDe(x),
+                enlace: `/contratista/${encodeURIComponent(x.documento)}`,
+              }))}
+              formato={(v) => (porValor ? copPodio(v) : `${n(v)} contratos`)}
+            />
             <DataTable
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
+              cuerpoTarjeta={esSecop1 ? undefined : tarjeta}
             />
+            </>
           )}
         </QueryState>
       </div>
@@ -256,13 +357,13 @@ function RankingEntidades({ filters }) {
           {/* El perfil de entidad se arma con datos de SECOP II; los nombres de
               SECOP I no casan, así que ahí queda como texto plano. */}
           {esSecop1 ? (
-            <div className="text-textPrimary">{r.entidad}</div>
+            <div className="text-textPrimary">{limpiarNombre(r.entidad)}</div>
           ) : (
             <Link
               to={`/entidad/${encodeURIComponent(r.entidad)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.entidad}
+              {limpiarNombre(r.entidad)}
             </Link>
           )}
           <div className="text-nota text-textSecondary">NIT: {r.nit}</div>
@@ -318,6 +419,45 @@ function RankingEntidades({ filters }) {
         }]),
   ]
 
+  // Tarjeta del teléfono (SECOP II): el valor con una barra contra la
+  // primera, contratos y contratistas, qué parte se dio sin concurso frente al
+  // país y el detalle. «Errores de registro» pasa al detalle: no responde a
+  // quién entrega más.
+  const filasE = query.data ?? []
+  const sinConcurso = useQuery({ ...sinConcursoEntidadesQueryOptions(esSecop1 ? [] : filasE, filters) })
+  const nacional = useDashboardStats({}, SIN_ABIERTAS)
+  const g = nacional.generales?.data
+  const paisDirecta = g ? pct(g.directa, g.totalCompetencia) : null
+  const tarjetaE = (r) => {
+    const s = sinConcurso.data?.get(`${r.entidad}|${r.nit}`)
+    return (
+      <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+            {formatCOPCorto(r.valorTotal)}
+          </span>
+          {filasE[r._rank] && <VecesSiguiente valor={r.valorTotal} siguiente={filasE[r._rank].valorTotal} puesto={r._rank} />}
+        </div>
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          {negrita(n(r.contratos))} contratos con {negrita(n(r.proveedores))} contratistas
+        </p>
+        <div className="mt-2.5">
+          {s?.base ? (
+            <FilaPais
+              etiqueta="Sin concurso"
+              detalle={`${n(s.directa)} de ${n(s.base)}`}
+              valor={(s.directa / s.base) * 100}
+              pais={paisDirecta}
+            />
+          ) : sinConcurso.isLoading ? (
+            <p className="m-0 text-nota text-textSecondary">Calculando qué parte se dio sin concurso…</p>
+          ) : null}
+        </div>
+        <DetalleEntidad r={r} filters={filters} calidad={calidad.data?.get(r.entidad)} />
+      </div>
+    )
+  }
+
   return (
     <>
       <Encabezado titulo="Quién entrega más recursos públicos" />
@@ -369,11 +509,22 @@ function RankingEntidades({ filters }) {
       <div className="mt-4">
         <QueryState query={query} empty="Sin entidades con estos filtros.">
           {(rows) => (
+            <>
+            <Podio
+              filas={rows.slice(0, 3).map((x) => ({
+                nombre: limpiarNombre(x.entidad),
+                valor: x.valorTotal,
+                enlace: esSecop1 ? null : `/entidad/${encodeURIComponent(x.entidad)}`,
+              }))}
+              formato={copPodio}
+            />
             <DataTable
               columns={columns}
               rows={rows.map((r, i) => ({ ...r, _rank: i + 1 }))}
               keyField="_rank"
+              cuerpoTarjeta={esSecop1 ? undefined : tarjetaE}
             />
+            </>
           )}
         </QueryState>
       </div>
@@ -402,7 +553,39 @@ function RankingAdiciones({ filters }) {
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const esEntidades = lado === 'entidades'
 
+  // Tarjeta del teléfono: cuánto añadió, qué parte de sus contratos creció
+  // frente al país (barra) y cuánto crecieron, también frente al país.
+  const pais = nacional.data?.nacional
+  const tasaPais = pais?.evaluables ? (pais.conAdicion / pais.evaluables) * 100 : null
+  const crecPais = pais?.originalConAdicion ? (pais.adicion / pais.originalConAdicion) * 100 : null
+  const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
+  const tarjetaAdicion = (r, siguiente) => (
+    <div>
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="m-0 text-cuerpo">
+          Añadió <b className="font-extrabold text-warning tabular-nums">{formatCOPCorto(r.adicion)}</b>
+        </p>
+        {siguiente && <VecesSiguiente valor={r.adicion} siguiente={siguiente.adicion} puesto={r._rank} />}
+      </div>
+      <FilaPais
+        etiqueta="Crecieron"
+        detalle={`${r.conAdicion.toLocaleString('es-CO')} de ${r.evaluables.toLocaleString('es-CO')}`}
+        valor={r.evaluables ? (r.conAdicion / r.evaluables) * 100 : 0}
+        pais={tasaPais}
+        tono="warning"
+      />
+      {r.originalConAdicion > 0 && (
+        <p className="m-0 mt-1 text-nota text-textSecondary leading-snug">
+          Esos contratos crecieron {negrita(`+${formatPct(Math.round((r.adicion / r.originalConAdicion) * 100), 0)}`)}{' '}
+          sobre su valor inicial
+          {crecPais != null && <> · País: {negrita(`+${formatPct(Math.round(crecPais), 0)}`)}</>}
+        </p>
+      )}
+    </div>
+  )
+
   const columnas = [
+    { key: 'rank', header: '#', className: 'text-textSecondary tabular-nums', render: (r) => r._rank },
     {
       key: 'etiqueta',
       header: esEntidades ? 'Entidad' : 'Contratista',
@@ -413,7 +596,7 @@ function RankingAdiciones({ filters }) {
               to={`/entidad/${encodeURIComponent(r.etiqueta)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.etiqueta}
+              {limpiarNombre(r.etiqueta)}
             </Link>
           </div>
         ) : (
@@ -422,7 +605,7 @@ function RankingAdiciones({ filters }) {
               to={`/contratista/${encodeURIComponent(r.id)}`}
               className="enlace-perfil enlace-visible"
             >
-              {r.etiqueta || '(sin nombre)'}
+              {limpiarNombre(r.etiqueta) || '(sin nombre)'}
             </Link>
             <div className="text-nota text-textSecondary">
               {etiquetaDocumento(r.tipoDoc)}: {documentoVisible(r.id, r.tipoDoc)}
@@ -468,17 +651,10 @@ function RankingAdiciones({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Una adición es lo que un contrato creció frente al valor con que se firmó.{' '}
-        <strong className="font-semibold text-textPrimary">Adicionar es legal</strong> y a
-        veces inevitable; lo que esta tabla muestra es dónde ocurre más, para poder
-        preguntar por qué.{' '}
-        {hayAmbito
-          ? <>Estás viendo <strong className="font-semibold text-textPrimary">{lugar}</strong>.</>
-          : 'Elige un departamento o municipio arriba para ver quién adiciona más allí.'}
-      </p>
-
       <Methodology>
+        Adicionar es legal y a veces inevitable: esta tabla muestra dónde ocurre más, para poder preguntar por qué.
+        <br />
+        <br />
         El valor inicial no vive en el registro del contrato: hay que buscarlo en el{' '}
         <strong>dataset de Procesos</strong>. Como esa comparación no se puede hacer en
         vivo sobre más de 5 millones de contratos, se <strong>precalcula una vez al día</strong>{' '}
@@ -514,17 +690,6 @@ function RankingAdiciones({ filters }) {
       {/* El paso natural desde un ranking es "¿y cuáles son esos contratos?".
           Sin este enlace había que adivinar que la respuesta vive en otra
           sección con la misma pinta de tabla. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Esto compara <strong>actores</strong>. Para ver los contratos concretos que más
-        crecieron, uno por uno,{' '}
-        <Link
-          to={`/alertas?t=${PESTANAS_ALERTAS.adicionescosto}`}
-          className="text-primary font-semibold enlace-sutil"
-        >
-          abre Adiciones de presupuesto en Alertas
-        </Link>
-        .
-      </p>
 
       <div className="mt-4">
         <QueryState query={query} empty="Aún no hay adiciones calculadas.">
@@ -541,7 +706,22 @@ function RankingAdiciones({ filters }) {
             }
             return (
               <>
-                <DataTable columns={columnas} rows={filas} keyField="id" />
+                <Podio
+                  filas={filas.slice(0, 3).map((x) => ({
+                    nombre: limpiarNombre(x.etiqueta) || '(sin nombre)',
+                    valor: x.adicion,
+                    enlace: esEntidades
+                      ? `/entidad/${encodeURIComponent(x.etiqueta)}`
+                      : `/contratista/${encodeURIComponent(x.id)}`,
+                  }))}
+                  formato={copPodio}
+                />
+                <DataTable
+                  columns={columnas}
+                  rows={filas.map((f, i) => ({ ...f, _rank: i + 1 }))}
+                  keyField="id"
+                  cuerpoTarjeta={(r) => tarjetaAdicion(r, filas[r._rank])}
+                />
                 <p className="mt-3 text-nota text-textSecondary">
                   {filas.length} primeros por valor añadido{hayAmbito ? ` en ${lugar}` : ''}.
                   Calculado el {formatDate(nacional.data?.generadoEn)} sobre{' '}
@@ -584,7 +764,7 @@ function RankingCategorias({ filters }) {
   const nombreSector = (r) => {
     const a = aSector(r)
     return a ? (
-      <Link to={a} className="enlace-perfil enlace-visible">{r.nombre}</Link>
+      <Link to={a} className="enlace-perfil enlace-visible">{limpiarNombre(r.nombre)}</Link>
     ) : (
       r.nombre
     )
@@ -639,13 +819,6 @@ function RankingCategorias({ filters }) {
         />
       </Encabezado>
 
-      <p className="text-lectura text-textSecondary font-light -mt-1 mb-4 max-w-2xl leading-relaxed">
-        Qué compra el Estado, clasificado por tipo de bien o servicio con el estándar
-        internacional UNSPSC. Suma SECOP II y SECOP I. A diferencia de los demás rankings,
-        esta vista <strong className="font-semibold text-textPrimary">sí responde</strong>{' '}
-        al filtro de departamento o ciudad.
-      </p>
-
       <Methodology>
         Esta vista usa el código <code>UNSPSC</code>, un estándar internacional que
         clasifica <strong>qué se contrata</strong> — funciona igual para una alcaldía que
@@ -663,28 +836,56 @@ function RankingCategorias({ filters }) {
             // rayita— y aun así truncaba "Servicios públicos, políticos y c…";
             // debajo, la tabla repetía lo mismo en tarjetas. La lista dice
             // ambas cosas a la vez: nombre completo, cifra, % y barra.
+            // En el teléfono, las mismas tarjetas que el resto de Rankings.
+            // Aquí la barra sí mide contra un 100% claro: el total del lugar.
             <>
-              <ListaBarra
-                total={total}
-                items={(todas ? sorted : sorted.slice(0, 15)).map((r) => ({
-                  clave: r.segmento,
-                  label: r.nombre,
-                  etiqueta: nombreSector(r),
-                  valor: r[metric],
-                  valorTexto:
-                    metric === 'valor' ? copValor(r.valor) : r.contratos.toLocaleString('es-CO'),
-                  secundario:
-                    metric === 'valor'
-                      ? `${nContratos(r.contratos)}`
-                      : copValor(r.valor),
-                  nota: r.segmento !== '—' ? `UNSPSC ${r.segmento}` : null,
-                }))}
+              <DataTable
+                columns={[
+                  { key: '_rank', header: '#', render: (r) => r._rank },
+                  { key: 'nombre', header: 'Tipo de bien o servicio', render: (r) => nombreSector(r) },
+                ]}
+                rows={(todas ? sorted : sorted.slice(0, 15)).map((r, i) => ({ ...r, _rank: i + 1 }))}
+                keyField="segmento"
+                cuerpoTarjeta={(r) => {
+                  const p = pct(r[metric], total)
+                  const a = aSector(r)
+                  return (
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+                          {metric === 'valor' ? copValor(r.valor) : `${r.contratos.toLocaleString('es-CO')} contratos`}
+                        </span>
+                        <span className="shrink-0 text-cuerpo font-bold tabular-nums">{formatPct(p)} <span className="font-normal text-nota text-textSecondary">del total</span></span>
+                      </div>
+                      <div className="mt-1.5 pista-pais relative h-3 bg-surface rounded-full" aria-hidden="true">
+                        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${Math.max(1, Math.min(100, p))}%` }} />
+                      </div>
+                      <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+                        {metric === 'valor' ? nContratos(r.contratos) : copValor(r.valor)}
+                      </p>
+                      {(r.segmento !== '—' || a) && (
+                        <DetalleDesplegable>
+                          {() => (
+                            <>
+                              <FilasDetalle filas={[r.segmento !== '—' && ['Código UNSPSC (segmento)', r.segmento]]} />
+                              {a && (
+                                <Link to={a} className="mt-2 inline-block text-nota font-semibold text-primary enlace-visible">
+                                  Ver estos contratos en el Buscador →
+                                </Link>
+                              )}
+                            </>
+                          )}
+                        </DetalleDesplegable>
+                      )}
+                    </div>
+                  )
+                }}
               />
               {!todas && sorted.length > 15 && (
                 <button
                   type="button"
                   onClick={() => setTodas(true)}
-                  className="mt-4 w-full min-h-[44px] border border-textPrimary text-cuerpo font-semibold"
+                  className="mt-4 w-full min-h-[44px] rounded-full bg-primary/10 text-primary text-cuerpo font-semibold"
                 >
                   Ver las {sorted.length - 15} categorías restantes
                 </button>
@@ -753,10 +954,10 @@ export function Rankings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="pildoras space-y-4 sm:space-y-5">
       <PageHeader
         title="Rankings (actores)"
-        subtitle="Quién recibe más recursos públicos, quién más prorroga, quién los entrega, quién más adiciona y en qué se contrata. Aquí se comparan actores; los contratos concretos detrás de estas cifras están en Alertas."
+        subtitle="Aquí se comparan entidades y contratistas. Los contratos concretos detrás de estas cifras están en Alertas."
       />
 
       {/* Orden por SUJETO, no por tema. Antes iba contratista, entidad, sector,
@@ -769,9 +970,8 @@ export function Rankings() {
           "Cómo ejecutan" pasó a "Quién más prorroga": es lo que de verdad
           muestra —su propio titular ya decía "Más prórrogas"— y deja las
           cinco etiquetas en paralelo, cuatro «quién» y un «qué». */}
-      <div data-pestanas>
-        <Segmented
-          envolver
+      <div data-pestanas className="pestanas">
+        <Pestanas
           value={tab}
           onChange={setTab}
           options={[
@@ -784,7 +984,7 @@ export function Rankings() {
         />
       </div>
 
-      <div className="border-b border-border pb-8">
+      <div className="hoja">
         {tab === 'contratistas' && <RankingContratistas filters={filters} />}
         {tab === 'ejecucion' && <IndiceEjecucion />}
         {tab === 'entidades' && <RankingEntidades filters={filters} />}

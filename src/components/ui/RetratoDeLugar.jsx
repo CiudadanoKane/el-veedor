@@ -29,7 +29,7 @@ const N = (x) => (x ?? 0).toLocaleString('es-CO')
 // contra el primero, para que se note cuánto pesa cada uno frente a él.
 // Con `onElegir`, cada fila es un botón: tocarla la elige (y otra vez, la
 // suelta). La elegida se marca y las demás se apagan un poco.
-function TopCinco({ items, onElegir, elegido }) {
+export function TopCinco({ items, onElegir, elegido }) {
   const [p, ...resto] = items
   const max = p?.valor || 1
   const fila = (it, base) => {
@@ -217,7 +217,6 @@ export function SeguirRevisando({ lugar }) {
       <Seccion titulo={`Seguir revisando ${lugar}`} tono="primary" icono="dashboard" className="lg:col-span-2">
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ['/senales', 'Señales del día', 'Lo que la plataforma observó hoy en este ámbito.'],
             // El texto de cada una dice su unidad, no solo su tema: son las dos
             // que se confunden entre sí, y aquí van pegadas una debajo de otra.
             ['/alertas', 'Alertas (contratos)', 'Contratos concretos que revisar: vencidos, obras paradas y adiciones.'],

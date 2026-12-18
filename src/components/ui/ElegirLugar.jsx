@@ -6,7 +6,6 @@ import { useFilters } from '../../context/FiltersContext'
 import { useDepartamentos, useCiudades } from '../../hooks/useGeoOptions'
 import { SIN_GEOGRAFIA } from '../../lib/departamentos'
 import { useEsMovil } from '../../hooks/useEsMovil'
-import { Link } from 'react-router-dom'
 
 const CLAVE_ULTIMO = 'veedor_ultimo_lugar_v1'
 const CLAVE_OCULTO = 'veedor_elegir_lugar_oculto_v1'
@@ -177,13 +176,6 @@ export function ElegirLugar() {
           >
             Volver a {nombreUltimo}
           </button>
-        )}
-        {/* El dato del día para quien no tiene un lugar en mente. En el
-            teléfono Señales ya está en la barra inferior. */}
-        {!faltaMunicipio && (
-          <Link to="/senales" className="hidden sm:inline toque text-nota font-semibold text-primary enlace-visible">
-            O mira las señales del día →
-          </Link>
         )}
         <button
           onClick={ocultar}

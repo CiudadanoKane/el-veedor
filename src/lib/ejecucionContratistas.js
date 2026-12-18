@@ -1,5 +1,6 @@
 import { socrataQuery } from './socrataClient.js'
-import { DATASETS, HOY } from './constants.js'
+import { DATASETS, HOY, CONTRACT_FIELDS } from './constants.js'
+import { secop2Adapter } from '../adapters/secop2Adapter.js'
 import { whereFromFilters, buildWhere, soloContratosValidos } from './soql.js'
 import { valorMasFrecuente, documentoIdentifica } from './identidad.js'
 import { sinEntidadesPublicas } from './contratistasPublicos.js'
@@ -65,17 +66,26 @@ export const UMBRAL_CONTRATOS = 50
 // entendía (¿mayor a qué plazo?), y "cuantía" es jerga.
 export const METRICAS = {
   prorroga: {
+    corta: 'Qué parte de sus contratos tuvo prórroga',
+    referencia: 'tasaProrroga',
+    decimales: 1,
     label: 'Por número de contratos',
     explicacion: 'Qué parte de sus contratos necesitó al menos una prórroga.',
     razon: `${SUMA_PRORROGADOS} / ${CONTEO}`,
   },
   cuantia: {
+    corta: 'Qué parte del dinero se prorrogó',
+    referencia: 'tasaCuantia',
+    decimales: 1,
     label: 'Por valor contratado',
     explicacion:
       'Qué parte del dinero de sus contratos estuvo en contratos prorrogados. Muestra si los que se alargan son los grandes.',
     razon: `${SUMA_VALOR_PRORROGADO} / ${SUMA_VALOR}`,
   },
   excesiva: {
+    corta: 'Qué parte de sus contratos duplicó su plazo',
+    referencia: 'tasaExcesiva',
+    decimales: 2,
     label: 'Plazo más que duplicado',
     explicacion:
       'Qué parte de sus contratos se prorrogó por más tiempo del que se había pactado al firmar: por ejemplo, uno de 6 meses que terminó durando más de un año.',
@@ -107,6 +117,11 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
     queryFn: async () => {
       const where = buildWhere(whereFromFilters(filters, condicionesEvaluables()))
       const sinFiltro = buildWhere(condicionesEvaluables())
+      // Los días del país (para «Plazos alargados» frente al país) suman la
+      // duración de todos los contratos: en vivo tarda más de un minuto. Solo
+      // se piden sin filtro, que es lo que corre el precálculo diario; con un
+      // lugar elegido, la tarjeta los lee de ese precálculo.
+      const conDias = !filters.department && !filters.city && !filters.entity
 
       const orden =
         extremo === 'peor'
@@ -124,6 +139,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_VALOR} as valor_total,
                   sum(valor_pendiente_de_ejecucion) as sin_ejecutar,
                   sum(dias_adicionados) as dias_anadidos,
+                  max(dias_adicionados) as max_anadidos,
                   sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales
            ${where}
            GROUP BY documento_proveedor
@@ -139,6 +155,8 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_VALOR_PRORROGADO} as valor_prorrogado,
                   ${SUMA_VALOR} as valor_total,
                   sum(valor_pendiente_de_ejecucion) as sin_ejecutar
+                  ${conDias ? `, sum(dias_adicionados) as dias_anadidos,
+                  sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales` : ''}
            ${sinFiltro}`,
         ),
       ])
@@ -197,6 +215,10 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
             valorProrrogado: numero(r.valor_prorrogado),
             tasaCuantia: tasa(numero(r.valor_prorrogado), valorTotal),
             tasaSinEjecutar: tasa(numero(r.sin_ejecutar), valorTotal),
+            // Para el detalle de la tarjeta: días añadidos en total y la
+            // prórroga más larga de un solo contrato.
+            diasAnadidos: anadidos,
+            maxAnadidos: entero(r.max_anadidos),
             // Días añadidos por cada 100 originalmente pactados
             intensidad: pactados ? (anadidos / pactados) * 100 : 0,
           }
@@ -207,6 +229,13 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
           tasaExcesiva: tasa(entero(g.excesivas), totalPais),
           tasaCuantia: tasa(numero(g.valor_prorrogado), numero(g.valor_total)),
           tasaSinEjecutar: tasa(numero(g.sin_ejecutar), numero(g.valor_total)),
+          // Días añadidos por cada 100 pactados, en todo el país.
+          intensidad: (() => {
+            if (g.dias_totales == null) return null
+            const a = entero(g.dias_anadidos)
+            const p = Math.max(0, entero(g.dias_totales) - a)
+            return p ? (a / p) * 100 : null
+          })(),
         },
       }
     },
@@ -230,4 +259,31 @@ export function prorrogasNoticiasQueryOptions(filters = {}) {
 // quita nada.
 export async function tablaSinEntidadesPublicas(tabla) {
   return { ...tabla, contratistas: await sinEntidadesPublicas(tabla.contratistas) }
+}
+
+// Detalle de un contratista en «Quién más prorroga», al abrirlo: el contrato
+// con la prórroga más larga (para poder verlo) y en cuántas entidades
+// distintas prorrogó. Mismas condiciones y mismo lugar que el ranking.
+export function detalleProrrogasQueryOptions(documento, filters = {}) {
+  return {
+    queryKey: ['ejecucion', 'detalle-prorrogas', documento, filters],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const where = buildWhere(
+        whereFromFilters(filters, [
+          ...condicionesEvaluables(),
+          `documento_proveedor = '${String(documento).replace(/'/g, "''")}'`,
+          'dias_adicionados > 0',
+        ]),
+      )
+      const [mayor, entidades] = await Promise.all([
+        socrataQuery(DS, `SELECT ${CONTRACT_FIELDS} ${where} ORDER BY dias_adicionados DESC LIMIT 1`),
+        socrataQuery(DS, `SELECT count(distinct nombre_entidad) as n ${where}`),
+      ])
+      return {
+        mayor: mayor[0] ? secop2Adapter(mayor[0]) : null,
+        entidades: entero(entidades[0]?.n),
+      }
+    },
+  }
 }

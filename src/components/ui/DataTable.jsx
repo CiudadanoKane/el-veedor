@@ -27,7 +27,7 @@ function normalizarColumna(c) {
 // `anchoMinimo`: clase del ancho mínimo de la tabla. 760 px por defecto; el
 // Buscador, que comparte el ancho con el panel de prensa, pide menos y
 // junta columnas para caber sin barra horizontal.
-export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]' }) {
+export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]', cuerpoTarjeta }) {
   const controlado = typeof onAbrir === 'function'
   const [openKeyInterno, setOpenKeyInterno] = useState(null)
   const indiceAbierto = controlado && abierto != null ? rows.findIndex((r) => r[keyField] === abierto) : -1
@@ -42,6 +42,20 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
   }
   const [filasVisibles, quedanEnTabla, verMasEnTabla] = useTanda(rows, keyField, tanda ?? Infinity, indiceAbierto + 1)
   const esMovil = useEsMovil()
+  // Si la tabla no cabe en su caja (pantallas medianas, o la tabla dentro de
+  // una tarjeta), se pasa a tarjetas en vez de desplazarse de lado: la barra
+  // horizontal quedaba al final de la lista, donde nadie llegaba a verla.
+  const caja = useRef(null)
+  const [anchoCaja, setAnchoCaja] = useState(null)
+  useEffect(() => {
+    const el = caja.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setAnchoCaja(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const minimoTabla = Number((anchoMinimo.match(/\[(\d+)px\]/) || [])[1]) || 0
+  const noCabe = anchoCaja != null && anchoCaja < minimoTabla
   const columns = columnasCrudas.map(normalizarColumna)
   const expandable = typeof renderDetail === 'function'
   const cols = expandable
@@ -75,8 +89,9 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
     }, 0)
   }
 
-  if (esMovil) {
+  if (esMovil || noCabe) {
     return (
+      <div ref={caja}>
       <Tarjetas
         columns={columns}
         rows={rows}
@@ -88,12 +103,14 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
         toggle={toggle}
         registrar={registrar}
         cerrarYVolver={cerrarYVolver}
+        cuerpoTarjeta={cuerpoTarjeta}
       />
+      </div>
     )
   }
 
   return (
-    <div>
+    <div ref={caja}>
       <div className="overflow-x-auto">
         <table className={`w-full ${anchoMinimo} text-cuerpo`}>
           <thead>
@@ -106,7 +123,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                   // 2 px fuera de una pantalla de 1366 (nov 2026).
                   className={`px-3 pb-2.5 font-semibold text-nota align-bottom
                               text-textSecondary text-left
-                              border-b border-textPrimary/80 ${c.className || ''}`}
+                              border-b border-border ${c.className || ''}`}
                 >
                   {c.header}
                 </th>
@@ -139,7 +156,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                         {/* Barra que se despliega desde la izquierda al pasar el cursor */}
                         {ci === 0 && (
                           <span
-                            className={`absolute left-0 top-0 bottom-0 w-[2px] bg-textPrimary origin-top
+                            className={`absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-primary origin-top
                                         transition-transform duration-200 ease-out
                                         ${isOpen ? 'scale-y-100' : 'scale-y-0 group-hover:scale-y-100'}`}
                           />
@@ -162,7 +179,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
                   </tr>
                   {expandable && isOpen && (
                     <tr className="bg-muted border-b border-border">
-                      <td colSpan={cols.length} className="px-3 pb-6 pt-2">
+                      <td colSpan={cols.length} className="px-2 pb-6 pt-1">
                         {renderDetail(row)}
                         <BotonOcultar onClick={() => cerrarYVolver(key)} />
                       </td>
@@ -190,10 +207,20 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
 // Sin configuración por página: la columna "#" va de prefijo, la primera
 // columna de datos es el título y el resto se lee como "etiqueta: valor".
 // Las columnas sin encabezado (un semáforo, un enlace) van sin etiqueta.
-function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver }) {
+const VALOR_PRINCIPAL = /^valor( del contrato| registrado| total| actual)?$/i
+
+// `cuerpoTarjeta(row)`: en un ranking, reemplaza la cifra y los datos de la
+// tarjeta por un armado propio (p. ej. una barra frente al país).
+function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver, cuerpoTarjeta }) {
   const rango = columns.find((c) => c.header === '#')
   const datos = columns.filter((c) => c !== rango)
-  const [titulo, ...resto] = datos
+  const [titulo, ...demas] = datos
+  // El valor del contrato va destacado bajo el título, no como una cifra más
+  // entre las de abajo: es lo primero que se compara de un contrato al otro.
+  // Solo las columnas que son "el" valor; "Valor original", "Valor añadido" o
+  // "Valor sin ejecutar" siguen abajo, con las demás.
+  const valor = demas.find((c) => c.destacar || VALOR_PRINCIPAL.test(c.header || ''))
+  const resto = demas.filter((c) => c !== valor)
   const celda = (c, row) => (c.render ? c.render(row) : row[c.key] ?? '—')
 
   // De a TANDA tarjetas (ver useTanda). Una tarjeta ocupa lo que tres filas
@@ -207,7 +234,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
         Con solo una línea fina entre filas —el tratamiento de la tabla— en el
         teléfono no se distinguía dónde terminaba un contrato y empezaba el
         siguiente: sin columnas alineadas, la línea sola no arma lectura. */}
-    <ul className="space-y-3">
+    <ul className={rango ? 'space-y-2' : 'space-y-3'}>
       {visiblesRows.map((row, i) => {
         const key = `${row[keyField] ?? 'row'}-${i}`
         const isOpen = openKey === key
@@ -216,11 +243,22 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
             key={key}
             ref={registrar(key)}
             data-fila={row[keyField]}
-            className={`border ${isOpen ? 'border-textPrimary bg-muted' : 'border-textPrimary/25 bg-bg'}`}
+            className={`tarjeta-fila rounded-xl overflow-hidden ${isOpen ? 'abierta' : ''}`}
           >
             <div
-              onClick={renderDetail ? () => toggle(key) : undefined}
-              className={`p-4 ${renderDetail ? 'cursor-pointer active:bg-muted' : ''}`}
+              // En un ranking sin detalle, toda la tarjeta lleva al perfil del
+              // nombre: en el teléfono el enlace azul solo era un blanco chico.
+              onClick={
+                renderDetail
+                  ? () => toggle(key)
+                  : rango
+                    ? (e) => {
+                        if (e.target.closest('a, button, [data-sin-clic]')) return
+                        e.currentTarget.querySelector('a')?.click()
+                      }
+                    : undefined
+              }
+              className={`${rango ? 'px-4 py-3' : 'p-4'} ${renderDetail || rango ? 'cursor-pointer' : ''}`}
             >
               {/* Los render de escritorio acotan el ancho (max-w-[200px]) y
                   truncan el objeto a una línea para que la tabla no crezca.
@@ -228,12 +266,64 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   perdida: se anulan ambos, con un tope de tres líneas para que
                   un objeto larguísimo no se coma la tarjeta (completo, en el
                   detalle). */}
+              {rango ? (
+                // Ranking: una tarjeta baja. Puesto, nombre y valor en el mismo
+                // renglón, y los demás datos seguidos en uno solo debajo. Con el
+                // armado de las tarjetas de contrato (valor grande y una rejilla
+                // de datos) cada puesto ocupaba un tercio de la pantalla, y en un
+                // ranking lo que se hace es recorrer la lista de arriba abajo.
+                // Un `cuerpoTarjeta` va debajo a todo el ancho, no sangrado
+                // bajo el nombre: en el teléfono esa sangría le quitaba espacio.
+                <div className="[&_*]:max-w-none">
+                <div className="flex items-start gap-3">
+                  <span className="min-w-[1.75rem] h-7 px-1.5 inline-flex items-center justify-center rounded-full
+                                   bg-primary/10 text-primary text-nota font-bold tabular-nums shrink-0">
+                    {celda(rango, row)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-3 pt-[3px]">
+                      <div className="min-w-0 flex-1 text-cuerpo font-semibold leading-snug break-words [&_.text-nota]:font-normal">
+                        {celda(titulo, row)}
+                      </div>
+                      {valor && !cuerpoTarjeta && (
+                        <div className="shrink-0 text-cuerpo font-extrabold text-primary tabular-nums text-right [&_.text-micro]:hidden [&_.text-nota]:hidden [&_*]:!text-primary">
+                          <span className="sr-only">{valor.header}: </span>
+                          {celda(valor, row)}
+                        </div>
+                      )}
+                    </div>
+                    {!cuerpoTarjeta && resto.length > 0 && (
+                      // Los demás datos en dos columnas, cada uno con su
+                      // nombre corto a la izquierda y la cifra a la derecha.
+                      // Seguidos con puntos, cinco datos se leían como una
+                      // sola frase revuelta.
+                      <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-nota leading-snug">
+                        {resto.map((c) => (
+                          <div key={c.key} className="flex items-baseline justify-between gap-2 min-w-0">
+                            <dt className="text-textSecondary truncate">{c.corto || c.header}</dt>
+                            <dd className="m-0 shrink-0 font-semibold text-textPrimary tabular-nums [&_div]:inline [&_.text-micro]:hidden [&_.block]:hidden">
+                              {celda(c, row)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {renderDetail && (
+                      <div className="mt-2 text-nota font-semibold text-primary">
+                        {isOpen ? 'Ocultar detalle' : 'Ver detalle'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {cuerpoTarjeta && <div className="mt-2.5">{cuerpoTarjeta(row)}</div>}
+                </div>
+              ) : (
               <div className="flex items-start gap-3 [&_*]:max-w-none [&_.truncate]:whitespace-normal [&_.truncate]:line-clamp-3">
                 {rango && (
                   // El puesto en una casilla negra: es lo primero que se busca
                   // al bajar por un ranking.
-                  <span className="min-w-[1.75rem] h-7 px-1 inline-flex items-center justify-center
-                                   bg-textPrimary text-bg text-nota font-bold tabular-nums shrink-0">
+                  <span className="min-w-[1.75rem] h-7 px-1.5 inline-flex items-center justify-center rounded-full
+                                   bg-primary/10 text-primary text-nota font-bold tabular-nums shrink-0">
                     {celda(rango, row)}
                   </span>
                 )}
@@ -242,8 +332,15 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                     {celda(titulo, row)}
                   </div>
 
+                  {valor && (
+                    <div className="mt-2 text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+                      <span className="sr-only">{valor.header}: </span>
+                      {celda(valor, row)}
+                    </div>
+                  )}
+
                   {resto.length > 0 && (
-                    <dl className="mt-3 pt-3 border-t border-border grid grid-cols-2 gap-x-4 gap-y-3">
+                    <dl className="mt-2.5 pt-2.5 border-t border-border grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-4 gap-y-2">
                       {resto.map((c) => (
                         <div key={c.key} className="min-w-0">
                           {c.header && (
@@ -257,8 +354,12 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                           )}
                           {/* Las cifras en seminegrita: son lo que se compara
                               de una tarjeta a la siguiente. */}
+                          {/* Las aclaraciones que en la tabla van en renglón
+                              propio ("5 años", "en 12 prórrogas") siguen a la
+                              cifra en el mismo renglón, separadas por un punto:
+                              apiladas, cuatro datos ocupaban media pantalla. */}
                           <dd
-                            className={`m-0 text-cuerpo leading-snug break-words ${
+                            className={`m-0 text-cuerpo leading-snug break-words [&_.block]:inline [&_.block]:ml-1 [&_.block]:before:mr-1 [&_.block]:before:content-['·'] ${
                               (c.className || '').includes('tabular-nums') ? 'font-semibold tabular-nums' : ''
                             }`}
                           >
@@ -280,9 +381,10 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                   )}
                 </div>
               </div>
+              )}
             </div>
             {renderDetail && isOpen && (
-              <div className="px-4 pb-6">
+              <div className="pb-5">
                 {renderDetail(row)}
                 <BotonOcultar onClick={() => cerrarYVolver(key)} />
               </div>
@@ -319,8 +421,8 @@ function BotonVerMas({ quedan, tanda, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-4 w-full min-h-[44px] border border-textPrimary text-cuerpo font-semibold
-                 hover:bg-textPrimary hover:text-bg transition-colors"
+      className="mt-4 w-full min-h-[44px] rounded-full border border-border text-cuerpo font-semibold text-primary
+                 hover:border-primary hover:bg-primary/5 transition-colors"
     >
       Ver {Math.min(tanda, quedan)} más · quedan {quedan.toLocaleString('es-CO')}
     </button>
@@ -337,8 +439,8 @@ function BotonOcultar({ onClick }) {
         onClick()
       }}
       className="mt-5 w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 inline-flex items-center justify-center gap-1.5
-                 border border-textPrimary/30 text-cuerpo font-semibold text-textPrimary
-                 hover:bg-textPrimary hover:text-bg transition-colors"
+                 rounded-full border border-border text-cuerpo font-semibold text-primary
+                 hover:border-primary hover:bg-primary/5 transition-colors"
     >
       Ocultar detalle
       <Icon name="chevronAbajo" className="h-4 w-4 rotate-180" />

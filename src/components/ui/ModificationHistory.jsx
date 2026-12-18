@@ -1,5 +1,6 @@
 import { useModificaciones } from '../../hooks/useModificaciones'
-import { formatCOP, formatDate, formatPct } from '../../lib/formatters'
+import { useState } from 'react'
+import { formatCOP, formatFechaCorta, formatPct } from '../../lib/formatters'
 import { enMs, diasEntre } from '../../lib/adiciones'
 import { Methodology } from './Methodology'
 
@@ -9,6 +10,7 @@ export function ModificationHistory({
   idContrato, plazoOriginal = null, diasAcumulados = null, prorrogas = null, finOriginal = null,
 }) {
   const q = useModificaciones(idContrato)
+  const [verTexto, setVerTexto] = useState(false)
 
   if (q.isLoading) {
     return (
@@ -98,60 +100,75 @@ export function ModificationHistory({
   const pctDiasTotal =
     plazoOriginal > 0 && diasTotales > 0 ? Math.round((diasTotales / plazoOriginal) * 100) : null
 
+  // Vista compacta: un renglón por modificación con lo que cambió (días,
+  // plata, valor resultante). El texto de cada una, que suele ser largo, se
+  // abre a pedido.
+  const hayTexto = conAdicion.some((m) => m.razon)
   return (
     <div>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
-        <span className="text-nota text-warning">
-          Historial de modificaciones ({mods.length})
-        </span>
-        <span className="text-nota text-textSecondary">
-          {diasTotales > 0 && (
-            <>
-              {diasTotales.toLocaleString('es-CO')} días de prórroga
-              {pctDiasTotal != null && ` (+${pctDiasTotal}% del plazo original)`}
-              {prorrogasTotales > 0 && ` en ${prorrogasTotales} prórroga${prorrogasTotales === 1 ? '' : 's'}`}
-              {' · '}
-            </>
-          )}
-          valor final {formatCOP(valorFinal)}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
+        <h4 className="text-cuerpo font-bold text-textPrimary">
+          Modificaciones <span className="text-textSecondary font-semibold">({mods.length})</span>
+        </h4>
+        {hayTexto && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setVerTexto((v) => !v) }}
+            aria-expanded={verTexto}
+            className="text-nota font-semibold text-primary enlace-visible"
+          >
+            {verTexto ? 'Ocultar el detalle' : 'Ver el detalle de cada una'}
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2 mb-3 text-nota">
+        {diasTotales > 0 && (
+          <span className="rounded-full bg-warning/15 text-warning font-semibold px-2.5 py-0.5">
+            +{diasTotales.toLocaleString('es-CO')} días
+            {pctDiasTotal != null && ` · +${pctDiasTotal}% del plazo`}
+            {prorrogasTotales > 0 && ` · ${prorrogasTotales} prórroga${prorrogasTotales === 1 ? '' : 's'}`}
+          </span>
+        )}
+        <span className="rounded-full bg-surface text-textSecondary px-2.5 py-0.5">
+          Valor final <b className="font-semibold text-textPrimary">{formatCOP(valorFinal)}</b>
         </span>
       </div>
 
-      <ol className="space-y-3 border-l border-border pl-4">
+      <ol className="divide-y divide-border border-y border-border">
         {conAdicion.map((m) => (
-          <li key={m.id} className="relative">
-            <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-warning" />
-            <div className="flex flex-wrap items-center gap-2 text-cuerpo">
-              <span className="text-textPrimary font-medium">{formatDate(m.fecha)}</span>
-              {m.efectiva === false ? (
-                <span className="rounded bg-muted text-textSecondary px-2 py-0.5 text-nota whitespace-nowrap">
-                  declara +{m.dias.toLocaleString('es-CO')} días, pero no amplió el plazo
-                </span>
-              ) : (
-                m.diasMostrar > 0 && (
-                  <span className="rounded bg-warning/15 text-warning px-2 py-0.5 text-nota whitespace-nowrap">
-                    +{m.diasMostrar.toLocaleString('es-CO')} días
-                    {m.pctDias != null && <span className="opacity-80"> · +{formatPct(m.pctDias, 0)}</span>}
-                    {m.efectiva === true && m.diasReales !== m.dias && (
-                      <span className="opacity-80"> (SECOP declara +{m.dias.toLocaleString('es-CO')})</span>
-                    )}
+          <li key={m.id} className="py-2">
+            <div className="grid grid-cols-[5.5rem_1fr] sm:grid-cols-[6.5rem_1fr_auto] items-baseline gap-x-3 gap-y-1 text-nota">
+              <span className="font-semibold text-textPrimary tabular-nums">{formatFechaCorta(m.fecha)}</span>
+              <span className="flex flex-wrap gap-1.5">
+                {m.efectiva === false ? (
+                  m.dias > 0 && <span className="text-textSecondary">Declara +{m.dias.toLocaleString('es-CO')} días, pero no amplió el plazo</span>
+                ) : (
+                  m.diasMostrar > 0 && (
+                    <span className="rounded-full bg-warning/15 text-warning font-semibold px-2 whitespace-nowrap">
+                      +{m.diasMostrar.toLocaleString('es-CO')} días
+                      {m.pctDias != null && <span className="font-normal"> · +{formatPct(m.pctDias, 0)}</span>}
+                    </span>
+                  )
+                )}
+                {m.adicionValor > 0 && (
+                  <span className="rounded-full bg-danger/10 text-danger font-semibold px-2 whitespace-nowrap">
+                    +{formatCOP(m.adicionValor)}
+                    {m.pctValor != null && <span className="font-normal"> · +{formatPct(m.pctValor, 0)}</span>}
                   </span>
-                )
-              )}
-              {m.adicionValor > 0 && (
-                <span className="rounded bg-danger/15 text-danger px-2 py-0.5 text-nota whitespace-nowrap">
-                  +{formatCOP(m.adicionValor)}
-                  {m.pctValor != null && <span className="opacity-80"> · +{formatPct(m.pctValor, 0)}</span>}
-                </span>
-              )}
-              <span className="rounded bg-muted text-textSecondary px-2 py-0.5 text-nota whitespace-nowrap">
-                Valor del contrato: {formatCOP(m.valorResultante)}
+                )}
+                {!(m.diasMostrar > 0) && !(m.adicionValor > 0) && !(m.efectiva === false && m.dias > 0) && (
+                  <span className="text-textSecondary">Sin cambio de plazo ni de valor</span>
+                )}
+              </span>
+              <span className="col-start-2 sm:col-start-auto text-textSecondary tabular-nums sm:text-right whitespace-nowrap">
+                Queda en <b className="font-semibold text-textPrimary">{formatCOP(m.valorResultante)}</b>
               </span>
             </div>
-            {m.razon && (
-              <p className="mt-1 text-nota text-textSecondary leading-relaxed">
-                {m.razon.length > 260 ? m.razon.slice(0, 260) + '…' : m.razon}
-              </p>
+            {verTexto && (
+              <div className="mt-1 sm:ml-[7.25rem] text-nota text-textSecondary leading-relaxed">
+                {m.efectiva === true && m.diasReales !== m.dias && <p>SECOP declara +{m.dias.toLocaleString('es-CO')} días.</p>}
+                {m.razon && <p>{m.razon}</p>}
+              </div>
             )}
           </li>
         ))}

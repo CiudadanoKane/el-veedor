@@ -1,17 +1,22 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { limpiarNombre } from '../../lib/textoVisible'
 import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { Methodology } from '../ui/Methodology'
 import { Segmented } from '../ui/Segmented'
+import { OpcionesCompactas } from '../ui/Pestanas'
 import { FilaControl } from '../ui/FilaControl'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useEjecucionContratistas, UMBRAL_CONTRATOS, METRICAS,
 } from '../../hooks/useEjecucionContratistas'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
-import { formatCOP, formatPct } from '../../lib/formatters'
-import { PESTANAS_ALERTAS } from '../../lib/pestanas'
+import { formatCOP, formatCOPCorto, formatPct, humanDuration, formatFechaCorta } from '../../lib/formatters'
+import { SecopLink } from '../ui/SecopLink'
+import { detalleProrrogasQueryOptions } from '../../lib/ejecucionContratistas'
+import { FilaPais } from '../ui/Tarjetas'
 
 // Índice de ejecución de contratistas.
 //
@@ -35,6 +40,87 @@ function tonoRelativo(valor, referencia) {
   return 'text-textPrimary'
 }
 
+// Tarjeta de «Quién más prorroga» en el teléfono.
+//  1. La métrica elegida en «Ordenar por», como barra frente al país.
+//  2. Cuánto se alargan sus plazos, en una línea: días añadidos por cada 100
+//     pactados (una barra para esto no aportaba más que la cifra).
+//  3. «Ver detalle»: todos los datos con su nombre completo y de dónde salen,
+//     para que se pueda comprobar la cifra sin ir a la tabla de escritorio.
+const BARRA_METRICA = {
+  prorroga: (r, ref) => ({ etiqueta: 'Con prórroga', detalle: `${n(r.prorrogados)} de ${n(r.total)}`, valor: r.tasaProrroga, pais: ref?.tasaProrroga }),
+  cuantia: (r, ref) => ({ etiqueta: 'Dinero prorrogado', detalle: `${formatCOPCorto(r.valorProrrogado)} de ${formatCOPCorto(r.valorTotal)}`, valor: r.tasaCuantia, pais: ref?.tasaCuantia }),
+  excesiva: (r, ref) => ({ etiqueta: 'Duplicaron su plazo', detalle: `${n(r.excesivas)} de ${n(r.total)}`, valor: r.tasaExcesiva, pais: ref?.tasaExcesiva }),
+}
+function n(v) { return (v ?? 0).toLocaleString('es-CO') }
+
+function TarjetaProrroga({ r, metrica, referencia, intensidadPais, filters }) {
+  const [abierto, setAbierto] = useState(false)
+  const extra = useQuery({ ...detalleProrrogasQueryOptions(r.documento, filters), enabled: abierto && !!r.documento })
+  // El detalle se queda en la prórroga, que es de lo que trata el ranking.
+  const dias = (d) => `${n(d)} ${d === 1 ? 'día' : 'días'}${d >= 60 ? ` (${humanDuration(d)})` : ''}`
+  const filas = [
+    ['Contratos con prórroga', `${n(r.prorrogados)} de ${n(r.total)} (${formatPct(r.tasaProrroga, 1)})`],
+    extra.data && ['Entidades donde prorrogó', n(extra.data.entidades)],
+    r.diasAnadidos != null && ['Días añadidos en total', dias(r.diasAnadidos)],
+    r.diasAnadidos != null && r.prorrogados > 0 && ['En promedio, por contrato prorrogado', dias(Math.round(r.diasAnadidos / r.prorrogados))],
+  ].filter(Boolean)
+  const mayor = extra.data?.mayor
+  return (
+    <div>
+      <FilaPais {...BARRA_METRICA[metrica](r, referencia)} tono="warning" />
+      <p className="m-0 mt-2 text-nota text-textSecondary leading-snug">
+        Por cada 100 días pactados se añadieron{' '}
+        <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(Math.max(0, r.intensidad ?? 0)))}</b>
+        {intensidadPais != null && <> · País: <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(intensidadPais))}</b></>}
+      </p>
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
+        className="mt-2 text-nota font-semibold text-primary inline-flex items-center gap-1"
+      >
+        {abierto ? 'Ocultar detalle' : 'Ver detalle'}
+        <span aria-hidden="true" className={`text-[9px] transition-transform ${abierto ? 'rotate-180' : ''}`}>▼</span>
+      </button>
+      {abierto && (
+        <div data-sin-clic className="mt-2 pt-2 border-t border-border">
+          <dl className="m-0 space-y-1 text-nota">
+            {filas.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="text-textSecondary min-w-0 flex-1">{k}</dt>
+                <dd className="m-0 max-w-[55%] font-semibold text-textPrimary tabular-nums text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-2.5 rounded-lg bg-surface px-3 py-2.5 text-nota">
+            <p className="m-0 font-semibold text-textPrimary">
+              La prórroga más larga{mayor ? <>: <span className="text-warning tabular-nums">{dias(mayor.daysAdded)}</span></> : ''}
+            </p>
+            {extra.isLoading && <p className="m-0 mt-1 text-textSecondary">Buscando el contrato…</p>}
+            {extra.isError && <p className="m-0 mt-1 text-textSecondary">No se pudo consultar el contrato.</p>}
+            {mayor && (
+              <>
+                <p className="m-0 mt-1 text-textSecondary leading-snug line-clamp-2">
+                  {mayor.description || mayor.object || 'Sin objeto registrado'}
+                </p>
+                <p className="m-0 mt-1 text-textSecondary leading-snug">
+                  {limpiarNombre(mayor.entityName)} · {formatCOPCorto(mayor.contractValue)}
+                  {mayor.startDate && mayor.endDate && <> · {formatFechaCorta(mayor.startDate)} a {formatFechaCorta(mayor.endDate)}</>}
+                </p>
+                {mayor.processUrl && <div className="mt-1.5"><SecopLink url={mayor.processUrl} /></div>}
+              </>
+            )}
+          </div>
+          <p className="m-0 mt-2 text-micro text-textSecondary leading-snug">
+            Se cuentan solo los contratos de SECOP II cuyo plazo ya terminó, porque en
+            los que siguen en curso todavía no se sabe si se van a prorrogar.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function IndiceEjecucion() {
   const { filters } = useFilters()
   const [extremo, setExtremo] = useState('peor')
@@ -42,9 +128,23 @@ export function IndiceEjecucion() {
   const query = useEjecucionContratistas(filters, extremo, metrica)
 
   const referencia = query.data?.referencia
+  // Días añadidos por 100 pactados en el país: con un lugar elegido no se
+  // calcula en vivo (ver ejecucionContratistas.js); se lee del precálculo.
+  const paisPrecalculado = useQuery({
+    queryKey: ['ejecucion', 'intensidad-pais'],
+    queryFn: () =>
+      fetch('/ejecucion-contratistas.json')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((d) => d?.tablas?.peor?.prorroga?.referencia?.intensidad ?? null)
+        .catch(() => null),
+    staleTime: Infinity,
+    enabled: referencia != null && referencia.intensidad == null,
+  })
 
-  const columnaTasa = (clave, conteo, encabezado, refValor, destacada) => ({
+  const columnaTasa = (clave, conteo, encabezado, refValor, destacada, corto) => ({
     key: clave,
+    corto,
+    destacar: destacada,
     header: encabezado,
     className: 'text-right tabular-nums',
     render: (r) => (
@@ -60,15 +160,17 @@ export function IndiceEjecucion() {
   })
 
   const colProrroga = (d) =>
-    columnaTasa('tasaProrroga', 'prorrogados', 'Necesitaron prórroga', referencia?.tasaProrroga, d)
+    columnaTasa('tasaProrroga', 'prorrogados', 'Necesitaron prórroga', referencia?.tasaProrroga, d, 'Con prórroga')
   const colExcesiva = (d) =>
-    columnaTasa('tasaExcesiva', 'excesivas', 'Plazo más que duplicado', referencia?.tasaExcesiva, d)
+    columnaTasa('tasaExcesiva', 'excesivas', 'Plazo más que duplicado', referencia?.tasaExcesiva, d, 'Plazo ×2')
 
   // La misma prórroga, medida sobre el dinero. Un contratista puede prorrogar
   // pocos contratos y casi toda su cuantía si los grandes son los que se
   // extienden — y esa diferencia es justo lo que la tasa por número esconde.
   const colCuantia = (d) => ({
     key: 'tasaCuantia',
+    destacar: d,
+    corto: 'Del valor',
     header: 'Del valor contratado',
     className: 'text-right tabular-nums',
     render: (r) => (
@@ -87,6 +189,11 @@ export function IndiceEjecucion() {
     ),
   })
 
+  const intensidadPais = referencia?.intensidad ?? paisPrecalculado.data
+  const tarjeta = (r) => (
+    <TarjetaProrroga r={r} metrica={metrica} referencia={referencia} intensidadPais={intensidadPais} filters={filters} />
+  )
+
   const columns = [
     { key: 'rank', header: '#', className: 'text-textSecondary tabular-nums', render: (r) => r._rank },
     {
@@ -98,7 +205,7 @@ export function IndiceEjecucion() {
             to={`/contratista/${encodeURIComponent(r.documento)}`}
             className="font-semibold enlace-perfil enlace-visible"
           >
-            {r.nombre || '(sin nombre)'}
+            {limpiarNombre(r.nombre) || '(sin nombre)'}
           </Link>
           <div className="text-nota text-textSecondary">
             {etiquetaDocumento(r.tipoDocumento)}:{' '}
@@ -116,6 +223,7 @@ export function IndiceEjecucion() {
     {
       key: 'intensidad',
       header: 'Días añadidos por 100 pactados',
+      corto: 'Días añadidos /100',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className="text-textPrimary">
@@ -126,6 +234,7 @@ export function IndiceEjecucion() {
     {
       key: 'tasaSinEjecutar',
       header: 'Valor sin ejecutar',
+      corto: 'Sin ejecutar',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className={r.tasaSinEjecutar >= 50 ? 'text-warning font-medium' : 'text-textPrimary'}>
@@ -137,6 +246,7 @@ export function IndiceEjecucion() {
       // La columna decisiva para leer el resto con honestidad.
       key: 'entidades',
       header: 'Entidades distintas',
+      corto: 'Entidades',
       className: 'text-right tabular-nums',
       render: (r) => (
         <span className={r.entidades <= 2 ? 'text-textSecondary' : 'text-textPrimary font-medium'}>
@@ -163,42 +273,36 @@ export function IndiceEjecucion() {
       </FilaControl>
 
       <FilaControl etiqueta="Ordenar por:" className="mb-2">
-        <Segmented
+        <OpcionesCompactas
           value={metrica}
           onChange={setMetrica}
           options={Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))}
         />
       </FilaControl>
-      {/* Qué mide la opción elegida, a la vista y no dentro de la
-          metodología: es lo que hace falta para leer la tabla. */}
-      <p className="text-cuerpo text-textSecondary mb-5 max-w-2xl leading-snug">
-        {METRICAS[metrica]?.explicacion}
+      {/* Qué mide la cifra destacada y la vara del país, en un solo renglón:
+          en dos párrafos dejaban el primer contratista fuera de la pantalla del
+          teléfono. La explicación larga quedó en la metodología. */}
+      <p className="text-nota sm:text-cuerpo text-textSecondary mb-3 sm:mb-4 max-w-3xl leading-snug">
+        {METRICAS[metrica]?.corta}
+        {referencia?.[METRICAS[metrica]?.referencia] != null && (
+          <>
+            {' · '}País:{' '}
+            <strong className="font-semibold text-textPrimary">
+              {formatPct(referencia[METRICAS[metrica].referencia], METRICAS[metrica].decimales)}
+            </strong>
+          </>
+        )}
       </p>
 
-      {referencia && (
-        <div className="mb-5 max-w-3xl">
-          <p className="text-lectura text-textSecondary font-light leading-relaxed">
-            En el conjunto del país,{' '}
-            <strong className="font-semibold text-textPrimary">
-              {formatPct(referencia.tasaProrroga, 1)}
-            </strong>{' '}
-            de los contratos evaluables necesitó una prórroga, y{' '}
-            <strong className="font-semibold text-textPrimary">
-              {formatPct(referencia.tasaExcesiva, 2)}
-            </strong>{' '}
-            se prorrogó por más tiempo del que se había pactado —su plazo más que se
-            duplicó—. Esas son las varas para
-            leer la tabla.
-          </p>
-          <p className="text-cuerpo text-textPrimary mt-3 leading-relaxed">
-            <strong>Mira siempre la última columna.</strong> Un patrón frente a decenas de
-            entidades distintas dice algo del contratista; el mismo patrón frente a una o
-            dos dice más de esa relación concreta que de él.
-          </p>
-        </div>
-      )}
-
       <Methodology>
+        {METRICAS[metrica]?.explicacion}
+        <br />
+        <br />
+        <strong>Mira siempre la última columna.</strong> Un patrón frente a decenas de
+        entidades distintas dice algo del contratista; el mismo patrón frente a una o
+        dos dice más de esa relación concreta que de él.
+        <br />
+        <br />
         Mide <strong>prórrogas de plazo</strong>, no incumplimientos. Es una elección
         deliberada, y la tomamos después de comparar las dos alternativas con los datos:
         al ordenar por "contratos vencidos que nadie cerró", cinco de los veinte peores
@@ -258,17 +362,6 @@ export function IndiceEjecucion() {
       {/* Pareja de esta vista en la otra sección: aquí "qué contratista
           prorroga más seguido", allá "qué contratos se alargaron más". Mismo
           fenómeno, unidad distinta. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Esto compara <strong>actores</strong>. Para ver los contratos concretos que más se
-        alargaron, uno por uno,{' '}
-        <Link
-          to={`/alertas?t=${PESTANAS_ALERTAS.adiciones}`}
-          className="text-primary font-semibold enlace-sutil"
-        >
-          abre Adiciones de plazo en Alertas
-        </Link>
-        .
-      </p>
 
       <div className="mt-4">
         <QueryState query={query} empty="Sin contratistas que superen el mínimo de contratos.">
@@ -283,6 +376,7 @@ export function IndiceEjecucion() {
                 columns={columns}
                 rows={data.contratistas.map((c, i) => ({ ...c, _rank: i + 1 }))}
                 keyField="_rank"
+                cuerpoTarjeta={tarjeta}
               />
             )
           }

@@ -44,7 +44,7 @@ function Select({ etiqueta, value, onChange, options, loading, placeholder, disa
   )
 }
 
-export function BarraFiltro() {
+export function BarraFiltro({ className = '' }) {
   const { filters, setFilter, clearFilters } = useFilters()
   const departamentos = useDepartamentos()
   const ciudades = useCiudades(filters.department)
@@ -63,7 +63,7 @@ export function BarraFiltro() {
   // una caja blanca sobre fondo oscuro. En móvil el orden del DOM manda y sigue
   // debajo, que es donde cabe.
   return (
-    <div className="flex items-center gap-x-3 gap-y-1 flex-wrap pb-2.5 lg:py-2.5 lg:shrink-0 lg:order-1">
+    <div className={`flex items-center gap-x-3 gap-y-1 flex-wrap pb-2.5 lg:py-2.5 lg:shrink-0 lg:order-1 ${className}`}>
       <span className="hidden sm:inline text-nota text-sideSoft font-semibold">
         Viendo
       </span>

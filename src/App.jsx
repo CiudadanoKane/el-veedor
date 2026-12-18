@@ -10,12 +10,10 @@ import { lazy } from 'react'
 // compartido en un chat —con datos móviles— es justo quien más lo pagaba.
 const pagina = (cargar, nombre) => lazy(() => cargar().then((m) => ({ default: m[nombre] })))
 const Dashboard = pagina(() => import('./pages/Dashboard'), 'Dashboard')
-const Noticias = pagina(() => import('./pages/Noticias'), 'Noticias')
 const Buscar = pagina(() => import('./pages/Buscar'), 'Buscar')
 const Alertas = pagina(() => import('./pages/Alertas'), 'Alertas')
 const Errores = pagina(() => import('./pages/Errores'), 'Errores')
 const Rankings = pagina(() => import('./pages/Rankings'), 'Rankings')
-const ConstructorGraficos = pagina(() => import('./pages/ConstructorGraficos'), 'ConstructorGraficos')
 const Contratista = pagina(() => import('./pages/Contratista'), 'Contratista')
 const Entidad = pagina(() => import('./pages/Entidad'), 'Entidad')
 const Aprender = pagina(() => import('./pages/Aprender'), 'Aprender')
@@ -49,16 +47,10 @@ function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
-            {/* "Señales del día" se llamaba "Noticias", y con la búsqueda en la
-                prensa el nombre se confundía con noticias de verdad (oct 2026).
-                La ruta vieja redirige, para no romper enlaces compartidos. */}
-            <Route path="senales" element={<Noticias />} />
-            <Route path="noticias" element={<Redirigir a="/senales" />} />
             <Route path="buscar" element={<Buscar />} />
             <Route path="alertas" element={<Alertas />} />
             <Route path="errores" element={<Errores />} />
             <Route path="rankings" element={<Rankings />} />
-            <Route path="constructor" element={<ConstructorGraficos />} />
             <Route path="contratista/:documento" element={<Contratista />} />
             <Route path="entidad/:nombre" element={<Entidad />} />
             <Route path="aprender" element={<Aprender />} />
@@ -75,6 +67,13 @@ function App() {
             {/* "Mi municipio" dejó de ser una página aparte: el Panorama toma
                 su forma cuando hay un departamento o municipio activo. */}
             <Route path="mi-municipio" element={<Redirigir a="/" />} />
+            {/* Secciones que se retiraron (dic 2026). "Señales del día" (antes
+                "Noticias") aportaba poco y variaba poco de un día a otro: va al
+                Panorama. "Graficar" se va a unir con el Buscador y la base de
+                datos: mientras tanto, al Buscador. */}
+            <Route path="senales" element={<Redirigir a="/" />} />
+            <Route path="noticias" element={<Redirigir a="/" />} />
+            <Route path="constructor" element={<Redirigir a="/buscar" />} />
           </Route>
         </Routes>
         </TourProvider>

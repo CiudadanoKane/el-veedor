@@ -6,10 +6,10 @@ import { BusquedaRapida } from './BusquedaRapida'
 import { BotonCompartir } from './BotonCompartir'
 import { NavInferior } from './NavInferior'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
-import { Icon } from '../ui/Icon'
 import { TextoPlegable } from '../ui/TextoPlegable'
 import { AvisoFuenteIncompleta } from '../ui/AvisoFuenteIncompleta'
 import { useFilters } from '../../context/FiltersContext'
+import { nombreCiudad } from '../../lib/nombreLugar'
 
 // Secciones donde el ámbito geográfico significa algo. Se deja fuera el manual
 // de la plataforma (Aprende, Metodología, Escríbenos) y los perfiles de un
@@ -20,7 +20,14 @@ const SIN_FILTRO = ['/aprender', '/transparencia', '/reportar', '/contratista/',
 export function Layout() {
   const { pathname } = useLocation()
   const [menuAbierto, setMenuAbierto] = useState(false)
-  const { rutaConAmbito } = useFilters()
+  const { rutaConAmbito, filters } = useFilters()
+  // En el teléfono el lugar va en una pastilla dentro del renglón de búsqueda
+  // y los dos selectores se abren al tocarla: en dos renglones, la banda negra
+  // ocupaba 110 px antes de llegar al contenido.
+  const [lugarAbierto, setLugarAbierto] = useState(false)
+  const nombreLugar = filters.city
+    ? nombreCiudad(filters.city, filters.department)
+    : filters.department || 'Colombia'
 
   const conFiltro = !SIN_FILTRO.some((p) => pathname.startsWith(p))
   // En el buscador no se repite: ahí manda su propia caja, con filtros
@@ -61,6 +68,7 @@ export function Layout() {
     return () => window.removeEventListener('scroll', alMover)
   }, [])
   useEffect(() => setCabeceraOculta(false), [pathname, menuAbierto])
+  useEffect(() => setLugarAbierto(false), [pathname, filters.city])
 
   // Cada página nueva empieza arriba. Un SPA no lo hace solo: el documento es
   // el mismo, así que al tocar "Rankings" en la barra de abajo desde la mitad
@@ -149,8 +157,8 @@ export function Layout() {
             cabeceraOculta && !menuAbierto ? '-translate-y-full' : ''
           }`}
         >
-          <div className="px-4 sm:px-8 lg:px-14 lg:flex lg:items-center lg:gap-8">
-            <div className="flex items-center gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
+          <div className="px-4 sm:px-8 lg:px-8 xl:px-14 lg:flex lg:items-center lg:gap-5 xl:gap-8">
+            <div className="flex items-center gap-2 sm:gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
               <button
                 onClick={() => setMenuAbierto(true)}
                 /* El último paso de la guía lo usa como objetivo en móvil: el
@@ -185,30 +193,25 @@ export function Layout() {
 
               {conBusqueda && <BusquedaRapida onEnfoque={setBuscando} />}
 
-              {/* Atajo a "Graficar", con su nombre al lado: solo el ícono no
-                  se leía como una acción, sino como un adorno de la cabecera.
-                  El texto se oculta en el móvil más angosto (debajo de sm),
-                  donde ya compite con la búsqueda que ocupa el resto de la
-                  fila; el ícono solo sigue siendo reconocible ahí porque tiene
-                  el título como respaldo (tooltip / lector de pantalla). */}
-              <Link
-                to={rutaConAmbito('/constructor')}
-                aria-label="Graficar"
-                title="Graficar"
-                className={`toque shrink-0 flex items-center gap-1.5 text-sideSoft hover:text-sideActive p-1 ${apartar}`}
-              >
-                <Icon name="constructor" className="h-[18px] w-[18px]" />
-                <span className="hidden sm:inline text-cuerpo font-semibold whitespace-nowrap">
-                  Graficar
-                </span>
-              </Link>
+              {conFiltro && (
+                <button
+                  onClick={() => setLugarAbierto((v) => !v)}
+                  aria-expanded={lugarAbierto}
+                  aria-label={`Lugar: ${nombreLugar}. Cambiar`}
+                  className={`lg:hidden shrink-0 max-w-[7rem] inline-flex items-center gap-1 rounded-full
+                              border border-sideSoft/50 px-2 py-1 text-nota font-semibold text-sideActive ${apartar}`}
+                >
+                  <span className="truncate">{nombreLugar}</span>
+                  <span aria-hidden="true" className={`text-[9px] transition-transform ${lugarAbierto ? 'rotate-180' : ''}`}>▼</span>
+                </button>
+              )}
 
               <div className={`shrink-0 flex ${apartar}`}>
                 <BotonCompartir />
               </div>
             </div>
 
-            {conFiltro && <BarraFiltro />}
+            {conFiltro && <BarraFiltro className={lugarAbierto ? '' : 'max-lg:hidden'} />}
           </div>
         </div>
 
@@ -250,7 +253,7 @@ export function PageHeader({ title, subtitle, compacto = false }) {
     // búsqueda hecha), el título grande solo empuja lo que importa. En el
     // teléfono ni siquiera se ve (queda para lectores de pantalla): ahí el
     // título más chico seguía ocupando dos líneas antes de la caja.
-    <header className={compacto ? 'mb-4 max-md:sr-only' : 'mb-6 sm:mb-10'}>
+    <header className={compacto ? 'mb-4 max-md:sr-only' : 'mb-1 sm:mb-10'}>
       <h1
         className={`font-display text-titulo-1 font-extrabold text-textPrimary leading-[1.02] tracking-[-0.04em] ${
           compacto ? '' : 'md:text-hero'
@@ -259,7 +262,7 @@ export function PageHeader({ title, subtitle, compacto = false }) {
         {title}
       </h1>
       {subtitle && (
-        <TextoPlegable className="text-textSecondary mt-3 sm:mt-4 text-lectura sm:text-intro max-w-2xl leading-[1.55] font-light">
+        <TextoPlegable lineas={2} className="text-textSecondary mt-1.5 sm:mt-4 text-cuerpo sm:text-intro max-w-2xl leading-snug sm:leading-[1.55] sm:font-light">
           {subtitle}
         </TextoPlegable>
       )}

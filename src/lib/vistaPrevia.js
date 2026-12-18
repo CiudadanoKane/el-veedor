@@ -63,10 +63,6 @@ const SECCIONES = {
 }
 
 const PAGINAS = {
-  '/senales': {
-    titulo: 'Señales del día en la contratación',
-    descripcion: 'Las señales más llamativas del momento en la contratación pública, explicadas y con enlace a la evidencia.',
-  },
   '/aprender': {
     titulo: 'Aprende a leer la contratación',
     descripcion: 'Una guía para entender la contratación pública sin ser experto: cómo se ve lo normal, para reconocer lo raro.',
@@ -78,10 +74,6 @@ const PAGINAS = {
   '/reportar': {
     titulo: 'Escríbenos',
     descripcion: 'Si encuentras un error en El Veedor, queremos saberlo.',
-  },
-  '/constructor': {
-    titulo: 'Graficar la contratación',
-    descripcion: 'Arma tu propio gráfico de la contratación pública por territorio, sector o modalidad.',
   },
 }
 

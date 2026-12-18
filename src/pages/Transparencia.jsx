@@ -344,7 +344,7 @@ export function Transparencia() {
             <p>
               La tasa de plazo vencido compara los vencidos recientes con los contratos
               activos o recién vencidos: ellos mismos más los que tienen el plazo vigente.
-              Es la misma en el Panorama, el mapa, las ciudades y Graficar.
+              Es la misma en el Panorama, el mapa y las ciudades.
             </p>
             <p>
               El <strong>valor en riesgo</strong> es lo que falta por ejecutar en esos vencidos

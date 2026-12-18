@@ -207,6 +207,7 @@ async function cargarSecop2(nombre) {
                 count(distinct documento_proveedor) as contratistas,
                 min(fecha_de_firma) as desde, max(fecha_de_firma) as hasta,
                 sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia,
+                sum(case(${MODALIDADES_SIN_COMPETENCIA}, valor_del_contrato, true, 0)) as valor_sin_competencia,
                 ${columnasDefecto},
                 sum(case(${unir(ERRORES)}, 1, true, 0)) as errores,
                 sum(case(${unir(INCOMPLETOS)}, 1, true, 0)) as incompletos
@@ -261,7 +262,8 @@ async function cargarSecop1(filtro) {
       DS1,
       `SELECT count(uid) as n, sum(${VALOR_SECOP1_SOQL}) as valor,
               count(distinct identificacion_del_contratista) as contratistas,
-              sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', 1, true, 0)) as sin_competencia
+              sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', 1, true, 0)) as sin_competencia,
+              sum(case(modalidad_de_contratacion = '${esc(MODALIDAD_SIN_COMPETENCIA_SECOP1)}', ${VALOR_SECOP1_SOQL}, true, 0)) as valor_sin_competencia
        WHERE ${F1}`,
     ),
     socrataQuery(
@@ -338,6 +340,7 @@ function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
     valorTotal: numero(g.valor) + numero(g1.valor),
     // SECOP I no reporta ejecución financiera: "Pagado" solo cubre SECOP II.
     valorPagado: numero(g.pagado),
+    valorSecop2: numero(g.valor),
     // SECOP II si la entidad tiene contratos ahí: sumar las dos fuentes contaría
     // dos veces a quien está en ambas (INDER Medellín: 9.324 contra 7.148 reales)
     // y mezclaría dos formas de registrar la modalidad. Ver soqlGeneralesSecop1.
@@ -345,6 +348,9 @@ function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
     contratistasSecop1: entero(g1.contratistas),
     sinCompetencia: entero(totalSecop2 ? g.sin_competencia : g1.sin_competencia),
     baseCompetencia: totalSecop2 || totalSecop1,
+    // Misma fuente y base que el conteo (ver usePerfilContratista).
+    valorSinCompetencia: numero(totalSecop2 ? g.valor_sin_competencia : g1.valor_sin_competencia),
+    valorBaseCompetencia: numero(totalSecop2 ? g.valor : g1.valor),
     desde,
     hasta,
 
