@@ -47,7 +47,7 @@ const INDICE = [
 // Los conjuntos de datos de datos.gov.co que usa la plataforma.
 const FUENTES = [
   ['Contratos Electrónicos (SECOP II)', 'jbjy-vk9h', 'Fuente principal de todos los módulos'],
-  ['Contratos (SECOP I)', 'f789-7hwg', 'Contratación anterior a SECOP II: cifras del Panorama, buscador, evolución, vencidos, rankings y perfiles'],
+  ['Contratos (SECOP I)', 'f789-7hwg', 'Contratación anterior a SECOP II: cifras del Panorama, Investigar, evolución, vencidos, rankings y perfiles'],
   ['Modificaciones a contratos', 'u8cx-r425', 'Historial de adiciones y prórrogas de cada contrato. Solo cubre SECOP II'],
   ['Procesos de Contratación', 'p6dx-8zbt', 'Valor original, para calcular adiciones de costo'],
 ]
@@ -260,7 +260,7 @@ export function Transparencia() {
               "PRUEBA" y un solo registro de $25 billones, y el{' '}
               <strong>convenio de cofinanciación de la Línea 2 del Metro de Bogotá</strong>: fija
               aportes entre la Nación y el Distrito y no contrata a nadie. El convenio se
-              puede seguir encontrando en el Buscador.
+              puede seguir encontrando en Investigar.
             </p>
           </Regla>
 

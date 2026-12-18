@@ -11,6 +11,7 @@ import { lazy } from 'react'
 const pagina = (cargar, nombre) => lazy(() => cargar().then((m) => ({ default: m[nombre] })))
 const Dashboard = pagina(() => import('./pages/Dashboard'), 'Dashboard')
 const Buscar = pagina(() => import('./pages/Buscar'), 'Buscar')
+const Investigar = pagina(() => import('./pages/Investigar'), 'Investigar')
 const Alertas = pagina(() => import('./pages/Alertas'), 'Alertas')
 const Errores = pagina(() => import('./pages/Errores'), 'Errores')
 const Rankings = pagina(() => import('./pages/Rankings'), 'Rankings')
@@ -47,7 +48,10 @@ function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
-            <Route path="buscar" element={<Buscar />} />
+            <Route path="investigar" element={<Investigar />} />
+            <Route path="investigar/ampliada" element={<Buscar />} />
+            {/* Hasta dic 2026 la sección se llamó «Buscador», en /buscar: los enlaces viejos siguen. */}
+            <Route path="buscar" element={<Redirigir a="/investigar/ampliada" />} />
             <Route path="alertas" element={<Alertas />} />
             <Route path="errores" element={<Errores />} />
             <Route path="rankings" element={<Rankings />} />
@@ -73,7 +77,7 @@ function App() {
                 datos: mientras tanto, al Buscador. */}
             <Route path="senales" element={<Redirigir a="/" />} />
             <Route path="noticias" element={<Redirigir a="/" />} />
-            <Route path="constructor" element={<Redirigir a="/buscar" />} />
+            <Route path="constructor" element={<Redirigir a="/investigar" />} />
           </Route>
         </Routes>
         </TourProvider>

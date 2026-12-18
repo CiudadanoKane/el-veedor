@@ -55,7 +55,7 @@ export async function socrataQuery(datasetId, soql, { tiempoMaximo } = {}) {
 // Búsqueda de texto completo ($q). Va por parámetros separados porque $q no se
 // puede mezclar con $query, y usa el índice de texto de Socrata, mucho más
 // rápido que caseless_contains sobre campos de texto largo.
-export async function socrataBusqueda(datasetId, { q, where, select, group, order, limit, tiempoMaximo }) {
+export async function socrataBusqueda(datasetId, { q, where, select, group, order, limit, offset, tiempoMaximo }) {
   const params = new URLSearchParams()
   if (q) params.set('$q', q)
   if (where) params.set('$where', where)
@@ -63,5 +63,6 @@ export async function socrataBusqueda(datasetId, { q, where, select, group, orde
   if (group) params.set('$group', group)
   if (order) params.set('$order', order)
   if (limit) params.set('$limit', String(limit))
+  if (offset) params.set('$offset', String(offset))
   return pedir(`${BASE}/${datasetId}.json?${params}`, tiempoMaximo)
 }

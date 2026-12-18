@@ -100,7 +100,7 @@ function Proceso({ r }) {
   return (
     <div className="mt-3">
       <Link
-        to={`/buscar?${params}`}
+        to={`/investigar/ampliada?${params}`}
         className="toque inline-flex items-center gap-1 text-cuerpo font-semibold text-primary enlace-visible"
       >
         Ver el proceso {numero} en El Veedor →

@@ -26,7 +26,7 @@ const ITEMS = [
   { to: '/', label: 'Panorama', icono: 'dashboard', end: true },
   // El Buscador ocupa el puesto que dejó "Señales" (dic 2026): será la
   // herramienta central, unida con la base de datos y Graficar.
-  { to: '/buscar', label: 'Buscar', icono: 'lupa' },
+  { to: '/investigar', label: 'Investigar', icono: 'lupa' },
   { to: '/alertas', label: 'Alertas', icono: 'alerta' },
   { to: '/rankings', label: 'Rankings', icono: 'rankings' },
 ]

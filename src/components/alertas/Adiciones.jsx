@@ -208,7 +208,7 @@ export function AdicionesTiempo() {
         valores mayores a 3.650 días (errores de digitación) y los contratos de{' '}
         <strong>valor $0</strong>, aquí y en el conteo de arriba: son convenios sin
         recursos —préstamo de un inmueble, cooperación entre instituciones— y alargarlos
-        no compromete dinero público. Siguen apareciendo en el buscador.{' '}
+        no compromete dinero público. Siguen apareciendo en Investigar.{' '}
         <strong>Pulsa un contrato para ver el detalle y el historial completo de
         modificaciones.</strong>
         <br />

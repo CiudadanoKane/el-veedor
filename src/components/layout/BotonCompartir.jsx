@@ -46,7 +46,7 @@ function describirVista() {
   let que = titular
   if (pathname.startsWith('/entidad/')) que = `Perfil de la entidad ${titular}`
   else if (pathname.startsWith('/contratista/')) que = `Perfil del contratista ${titular}`
-  else if (pathname === '/buscar' && params.get('q')) que = `Búsqueda de contratos: «${params.get('q')}»`
+  else if (pathname.startsWith('/investigar') && params.get('q')) que = `Búsqueda de contratos: «${params.get('q')}»`
 
   const pestana = limpio(
     document.querySelector('[data-pestanas] [aria-pressed="true"]')?.innerText ||

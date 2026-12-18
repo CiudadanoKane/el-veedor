@@ -760,7 +760,7 @@ function RankingCategorias({ filters }) {
   // ver en qué. "Sin clasificar" no enlaza: no es un segmento.
   const { rutaConAmbito } = useFilters()
   const aSector = (r) =>
-    r.segmento !== '—' ? rutaConAmbito('/buscar', { segmento: r.segmento }) : null
+    r.segmento !== '—' ? rutaConAmbito('/investigar', { segmento: r.segmento }) : null
   const nombreSector = (r) => {
     const a = aSector(r)
     return a ? (
@@ -870,7 +870,7 @@ function RankingCategorias({ filters }) {
                               <FilasDetalle filas={[r.segmento !== '—' && ['Código UNSPSC (segmento)', r.segmento]]} />
                               {a && (
                                 <Link to={a} className="mt-2 inline-block text-nota font-semibold text-primary enlace-visible">
-                                  Ver estos contratos en el Buscador →
+                                  Ver estos contratos en Investigar →
                                 </Link>
                               )}
                             </>

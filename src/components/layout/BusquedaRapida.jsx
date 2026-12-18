@@ -29,7 +29,7 @@ export function BusquedaRapida({ onEnfoque }) {
     if (!limpio) return
     // ia=1: el texto se interpreta al llegar (ciudad, monto, fechas pasan a ser
     // filtros), igual que si se hubiera escrito en la caja del buscador.
-    navigate(rutaConAmbito('/buscar', { q: limpio, ia: '1' }))
+    navigate(rutaConAmbito('/investigar', { q: limpio, ia: '1' }))
     setTexto('')
     // Suelta el foco: cierra el teclado del teléfono y devuelve la cabecera a
     // su forma normal sobre la página de resultados.

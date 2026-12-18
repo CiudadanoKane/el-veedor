@@ -6,6 +6,7 @@ User-agent: *
 Disallow: /contratista/
 Disallow: /entidad/
 Disallow: /buscar
+Disallow: /investigar
 Disallow: /constructor
 Disallow: /api/
 Disallow: /*?
