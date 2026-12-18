@@ -411,7 +411,7 @@ export function Aprender() {
             Ver la metodología completa
           </Link>
           <Link
-            to="/buscar"
+            to="/investigar"
             className="inline-block border-2 border-border px-5 py-2.5 text-cuerpo font-bold
                        text-textPrimary hover:border-textPrimary transition-colors"
           >

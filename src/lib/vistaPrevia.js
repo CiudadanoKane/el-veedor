@@ -124,7 +124,7 @@ export function describirRuta(pathname, params = new URLSearchParams()) {
     }
   }
 
-  if (ruta === '/buscar') {
+  if (ruta === '/investigar' || ruta === '/buscar') {
     const q = (params.get('q') || '').trim()
     // Un enlace a un sector (desde "Qué se contrata") sin texto de búsqueda.
     const sector = !q && nombreSegmento(params.get('segmento'))
@@ -142,9 +142,9 @@ export function describirRuta(pathname, params = new URLSearchParams()) {
           imagen: { etiqueta: 'Búsqueda de contratos', principal: `«${q.slice(0, 80)}»`, detalle: lugar ? `En ${lugar}` : 'En SECOP I y II' },
         }
       : {
-          titulo: 'Buscador de contratos',
+          titulo: 'Investigar contratos públicos',
           descripcion: 'Busca contratos públicos por lo que sea: una obra, un municipio, un monto.',
-          imagen: { etiqueta: 'Buscador', principal: 'Busca cualquier contrato público', detalle: 'Una obra, un municipio, un monto' },
+          imagen: { etiqueta: 'Investigar', principal: 'Busca cualquier contrato público', detalle: 'Una obra, un municipio, un monto' },
         }
   }
 

@@ -65,7 +65,7 @@ export function SugerenciasBusqueda({ consultaPrensa, texto, filtrosGeo, activo 
         // Si la frase entera no estaba en SECOP, lo que se encontró es un
         // recorte suyo (ver recortesDeObra): se dice.
         detalle: `${o.recorteDe ? 'Parte del nombre oficial' : 'Nombre oficial'} ${segun}`,
-        href: `/buscar?${conLugar(new URLSearchParams({ q: o.frase }))}`,
+        href: `/investigar?${conLugar(new URLSearchParams({ q: o.frase }))}`,
       })
     } else {
       // Una empresa común solo se confirmó junto con la obra (ver
@@ -76,7 +76,7 @@ export function SugerenciasBusqueda({ consultaPrensa, texto, filtrosGeo, activo 
         etiqueta: nombre,
         cuantos: contratos(n, o.hayMas),
         detalle: `Contratista ${segun}`,
-        href: `/buscar?${new URLSearchParams({ q: o.tipo === 'empresa' ? o.obra : nombre, contratista: nombre })}`,
+        href: `/investigar?${new URLSearchParams({ q: o.tipo === 'empresa' ? o.obra : nombre, contratista: nombre })}`,
       })
     }
   }
@@ -86,7 +86,7 @@ export function SugerenciasBusqueda({ consultaPrensa, texto, filtrosGeo, activo 
       etiqueta: `«${b.frase}»`,
       cuantos: contratos(b.n),
       detalle: `Búsqueda sugerida ${segun}${nombreLugar ? `, contada en ${nombreLugar}` : ''}`,
-      href: `/buscar?${conLugar(new URLSearchParams({ q: b.frase }))}`,
+      href: `/investigar?${conLugar(new URLSearchParams({ q: b.frase }))}`,
     })
   }
   for (const r of noticias.data?.resultados ?? []) {
@@ -98,7 +98,7 @@ export function SugerenciasBusqueda({ consultaPrensa, texto, filtrosGeo, activo 
       etiqueta: `Proceso ${r.proceso.numero}`,
       cuantos: '',
       detalle: `Mencionado por ${r.fuente}`,
-      href: `/buscar?${params}`,
+      href: `/investigar?${params}`,
     })
   }
 

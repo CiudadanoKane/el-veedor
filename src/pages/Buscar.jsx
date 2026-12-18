@@ -85,7 +85,7 @@ function MarcosDelLugar({ lugar, nombreLugar, textos, buscado }) {
         {candidatos.map((c) => (
           <li key={c.id}>
             <Link
-              to={`/buscar?${new URLSearchParams({ q: c.id })}`}
+              to={`/investigar?${new URLSearchParams({ q: c.id })}`}
               className="text-cuerpo font-semibold text-primary enlace-visible leading-snug line-clamp-2"
             >
               {limpiarTexto(c.description)}
@@ -1101,9 +1101,9 @@ export function Buscar() {
       {/* Con una búsqueda hecha, la explicación sobra y el título se achica:
           ya se usó, y título y subtítulo ocupaban casi 250 px antes de la caja. */}
       <PageHeader
-        title="Buscador inteligente"
+        title="Investigar"
         compacto={activa || hayPregunta}
-        subtitle={activa || hayPregunta ? null : 'Pregunta como lo dirías: «contratos a dedo en Soledad en 2025». Una IA lo convierte en filtros sobre más de 11 millones de contratos de SECOP, y buscamos también lo que dice la prensa.'}
+        subtitle={activa || hayPregunta ? null : 'Busca, filtra, cuenta y descarga entre más de 11 millones de contratos de SECOP. Pregunta como lo dirías —«contratos a dedo en Soledad en 2025»— y una IA lo convierte en filtros.'}
       />
 
       <div>
@@ -1194,7 +1194,7 @@ export function Buscar() {
                 Abajo, los contratos que nombran a{' '}
                 <strong className="text-textPrimary">«{criterios.contratista}»</strong>.{' '}
                 <Link
-                  to={`/buscar?${new URLSearchParams({ modo: 'contratistas', nombre: criterios.contratista })}`}
+                  to={`/investigar?${new URLSearchParams({ modo: 'contratistas', nombre: criterios.contratista })}`}
                   className="font-semibold text-primary enlace-sutil"
                 >
                   Buscar su perfil de contratista →

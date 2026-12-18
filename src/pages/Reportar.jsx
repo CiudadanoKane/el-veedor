@@ -21,7 +21,7 @@ const TIPOS = [
 // reporta busca la sección como la vio. Contratos vencidos y Adiciones son
 // pestañas dentro de Alertas; "Qué se contrata", una pestaña de Rankings.
 const SECCIONES = [
-  'Panorama', 'Buscador inteligente', 'Alertas', 'Rankings',
+  'Panorama', 'Investigar', 'Alertas', 'Rankings',
   'Perfil de una entidad', 'Perfil de un contratista', 'Aprende',
   'Errores en SECOP', 'Metodología y límites', 'No aplica',
 ]

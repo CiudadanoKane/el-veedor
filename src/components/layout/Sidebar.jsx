@@ -16,7 +16,7 @@ import { SelectorTema } from './SelectorTema'
 // municipio activo en la barra de arriba.
 const NAV = [
   { to: '/', label: 'Panorama', end: true },
-  { to: '/buscar', label: 'Buscador inteligente' },
+  { to: '/investigar', label: 'Investigar' },
   // El calificativo dice de qué está hecha cada lista: Alertas son contratos
   // uno por uno, Rankings compara actores (entidades y contratistas). Las dos
   // usan la misma tabla, así que sin esta pista no hay forma de saber dónde

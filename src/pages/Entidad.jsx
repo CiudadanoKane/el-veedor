@@ -256,7 +256,7 @@ function Perfil({ perfil, refNacional, pais }) {
                   ayuda: m.modalidad,
                   valor: m.n,
                   etiqueta: MODALIDADES.includes(m.modalidad) ? (
-                    <Link to={`/buscar?${new URLSearchParams({ modalidad: m.modalidad, entidad: perfil.nombre })}`} className="enlace-perfil enlace-visible">
+                    <Link to={`/investigar?${new URLSearchParams({ modalidad: m.modalidad, entidad: perfil.nombre })}`} className="enlace-perfil enlace-visible">
                       {etiquetaModalidad(m.modalidad)}
                     </Link>
                   ) : undefined,
