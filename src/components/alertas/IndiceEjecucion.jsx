@@ -13,7 +13,7 @@ import {
   useEjecucionContratistas, UMBRAL_CONTRATOS, METRICAS,
 } from '../../hooks/useEjecucionContratistas'
 import { documentoVisible, etiquetaDocumento } from '../../lib/identidad'
-import { formatCOP, formatCOPCorto, formatPct } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, formatPct, humanDuration } from '../../lib/formatters'
 import { FilaPais } from '../ui/Tarjetas'
 
 // Índice de ejecución de contratistas.
@@ -53,15 +53,15 @@ function n(v) { return (v ?? 0).toLocaleString('es-CO') }
 
 function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
   const [abierto, setAbierto] = useState(false)
+  // El detalle se queda en la prórroga, que es de lo que trata el ranking.
+  const dias = (d) => `${n(d)} ${d === 1 ? 'día' : 'días'}${d >= 60 ? ` (${humanDuration(d)})` : ''}`
   const filas = [
-    ['Contratos evaluados', `${n(r.total)}`],
+    ['Contratos con el plazo terminado', n(r.total)],
     ['Tuvieron al menos una prórroga', `${n(r.prorrogados)} (${formatPct(r.tasaProrroga, 1)})`],
-    ['Más que duplicaron su plazo', `${n(r.excesivas)} (${formatPct(r.tasaExcesiva, 1)})`],
-    ['Días añadidos por cada 100 pactados', n(Math.round(r.intensidad))],
-    ['Dinero en contratos prorrogados', `${formatCOPCorto(r.valorProrrogado)} de ${formatCOPCorto(r.valorTotal)} (${formatPct(r.tasaCuantia, 1)})`],
-    ['Valor que figura sin ejecutar', formatPct(r.tasaSinEjecutar, 1)],
-    ['Entidades distintas', n(r.entidades)],
-  ]
+    r.diasAnadidos != null && ['Días añadidos en total', dias(r.diasAnadidos)],
+    r.diasAnadidos != null && r.prorrogados > 0 && ['En promedio, por contrato prorrogado', dias(Math.round(r.diasAnadidos / r.prorrogados))],
+    r.maxAnadidos != null && r.maxAnadidos > 0 && ['La prórroga más larga', dias(r.maxAnadidos)],
+  ].filter(Boolean)
   return (
     <div>
       <FilaPais {...BARRA_METRICA[metrica](r, referencia)} tono="warning" />
@@ -90,9 +90,8 @@ function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
             ))}
           </dl>
           <p className="m-0 mt-2 text-micro text-textSecondary leading-snug">
-            SECOP II, solo contratos con el plazo ya terminado y fechas y valor
-            coherentes. «Sin ejecutar» es lo que SECOP reporta pendiente; puede ser
-            trabajo no hecho o un registro sin actualizar. Detalle en «¿Cómo se calcula esto?».
+            SECOP II, solo contratos con el plazo ya terminado y fechas
+            coherentes. Los días son los que SECOP registra como adicionados.
           </p>
         </div>
       )}

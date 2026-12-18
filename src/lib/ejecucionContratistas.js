@@ -138,6 +138,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_VALOR} as valor_total,
                   sum(valor_pendiente_de_ejecucion) as sin_ejecutar,
                   sum(dias_adicionados) as dias_anadidos,
+                  max(dias_adicionados) as max_anadidos,
                   sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales
            ${where}
            GROUP BY documento_proveedor
@@ -213,6 +214,10 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
             valorProrrogado: numero(r.valor_prorrogado),
             tasaCuantia: tasa(numero(r.valor_prorrogado), valorTotal),
             tasaSinEjecutar: tasa(numero(r.sin_ejecutar), valorTotal),
+            // Para el detalle de la tarjeta: días añadidos en total y la
+            // prórroga más larga de un solo contrato.
+            diasAnadidos: anadidos,
+            maxAnadidos: entero(r.max_anadidos),
             // Días añadidos por cada 100 originalmente pactados
             intensidad: pactados ? (anadidos / pactados) * 100 : 0,
           }
