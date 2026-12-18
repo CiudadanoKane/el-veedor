@@ -154,13 +154,17 @@ export function Podio({ filas, formato, alto = 112 }) {
 
 // Cuánto le saca un puesto al siguiente: «1,4 veces el 2.º». Responde con un
 // número lo que la barra solo insinuaba.
+const SALTO = 1.3
 export function VecesSiguiente({ valor, siguiente, puesto }) {
   if (!siguiente || siguiente <= 0 || !valor) return null
   const v = valor / siguiente
+  // Solo donde hay un salto: en la mitad de la lista casi todo daba «1,0» o
+  // «1,1 veces», que no dice nada y le quitaba fuerza a los saltos reales.
+  if (v < SALTO) return null
   const texto = v >= 10 ? Math.round(v).toLocaleString('es-CO') : v.toLocaleString('es-CO', { maximumFractionDigits: 1, minimumFractionDigits: v < 1.95 ? 1 : 0 })
   return (
     <span className="inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary text-micro font-semibold tabular-nums whitespace-nowrap">
-      {v < 1.05 ? `casi igual al ${puesto + 1}.º` : `${texto} veces el ${puesto + 1}.º`}
+      {texto} veces el {puesto + 1}.º
     </span>
   )
 }
