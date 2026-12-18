@@ -35,11 +35,9 @@ export function Errores() {
   return (
     <SeccionConPestanas
       titulo="Errores en SECOP"
-      subtitulo="La calidad del registro también es una forma de rendición de cuentas, y hoy nadie la mide."
-      // Corto a propósito: la revisión de nov 2026 encontró que casi todas las
-      // secciones abrían con párrafos de salvedades antes del dato. Qué cubre
-      // cada pestaña de SECOP I lo explica su propio "¿Cómo se calcula esto?".
-      intro="No son indicios de corrupción sino de descuido, pero cada error borra información pública: un contrato sin contratista identificado es un pago que nadie puede rastrear, y uno en $0 desaparece de las estadísticas de gasto."
+      // Un solo párrafo, como Alertas y Rankings: en el teléfono se corta con
+      // «Leer más».
+      subtitulo="La calidad del registro también es rendición de cuentas, y nadie la mide. No son indicios de corrupción sino de descuido, pero cada error borra información pública: un contrato sin contratista identificado es un pago que nadie puede rastrear, y uno en $0 desaparece de las estadísticas de gasto."
       items={ERRORES}
     />
   )

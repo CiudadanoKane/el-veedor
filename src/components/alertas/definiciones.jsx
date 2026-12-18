@@ -87,6 +87,7 @@ export function AlertaFechasInconsistentes() {
       title="Fechas inconsistentes"
       question="¿Qué contratos tienen una fecha de fin anterior a su fecha de inicio?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} involucrados` : null
       }
@@ -272,6 +273,7 @@ export function AlertaErrorDigitacion() {
       title="Valores implausibles (posible error de digitación)"
       question="¿Qué contratos registran un valor que no puede ser real?"
       count={combinada.isLoading ? null : filas.length}
+      countQuery={combinada}
       methodology={
         <>
           Siete patrones de valor que no puede ser real: (1) el valor es{' '}
@@ -435,6 +437,7 @@ export function AlertaCerradoSinPago() {
       title="Cerrados sin registrar ningún pago"
       question="¿Qué contratos se dieron por terminados sin que conste un solo peso pagado?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} sin rastro de pago` : null
       }
@@ -524,6 +527,7 @@ export function AlertaContratosSinValor() {
       title="Contratos en $0 con presupuesto comprometido"
       question="¿Qué contratos figuran sin valor, pese a tener recursos reservados?"
       count={conteo.data?.total}
+      countQuery={conteo}
       tone="warning"
       methodology={
         <>
@@ -613,6 +617,7 @@ export function AlertaSinContratista() {
       title="Contratos sin contratista identificado"
       question="¿En qué contratos no se sabe quién recibió el dinero público?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} involucrados` : null
       }
@@ -852,6 +857,7 @@ export function AlertaValorDesproporcionado() {
       title="Valor desproporcionado para el tipo de contrato"
       question="¿Qué contratos de servicios registran un valor que no cuadra con lo que contratan?"
       count={query.isLoading ? null : (query.data?.length ?? 0)}
+      countQuery={query}
       methodology={
         <>
           Contratos de <strong>prestación de servicios</strong> (y del Decreto 092 de 2017)

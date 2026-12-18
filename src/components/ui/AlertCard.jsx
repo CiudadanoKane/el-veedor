@@ -1,62 +1,49 @@
 import { Methodology } from './Methodology'
-import { Icon } from './Icon'
+import { Modulo, Cifra } from './Tarjetas'
 
-const TONE = {
-  danger: { texto: 'text-danger', fondo: 'bg-danger/10', borde: 'border-danger/20' },
-  warning: { texto: 'text-warning', fondo: 'bg-warning/10', borde: 'border-warning/20' },
-}
-
-// Tarjeta de alerta. Encabezado con nombre ciudadano, la pregunta que responde,
-// el contador de casos y la metodología pública; el cuerpo recibe la tabla.
+// Tarjeta de alerta con el estilo de tarjetas del sitio (dic 2026): la
+// pregunta arriba, la cifra grande que la contesta y lo que está en juego en
+// una línea; la metodología y la lista van debajo, fuera de la tarjeta.
+//
+// El `title` ya no se pinta: repetía el nombre de la pestaña («Ver: Fechas
+// imposibles» y debajo «Fechas inconsistentes»). Se conserva en la firma para
+// no tocar cada alerta.
 export function AlertCard({
   icon,
-  title,
   question,
   count,
   valueAtRisk,
   tone = 'danger',
   methodology,
+  countQuery,
+  unidad,
   children,
 }) {
-  const t = TONE[tone] || TONE.danger
-
+  const cargando = count == null && !countQuery?.isError
   return (
-    <section className="border-b border-border">
-      <div className="px-6 py-5 border-b border-border">
-        <div className="flex items-start justify-between gap-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              {icon && (
-                <span className={`shrink-0 rounded-none border p-1.5 ${t.fondo} ${t.borde} ${t.texto}`}>
-                  <Icon name={icon} className="h-4 w-4" />
-                </span>
-              )}
-              <h2 className="font-display font-extrabold text-titulo-2 tracking-[-0.03em] text-textPrimary">
-                {title}
-              </h2>
-            </div>
-            {question && (
-              <p className="text-textSecondary mt-2 text-cuerpo">{question}</p>
-            )}
-          </div>
-
-          {count != null && (
-            <div className="text-right shrink-0">
-              <div className={`font-display font-bold text-3xl leading-none ${t.texto}`}>
-                {count.toLocaleString('es-CO')}
-              </div>
-              <div className="text-nota text-textSecondary mt-1.5">
-                {count === 1 ? 'caso' : 'casos'}
-              </div>
-              {valueAtRisk && (
-                <div className="text-nota text-textSecondary mt-1">{valueAtRisk}</div>
-              )}
-            </div>
-          )}
-        </div>
-        {methodology && <Methodology>{methodology}</Methodology>}
-      </div>
-      <div className="px-6 py-5">{children}</div>
-    </section>
+    <div>
+      <Modulo pregunta={question} tono={tone} icono={icon}>
+        {countQuery?.isError ? (
+          <p className="m-0 text-cuerpo text-textSecondary">
+            No se pudo cargar esta cifra desde datos.gov.co.{' '}
+            <button type="button" onClick={() => countQuery.refetch()} className="font-semibold text-primary enlace-visible">
+              Reintentar
+            </button>
+          </p>
+        ) : cargando ? (
+          <div className="h-9 w-48 bg-border/60 animate-pulse rounded" />
+        ) : (
+          <>
+            <Cifra tono={tone}>{count.toLocaleString('es-CO')}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">
+              {unidad ?? (count === 1 ? 'contrato' : 'contratos')}
+              {valueAtRisk && <> · <b className="font-bold">{valueAtRisk}</b></>}
+            </p>
+          </>
+        )}
+      </Modulo>
+      {methodology && <Methodology>{methodology}</Methodology>}
+      <div className="mt-4">{children}</div>
+    </div>
   )
 }
