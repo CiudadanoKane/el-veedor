@@ -40,8 +40,8 @@ function tonoRelativo(valor, referencia) {
 
 // Tarjeta de «Quién más prorroga» en el teléfono.
 //  1. La métrica elegida en «Ordenar por», como barra frente al país.
-//  2. Cuánto se alargan sus plazos: el plazo pactado y lo que se le añadió, en
-//     una sola barra (días añadidos por cada 100 pactados), con la marca del país.
+//  2. Cuánto se alargan sus plazos, en una línea: días añadidos por cada 100
+//     pactados (una barra para esto no aportaba más que la cifra).
 //  3. «Ver detalle»: todos los datos con su nombre completo y de dónde salen,
 //     para que se pueda comprobar la cifra sin ir a la tabla de escritorio.
 const BARRA_METRICA = {
@@ -50,35 +50,6 @@ const BARRA_METRICA = {
   excesiva: (r, ref) => ({ etiqueta: 'Duplicaron su plazo', detalle: `${n(r.excesivas)} de ${n(r.total)}`, valor: r.tasaExcesiva, pais: ref?.tasaExcesiva }),
 }
 function n(v) { return (v ?? 0).toLocaleString('es-CO') }
-
-function PlazoAlargado({ intensidad, pais }) {
-  const ext = Math.max(0, intensidad ?? 0)
-  // Escala: el pactado (100) más lo añadido, con un mínimo de 150 para que una
-  // extensión chica no llene media barra; tope en 400 (+300%).
-  const escala = Math.min(400, Math.max(150, 100 + ext, pais != null ? 100 + pais : 0))
-  const anchoPactado = (100 / escala) * 100
-  const anchoExt = (Math.min(ext, escala - 100) / escala) * 100
-  const marca = pais != null ? ((100 + Math.min(pais, escala - 100)) / escala) * 100 : null
-  return (
-    <div className="mt-3">
-      <div className="flex justify-between gap-3 text-cuerpo">
-        <span className="min-w-0">Plazos alargados</span>
-        <span className="shrink-0 font-bold tabular-nums">+{formatPct(Math.round(ext), 0)}</span>
-      </div>
-      <div className="pista-pais relative h-3 bg-surface rounded-full mt-1 flex overflow-visible" aria-hidden="true">
-        <div className="h-full bg-primary/70 rounded-l-full" style={{ width: `${anchoPactado}%` }} />
-        <div className="crecer h-full bg-warning rounded-r-full" style={{ width: `${Math.max(anchoExt, ext > 0 ? 0.8 : 0)}%` }} />
-        {marca != null && (
-          <div className="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-textPrimary" style={{ left: `calc(${marca}% - 1.5px)` }} />
-        )}
-      </div>
-      <p className="m-0 mt-1 text-nota text-textSecondary leading-snug">
-        Por cada 100 días pactados se añadieron <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(ext))}</b>
-        {pais != null && <> · País: <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(pais))}</b></>}
-      </p>
-    </div>
-  )
-}
 
 function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
   const [abierto, setAbierto] = useState(false)
@@ -94,7 +65,11 @@ function TarjetaProrroga({ r, metrica, referencia, intensidadPais }) {
   return (
     <div>
       <FilaPais {...BARRA_METRICA[metrica](r, referencia)} tono="warning" />
-      <PlazoAlargado intensidad={r.intensidad} pais={intensidadPais} />
+      <p className="m-0 mt-2 text-nota text-textSecondary leading-snug">
+        Por cada 100 días pactados se añadieron{' '}
+        <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(Math.max(0, r.intensidad ?? 0)))}</b>
+        {intensidadPais != null && <> · País: <b className="font-semibold text-textPrimary tabular-nums">{n(Math.round(intensidadPais))}</b></>}
+      </p>
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
