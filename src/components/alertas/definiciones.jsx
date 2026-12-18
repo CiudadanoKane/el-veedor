@@ -11,7 +11,7 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { AlertCard } from '../ui/AlertCard'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import { Methodology } from '../ui/Methodology'
-import { CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
+import { CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useFechasInconsistentes, useContratosSinValor, useSinContratista,
@@ -23,6 +23,9 @@ import {
   usePersonaConValorImposible, useCerosDeMasFrenteAlProceso,
 } from '../../hooks/useCuantiaImposible'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
+
+// Cuántas veces el valor original: «×1.000», «×12,5».
+const veces = (x) => `×${x.toLocaleString('es-CO', { maximumFractionDigits: x >= 10 ? 0 : 1 })}`
 import { etiquetaModalidad, etiquetaTipo } from '../../lib/catalogos'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { FuenteBadge } from '../ui/FuenteBadge'
@@ -37,6 +40,22 @@ function diasInconsistencia(r) {
 export function AlertaFechasInconsistentes() {
   const { filters } = useFilters()
   const { conteo, lista } = useFechasInconsistentes(filters)
+
+  // En el teléfono, la cifra grande es el defecto: cuántos días antes de
+  // empezar dice terminar.
+  const tarjeta = (r) => {
+    const d = diasInconsistencia(r)
+    return (
+      <div>
+        <CifraAlerta resto="antes de empezar">{d != null ? `Termina ${dur(d)}` : 'Fechas invertidas'}</CifraAlerta>
+        <p className="m-0 mt-1.5 text-nota text-textSecondary">
+          Inicio <b className="font-semibold text-textPrimary">{formatFechaCorta(r.startDate)}</b> · fin{' '}
+          <b className="font-semibold text-danger">{formatFechaCorta(r.endDate)}</b> · {formatCOPCorto(r.contractValue)}
+        </p>
+        <LineaContratista r={r} />
+      </div>
+    )
+  }
 
   const columns = [
     {
@@ -87,6 +106,7 @@ export function AlertaFechasInconsistentes() {
       title="Fechas inconsistentes"
       question="¿Qué contratos tienen una fecha de fin anterior a su fecha de inicio?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} involucrados` : null
       }
@@ -123,6 +143,7 @@ export function AlertaFechasInconsistentes() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>
@@ -227,6 +248,26 @@ export function AlertaErrorDigitacion() {
     },
   }
 
+  // La cifra grande es cuántas veces se infló el valor; si no hay con qué
+  // compararlo (valor imposible), el valor registrado mismo.
+  const tarjeta = (r) => {
+    const x = r.valorOriginal > 0 ? r.contractValue / r.valorOriginal : null
+    return (
+      <div>
+        {x != null && x >= 2 ? (
+          <CifraAlerta resto="el valor real">{veces(x)}</CifraAlerta>
+        ) : (
+          <CifraAlerta resto="registrados">{formatCOPCorto(r.contractValue)}</CifraAlerta>
+        )}
+        <p className="m-0 mt-1.5 text-nota text-textSecondary">
+          {r.valorOriginal > 0 && <>Registrado <b className="font-semibold text-danger">{formatCOPCorto(r.contractValue)}</b> · real <b className="font-semibold text-textPrimary">{formatCOPCorto(r.valorOriginal)}</b> · </>}
+          {r.motivo}
+        </p>
+        <LineaContratista r={r} />
+      </div>
+    )
+  }
+
   const columns = [
     {
       key: 'entityName',
@@ -272,6 +313,7 @@ export function AlertaErrorDigitacion() {
       title="Valores implausibles (posible error de digitación)"
       question="¿Qué contratos registran un valor que no puede ser real?"
       count={combinada.isLoading ? null : filas.length}
+      countQuery={combinada}
       methodology={
         <>
           Siete patrones de valor que no puede ser real: (1) el valor es{' '}
@@ -386,6 +428,7 @@ export function AlertaErrorDigitacion() {
               rows={rows}
               keyField="id"
               renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
             />
           </>
         )}
@@ -397,6 +440,16 @@ export function AlertaErrorDigitacion() {
 export function AlertaCerradoSinPago() {
   const { filters } = useFilters()
   const { conteo, lista } = useCerradoSinPago(filters)
+
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta resto={`pagado de ${formatCOPCorto(r.contractValue)}`}>$0</CifraAlerta>
+      <p className="m-0 mt-1.5 text-nota text-textSecondary">
+        Cerrado · terminaba el <b className="font-semibold text-textPrimary">{formatFechaCorta(r.endDate)}</b>
+      </p>
+      <LineaContratista r={r} />
+    </div>
+  )
 
   const columns = [
     {
@@ -435,6 +488,7 @@ export function AlertaCerradoSinPago() {
       title="Cerrados sin registrar ningún pago"
       question="¿Qué contratos se dieron por terminados sin que conste un solo peso pagado?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} sin rastro de pago` : null
       }
@@ -468,6 +522,7 @@ export function AlertaCerradoSinPago() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>
@@ -478,6 +533,17 @@ export function AlertaCerradoSinPago() {
 export function AlertaContratosSinValor() {
   const { filters } = useFilters()
   const { conteo, lista } = useContratosSinValor(filters)
+
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta resto="registrados">$0</CifraAlerta>
+      <p className="m-0 mt-1.5 text-nota text-textSecondary">
+        con <b className="font-semibold text-warning">{formatCOPCorto(r.cdpBalance)}</b> de presupuesto reservado (CDP)
+        {r.cdpCompartido > 1 && <> · el mismo CDP en {r.cdpCompartido} contratos de esta lista</>}
+      </p>
+      <LineaContratista r={r} />
+    </div>
+  )
 
   const columns = [
     {
@@ -524,6 +590,7 @@ export function AlertaContratosSinValor() {
       title="Contratos en $0 con presupuesto comprometido"
       question="¿Qué contratos figuran sin valor, pese a tener recursos reservados?"
       count={conteo.data?.total}
+      countQuery={conteo}
       tone="warning"
       methodology={
         <>
@@ -550,6 +617,7 @@ export function AlertaContratosSinValor() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>
@@ -560,6 +628,17 @@ export function AlertaContratosSinValor() {
 export function AlertaSinContratista() {
   const { filters } = useFilters()
   const { conteo, lista } = useSinContratista(filters)
+
+  // Aquí no hay contratista que enlazar: lo que falta es justamente eso.
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta resto="sin contratista identificado">{formatCOPCorto(r.contractValue)}</CifraAlerta>
+      <p className="m-0 mt-1.5 text-nota text-textSecondary">
+        Contratista registrado: <b className="font-semibold text-danger">{r.contractorName || 'Sin nombre'}</b> · documento{' '}
+        <b className="font-semibold text-danger">{r.contractorId || 'sin registrar'}</b>
+      </p>
+    </div>
+  )
 
   const columns = [
     {
@@ -613,6 +692,7 @@ export function AlertaSinContratista() {
       title="Contratos sin contratista identificado"
       question="¿En qué contratos no se sabe quién recibió el dinero público?"
       count={conteo.data?.total}
+      countQuery={conteo}
       valueAtRisk={
         conteo.data?.valor ? `${formatCOP(conteo.data.valor)} involucrados` : null
       }
@@ -652,6 +732,7 @@ export function AlertaSinContratista() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>
@@ -726,6 +807,7 @@ export function AlertaObraParalizada() {
   return (
     <div>
       <Modulo pregunta={`¿Qué obras de ${lugar} llevan más de seis meses vencidas y con dinero sin ejecutar?`} tono="danger" icono="alerta">
+        <ErrorResumen q={conteo} />
         {conteo.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : conteo.data && (
           <>
             <Cifra tono="danger">{(conteo.data.total ?? 0).toLocaleString('es-CO')}</Cifra>
@@ -806,6 +888,17 @@ export function AlertaValorDesproporcionado() {
   const { filters } = useFilters()
   const query = useValorDesproporcionado(filters)
 
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta resto="por servicios">{formatCOPCorto(r.contractValue)}</CifraAlerta>
+      <p className="m-0 mt-1.5 text-nota text-textPrimary line-clamp-3">{r.description || '(sin objeto registrado)'}</p>
+      <p className="m-0 mt-1 text-nota text-textSecondary">
+        Pagado <b className="font-semibold text-textPrimary">{r.valuePaid ? formatCOPCorto(r.valuePaid) : '—'}</b>
+      </p>
+      <LineaContratista r={r} />
+    </div>
+  )
+
   const columns = [
     {
       key: 'entityName',
@@ -851,6 +944,7 @@ export function AlertaValorDesproporcionado() {
       title="Valor desproporcionado para el tipo de contrato"
       question="¿Qué contratos de servicios registran un valor que no cuadra con lo que contratan?"
       count={query.isLoading ? null : (query.data?.length ?? 0)}
+      countQuery={query}
       methodology={
         <>
           Contratos de <strong>prestación de servicios</strong> (y del Decreto 092 de 2017)
@@ -886,6 +980,7 @@ export function AlertaValorDesproporcionado() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>

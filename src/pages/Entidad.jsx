@@ -7,7 +7,7 @@ import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { ContractDetail } from '../components/ui/ContractDetail'
-import { Modulo, Cifra, Leyenda, Etiqueta, FrenteAlPais, Titular, FilaPais, BarrasAnios } from '../components/ui/Tarjetas'
+import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios, VecesElPais } from '../components/ui/Tarjetas'
 import { TopCinco } from '../components/ui/RetratoDeLugar'
 import { Icon } from '../components/ui/Icon'
 import { useDashboardStats } from '../hooks/useDashboard'
@@ -20,17 +20,6 @@ import { SIN_GEOGRAFIA } from '../lib/departamentos'
 import { formatCOPCorto, formatCOPLista, pct, formatPct, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceContratista } from '../components/ui/EnlacePerfil'
 
-
-// Para tasas pequeñas, la comparación en veces y no en puntos: 0,1% frente a
-// 0,36% es "menos de la mitad", aunque en puntos parezca "como el país".
-function VecesElPais({ valor, pais }) {
-  if (valor == null || !pais) return null
-  if (valor === 0) return <Etiqueta color="success">Ninguno</Etiqueta>
-  const v = valor / pais
-  if (v >= 1.5) return <Etiqueta color="danger">{v >= 10 ? Math.round(v) : v.toLocaleString('es-CO', { maximumFractionDigits: 1 })} veces el país</Etiqueta>
-  if (v <= 0.67) return <Etiqueta color="success">Menos que el país</Etiqueta>
-  return <Etiqueta color="gris">Como el país</Etiqueta>
-}
 
 // La sede más repetida entre sus contratos de SECOP II (los de SECOP I usan
 // otros nombres de lugar). Sin geografía útil, no se ofrece el enlace.

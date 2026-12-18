@@ -9,7 +9,7 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import { useDashboardStats } from '../../hooks/useDashboard'
-import { FraseControl, Selector, BarraFiltro, CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
+import { FraseControl, Selector, BarraFiltro, CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import { useMora } from '../../hooks/useMora'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
@@ -138,7 +138,8 @@ export function ContratosVencidos() {
     <div>
       {!esSecop1 && (
         <Modulo pregunta={`¿Qué contratos de ${lugar} pasaron su fecha de fin sin cerrarse?`} tono="danger" icono="calendario">
-          {mora.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : m && (
+          <ErrorResumen q={mora} />
+        {mora.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : m && (
             <>
               <Cifra tono="danger">{(cifraTramo ?? 0).toLocaleString('es-CO')}</Cifra>
               <p className="m-0 mt-2 text-cuerpo">

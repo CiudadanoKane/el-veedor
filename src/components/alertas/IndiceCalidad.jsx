@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { Methodology } from '../ui/Methodology'
-import { Segmented } from '../ui/Segmented'
-import { FilaControl } from '../ui/FilaControl'
+import { Modulo, Cifra, FilaPais, VecesElPais } from '../ui/Tarjetas'
+import { DetalleDesplegable, FilasDetalle } from '../ui/TarjetasRanking'
+import { FraseControl, Selector } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useCalidadDatos, UMBRAL_CONTRATOS, METRICAS, ERRORES, INCOMPLETOS,
@@ -140,6 +141,52 @@ export function IndiceCalidad() {
     ? [colErrores(true), colIncompletos(false)]
     : [colIncompletos(true), colErrores(false)]
 
+  const lugar = filters.city || filters.department || null
+  const enLugar = lugar ? `en ${lugar}` : 'en el país'
+
+  // Tarjeta del teléfono: la tasa por la que se ordena, comparada con el
+  // promedio del lugar. Los errores son tasas diminutas (0,2%): una barra de 0
+  // a 100 no se vería, así que van en cifra con «N veces el promedio». La
+  // información incompleta sí se ve en barra.
+  const tarjeta = (r) => {
+    const grupo = midiendoErrores ? ERRORES : INCOMPLETOS
+    const defectos = Object.values(grupo).filter((d) => r[d.campo] > 0).sort((a, b) => r[b.campo] - r[a.campo])
+    return (
+      <div>
+        {midiendoErrores ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="m-0">
+              <span className="text-titulo-2 font-extrabold text-danger tabular-nums">{formatPct(r.tasaErrores, 2)}</span>
+              <span className="ml-1.5 text-cuerpo">con errores</span>
+            </p>
+            <VecesElPais valor={r.tasaErrores} pais={referencia?.tasaErrores} contra="el promedio" />
+          </div>
+        ) : (
+          <FilaPais
+            etiqueta="Información incompleta"
+            detalle={`${r.incompletos.toLocaleString('es-CO')} de ${r.total.toLocaleString('es-CO')}`}
+            valor={r.tasaIncompletos}
+            pais={referencia?.tasaIncompletos}
+            rotulo="Promedio"
+            tono="warning"
+          />
+        )}
+        <p className="m-0 mt-1.5 text-nota text-textSecondary">
+          {midiendoErrores
+            ? <><b className="font-semibold text-textPrimary">{r.errores.toLocaleString('es-CO')}</b> de {r.total.toLocaleString('es-CO')} contratos · información incompleta {formatPct(r.tasaIncompletos, 1)}</>
+            : <>Errores {formatPct(r.tasaErrores, 2)} ({r.errores.toLocaleString('es-CO')})</>}
+        </p>
+        {defectos.length > 0 && (
+          <DetalleDesplegable>
+            {() => (
+              <FilasDetalle filas={defectos.map((d) => [d.corto, conteoDefecto(d, r)])} />
+            )}
+          </DetalleDesplegable>
+        )}
+      </div>
+    )
+  }
+
   const columns = [
     { key: 'rank', header: '#', className: 'text-textSecondary tabular-nums', render: (r) => r._rank },
     {
@@ -166,57 +213,43 @@ export function IndiceCalidad() {
 
   return (
     <div>
-      <h2 className="font-display font-extrabold text-titulo-2 tracking-[-0.03em] mb-3">
-        {extremo === 'peor' ? 'Registro más deficiente' : 'Registro más cuidadoso'}
-      </h2>
-      <FilaControl etiqueta="Mostrar:" className="mb-2">
-        <Segmented
-          value={extremo}
-          onChange={setExtremo}
-          options={[
-            { value: 'peor', label: 'Peor registro' },
-            { value: 'mejor', label: 'Mejor registro' },
-          ]}
-        />
-      </FilaControl>
+      <Modulo
+        pregunta={`¿Qué entidades ${enLugar} registran ${extremo === 'peor' ? 'peor' : 'mejor'} sus contratos en SECOP?`}
+        tono="danger"
+        icono="alerta"
+      >
+        {query.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : referencia && (
+          <>
+            <p className="m-0 text-cuerpo">Son dos problemas distintos y se miden aparte. En promedio, {enLugar}:</p>
+            <div className="mt-3 grid grid-cols-2 gap-4">
+              <div>
+                <Cifra tono="danger">{formatPct(referencia.tasaErrores, 2)}</Cifra>
+                <p className="m-0 mt-1.5 text-nota">
+                  tiene <b className="font-bold">errores</b>: el dato se contradice ({referencia.errores.toLocaleString('es-CO')} contratos)
+                </p>
+              </div>
+              <div>
+                <Cifra tono="warning">{formatPct(referencia.tasaIncompletos, 1)}</Cifra>
+                <p className="m-0 mt-1.5 text-nota">
+                  tiene <b className="font-bold">información incompleta</b>: el registro no se terminó ({referencia.incompletos.toLocaleString('es-CO')})
+                </p>
+              </div>
+            </div>
+            <p className="m-0 mt-3 text-nota text-textSecondary">
+              Lo que llama la atención no es tener defectos, sino estar muy por encima del promedio.
+            </p>
+          </>
+        )}
+      </Modulo>
 
-      <FilaControl etiqueta="Ordenar por:" className="mb-4">
-        <Segmented
-          value={metrica}
-          onChange={setMetrica}
-          options={Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))}
-        />
-      </FilaControl>
-
-      {referencia && (
-        <div className="mb-5 max-w-3xl">
-          <p className="text-lectura text-textSecondary font-light leading-relaxed">
-            Son dos problemas distintos y se miden aparte, porque juntos el primero
-            desaparecería bajo el segundo. En el conjunto del país:
-          </p>
-          <ul className="mt-3 space-y-2">
-            <li className="text-lectura text-textPrimary">
-              <strong className="font-bold">{formatPct(referencia.tasaErrores, 2)}</strong>{' '}
-              tiene <strong>errores</strong> — el dato se contradice a sí mismo (
-              {referencia.errores.toLocaleString('es-CO')} contratos)
-            </li>
-            <li className="text-lectura text-textPrimary">
-              <strong className="font-bold">{formatPct(referencia.tasaIncompletos, 1)}</strong>{' '}
-              tiene <strong>información incompleta</strong> — el registro nunca se terminó
-              ({referencia.incompletos.toLocaleString('es-CO')} contratos)
-            </li>
-          </ul>
-          <p className="text-cuerpo text-textSecondary mt-3 leading-relaxed">
-            Esas son las varas para leer la tabla: lo que llama la atención no es tener
-            defectos, sino estar muy por encima del resto.
-          </p>
-          <p className="text-cuerpo text-textPrimary mt-3 leading-relaxed">
-            <strong>Todo lo subrayado lleva a más información.</strong> Pulsa el
-            nombre de una entidad para ver su perfil completo, o un conteo para ir
-            directo a esos contratos.
-          </p>
-        </div>
-      )}
+      <FraseControl className="mt-4">
+        <span>Las de</span>
+        <Selector id="cal-extremo" etiqueta="Mostrar" value={extremo} onChange={setExtremo}
+          opciones={[['peor', 'peor registro'], ['mejor', 'mejor registro']]} />
+        <span>por</span>
+        <Selector id="cal-metrica" etiqueta="Ordenar por" value={metrica} onChange={setMetrica}
+          opciones={Object.entries(METRICAS).map(([v, m]) => [v, m.label.toLowerCase()])} />
+      </FraseControl>
 
       <Methodology>
         Mide <strong>tasas y no conteos</strong>. Un ranking por número de errores solo
@@ -257,6 +290,10 @@ export function IndiceCalidad() {
         sola consulta. Es una limitación técnica, no una decisión metodológica.
         <br />
         <br />
+        <strong>Todo lo subrayado lleva a más información:</strong> el nombre de una
+        entidad abre su perfil y cada conteo del desglose, esos contratos.
+        <br />
+        <br />
         <strong>Esto no mide corrupción, mide calidad del registro.</strong> Son cosas
         distintas y confundirlas sería injusto: una entidad puede registrar impecablemente
         y contratar mal, o al revés. Lo que sí muestra es cuánta información pública queda
@@ -277,6 +314,7 @@ export function IndiceCalidad() {
                 columns={columns}
                 rows={data.entidades.map((e, i) => ({ ...e, _rank: i + 1 }))}
                 keyField="_rank"
+                cuerpoTarjeta={tarjeta}
               />
             )
           }

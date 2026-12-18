@@ -150,3 +150,17 @@ export function BarraReparto({ partes }) {
     </div>
   )
 }
+
+// Si la consulta del resumen falla (datos.gov.co a veces tarda o se cae), la
+// tarjeta lo dice y deja reintentar, en vez de quedarse solo con la pregunta.
+export function ErrorResumen({ q }) {
+  if (!q?.isError) return null
+  return (
+    <p className="m-0 text-cuerpo text-textSecondary">
+      No se pudo cargar esta cifra desde datos.gov.co.{' '}
+      <button type="button" onClick={() => q.refetch()} className="font-semibold text-primary enlace-visible">
+        Reintentar
+      </button>
+    </p>
+  )
+}

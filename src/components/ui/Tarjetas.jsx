@@ -80,6 +80,18 @@ export function FrenteAlPais({ valor, pais, altoEsMalo = true }) {
   )
 }
 
+// Para tasas pequeñas, la comparación en veces y no en puntos: 0,1% frente a
+// 0,36% es "menos de la mitad", aunque en puntos parezca "como el país".
+// `contra`: con qué se compara ("el país", "el promedio").
+export function VecesElPais({ valor, pais, contra = 'el país' }) {
+  if (valor == null || !pais) return null
+  if (valor === 0) return <Etiqueta color="success">Ninguno</Etiqueta>
+  const v = valor / pais
+  if (v >= 1.5) return <Etiqueta color="danger">{v >= 10 ? Math.round(v) : v.toLocaleString('es-CO', { maximumFractionDigits: 1 })} veces {contra}</Etiqueta>
+  if (v <= 0.67) return <Etiqueta color="success">Menos que {contra}</Etiqueta>
+  return <Etiqueta color="gris">Como {contra}</Etiqueta>
+}
+
 // Cifra grande con su frase y, al lado, la etiqueta frente al país.
 export const Titular = ({ cifra, tono, frase, etiqueta }) => (
   <div className="mb-4">
@@ -93,7 +105,7 @@ export const Titular = ({ cifra, tono, frase, etiqueta }) => (
 
 // Barra con la marca del país rotulada sobre ella, sin leyenda aparte.
 // `detalle`: la cantidad detrás del porcentaje ("381 de 875", "$1,2 billones").
-export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning' }) {
+export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning', rotulo = 'País' }) {
   const v = Math.max(0, Math.min(100, valor ?? 0))
   const p = pais != null ? Math.max(0, Math.min(100, pais)) : null
   return (
@@ -114,7 +126,7 @@ export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning' }) {
             className="absolute whitespace-nowrap"
             style={p > 70 ? { right: `${100 - p}%`, transform: 'translateX(50%)' } : { left: `${p}%`, transform: 'translateX(-50%)' }}
           >
-            País {formatPct(pais)}
+            {rotulo} {formatPct(pais)}
           </span>
         </div>
       )}
