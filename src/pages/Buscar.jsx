@@ -16,7 +16,8 @@ import { useBusquedaDocumentos } from '../hooks/useBusquedaDocumentos'
 import { useBusquedaAproximada } from '../hooks/useBusquedaAproximada'
 import { palabrasClave } from '../lib/busquedaAproximada'
 import { useDirectorioEntidades, filtrarEntidades } from '../hooks/useDirectorioEntidades'
-import { useBusqueda, hayBusqueda, ORDENES, LIMITE, esIdentificador, segmentoValido, sinArticulo } from '../hooks/useBusqueda'
+import { useBusqueda, useTotalBusqueda, hayBusqueda, ORDENES, LIMITE, esIdentificador, segmentoValido, sinArticulo } from '../hooks/useBusqueda'
+import { descargarCsv } from '../lib/csv'
 import { extraerIdentificador } from '../lib/busquedaId'
 import { nombreSegmento } from '../lib/unspsc'
 import { useQueryClient } from '@tanstack/react-query'
@@ -36,7 +37,7 @@ import { contarFuentes } from '../lib/busquedaWeb'
 import { useContratosPorId } from '../hooks/useContratosPorId'
 import { Icon } from '../components/ui/Icon'
 import { lugarAlFinal, lugarAlFinalDeLaFrase, lugarNombrado, municipioUnico, resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
-import { formatCOP, formatDate, formatFechaCorta, nContratos } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, formatDate, formatFechaCorta, nContratos } from '../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
 import { ResultadosWeb, ID_PRENSA } from '../components/ui/ResultadosWeb'
 import { esMovilAhora } from '../hooks/useEsMovil'
@@ -483,6 +484,40 @@ function Rangos({ criterios, actualizar }) {
   )
 }
 
+// Cuántos contratos cumplen la búsqueda en total (no solo los cargados), lo
+// que suman, y la descarga de lo que se ve.
+function ResumenTotal({ total, cargados, visibles, onDescargar }) {
+  const d = total.data
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p className="m-0 text-cuerpo text-textPrimary">
+        {total.isLoading ? (
+          <span className="text-textSecondary">Contando cuántos contratos coinciden…</span>
+        ) : d ? (
+          <>
+            {d.aproximado && 'Cerca de '}
+            <b className="font-extrabold tabular-nums">{d.total.toLocaleString('es-CO')}</b>{' '}
+            {d.total === 1 ? 'contrato coincide' : 'contratos coinciden'}
+            {d.valor > 0 && <> · <b className="font-bold tabular-nums">{formatCOPCorto(d.valor)}</b> en total</>}
+            {cargados > 0 && cargados < d.total && (
+              <span className="text-textSecondary"> · se ven los primeros {cargados.toLocaleString('es-CO')}</span>
+            )}
+          </>
+        ) : null}
+      </p>
+      {visibles > 0 && (
+        <button
+          type="button"
+          onClick={onDescargar}
+          className="toque inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-nota font-semibold text-primary hover:border-primary"
+        >
+          <span aria-hidden="true">↓</span> Descargar {visibles.toLocaleString('es-CO')} en CSV
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function Buscar() {
   const { filters } = useFilters()
   // La búsqueda vive en la URL para que se pueda compartir: quien encuentre
@@ -752,7 +787,15 @@ export function Buscar() {
     else next.delete('abierto')
     return next
   }, { replace: true })
-  const queryContratos = useBusqueda(criterios, filters, { pausada: pendienteIA })
+  // Páginas de 100: «Traer 100 más» vuelve a pedir la búsqueda con un tope
+  // mayor (cada fuente trae su top y se mezclan, así que no sirve un offset).
+  // Hasta 1.000; más allá, mejor acotar con filtros o descargar desde
+  // datos.gov.co. Vuelve a 1 con cada búsqueda nueva.
+  const [paginas, setPaginas] = useState(1)
+  const firmaPaginas = JSON.stringify([criterios, filters])
+  useEffect(() => setPaginas(1), [firmaPaginas])
+  const queryContratos = useBusqueda(criterios, filters, { pausada: pendienteIA, limite: LIMITE * paginas })
+  const queryTotal = useTotalBusqueda(criterios, filters, { pausada: pendienteIA })
   const queryDocumentos = useBusquedaDocumentos(criterios, filters, { pausada: pendienteIA })
   const cargandoContratos = pendienteIA || queryContratos.isLoading
   const activa = hayBusqueda(criterios)
@@ -1557,6 +1600,12 @@ export function Buscar() {
                               los primeros (ver el orden por niveles en `lista`).
                               Con 10, en el teléfono seguían siendo varias
                               pantallas antes de las noticias. */}
+                          <ResumenTotal
+                            total={queryTotal}
+                            cargados={lista.length}
+                            onDescargar={() => descargarCsv(listaVisible, `el-veedor-busqueda-${new Date().toISOString().slice(0, 10)}.csv`)}
+                            visibles={listaVisible.length}
+                          />
                           <FiltrosRapidos
                             facetas={facetasLista}
                             refino={refino}
@@ -1573,6 +1622,19 @@ export function Buscar() {
                             abierto={params.get('abierto')}
                             onAbrir={abrirContrato}
                             renderDetail={(row) => <ContractDetail contract={row} />}
+                            alFinal={queryContratos.data?.hayMas && paginas < 10 ? (
+                            <button
+                              type="button"
+                              onClick={() => setPaginas((n) => n + 1)}
+                              disabled={queryContratos.isFetching}
+                              className="mt-4 w-full min-h-[44px] rounded-full bg-primary text-bg text-cuerpo font-semibold
+                                         hover:bg-primary/90 disabled:opacity-60 transition-colors"
+                            >
+                              {queryContratos.isFetching
+                                ? 'Trayendo más contratos…'
+                                : `Traer ${LIMITE} contratos más de SECOP`}
+                            </button>
+                            ) : null}
                           />
                           {queryContratos.data?.incompleta && (
                             <p className="mt-3 text-nota text-textSecondary">
@@ -1598,10 +1660,11 @@ export function Buscar() {
                               Revisando también los documentos anexos del proceso…
                             </p>
                           )}
-                          {hayMas && (
+                          {hayMas && !(queryContratos.data?.hayMas && paginas < 10) && (
                             <p className="mt-3 text-nota text-textSecondary">
-                              Hay más contratos que coinciden. Estos son los primeros según el orden
-                              elegido.
+                              {paginas >= 10
+                                ? `Se muestran los primeros ${(LIMITE * paginas).toLocaleString('es-CO')}. Para revisar más, acota con filtros.`
+                                : 'Hay más contratos que coinciden. Estos son los primeros según el orden elegido.'}
                             </p>
                           )}
                         </>
