@@ -8,13 +8,15 @@ import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
-import { Segmented } from '../ui/Segmented'
-import { FilaControl } from '../ui/FilaControl'
+import { Modulo, Cifra } from '../ui/Tarjetas'
+import {
+  FraseControl, Selector, BarraReparto, BarraCrecimiento, CifraAlerta, LineaContratista, dur,
+} from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useAdicionesTiempo, usePrevalenciaAdicionTiempo, useAdicionesCosto, useAdicionesAmbas,
 } from '../../hooks/useAdiciones'
-import { formatCOP, formatPct, humanDuration } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, formatPct, humanDuration } from '../../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { FuenteBadge } from '../ui/FuenteBadge'
 import { Link } from 'react-router-dom'
@@ -61,6 +63,26 @@ export function AdicionesTiempo() {
   const [orden, setOrden] = useState('dias')
   const query = useAdicionesTiempo(filters, 50, orden)
   const prevalencia = usePrevalenciaAdicionTiempo(filters)
+  const lugar = filters.city || filters.department || 'el país'
+  const p = prevalencia.data
+
+  // La cifra grande de cada contrato es cuánto se alargó, con la barra de lo
+  // pactado frente a lo añadido.
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta tono="text-warning" resto={r.pctAdicion != null ? 'de plazo' : 'añadidos al plazo'}>
+        {r.pctAdicion != null ? `+${formatPct(r.pctAdicion, 0)}` : `+${dur(r.diasAcumulados)}`}
+      </CifraAlerta>
+      <BarraCrecimiento base={r.plazoOriginal} extra={r.diasAcumulados} fmt={dur} />
+      <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+        {r.prorrogas > 1 && <>En <b className="font-semibold text-textPrimary">{r.prorrogas}</b> prórrogas · </>}
+        Valor <b className="font-semibold text-textPrimary">{formatCOPCorto(r.contractValue)}</b>
+        {r.valorOriginal > 0 && r.adicionValor > 0 && <> (creció +{formatPct(r.pctValor, 0)})</>}
+        {r.posibleError && <> · posible error de registro</>}
+      </p>
+      <LineaContratista r={r} />
+    </div>
+  )
 
   const columns = [
     colEntidad,
@@ -134,28 +156,25 @@ export function AdicionesTiempo() {
 
   return (
     <>
-      <h3 className="text-textSecondary text-cuerpo">
-          {prevalencia.data
-            ? `${nf(prevalencia.data.total)} contratos con adición de plazo en SECOP II`
-            : 'Cargando…'}
-      </h3>
-      <FilaControl etiqueta="Ordenar por:" className="mt-2">
-        <Segmented
-          value={orden}
-          onChange={setOrden}
-          options={[
-            { value: 'dias', label: 'Más días añadidos' },
-            { value: 'valor', label: 'Mayor valor' },
-          ]}
-        />
-      </FilaControl>
-      {prevalencia.data && (
-        <p className="mt-1 text-nota text-textSecondary">
-          De esos, <strong>{nf(prevalencia.data.mas50)}</strong> superan el 50% de adición
-          sobre su plazo pactado —<strong>{nf(prevalencia.data.mas100)}</strong> superan el
-          100%, y <strong>{nf(prevalencia.data.mas200)}</strong>, el 200%—.
-        </p>
-      )}
+      <Modulo pregunta={`¿Qué contratos de ${lugar} alargaron su plazo?`} tono="warning" icono="reloj">
+        {prevalencia.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : p && (
+          <>
+            <Cifra tono="warning">{nf(p.total)}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">contratos con adición de plazo en SECOP II, según cuánto se alargaron:</p>
+            <BarraReparto partes={[
+              { k: 'a', label: 'Hasta 50%', v: p.total - p.mas50, color: 'bg-warning/35' },
+              { k: 'b', label: '50% a 100%', v: p.mas50 - p.mas100, color: 'bg-warning/60' },
+              { k: 'c', label: '100% a 200%', v: p.mas100 - p.mas200, color: 'bg-warning' },
+              { k: 'd', label: 'Más de 200%', v: p.mas200, color: 'bg-danger' },
+            ]} />
+          </>
+        )}
+      </Modulo>
+      <FraseControl className="mt-4">
+        <span>{query.data ? `Los ${nf(query.data.length)}` : 'Los contratos'}</span>
+        <Selector id="adt-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
+          opciones={[['dias', 'con más días añadidos'], ['valor', 'de mayor valor']]} />
+      </FraseControl>
       <Methodology>
         En <strong>SECOP II</strong> los días no se leen del campo{' '}
         <code>dias_adicionados</code>, porque <strong>no acumula</strong>: declara una sola
@@ -202,12 +221,11 @@ export function AdicionesTiempo() {
       {/* Pareja de esta pestaña en Rankings: aquí cada fila es UN contrato;
           allá se compara a los actores entre sí. Sin el enlace, dar con la
           otra mitad dependía de acordarse de que existe. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Cada fila es <strong>un contrato</strong>. Para ver qué contratista prorroga más seguido,{' '}
+      <p className="mt-2 text-nota text-textSecondary max-w-2xl">
+        ¿Qué contratista prorroga más seguido?{' '}
         <Link to={`/rankings?t=${PESTANAS_RANKINGS.ejecucion}`} className="text-primary font-semibold enlace-sutil">
-          abre Quién más prorroga en Rankings
+          Quién más prorroga, en Rankings →
         </Link>
-        .
       </p>
 
       <div className="mt-4">
@@ -218,6 +236,7 @@ export function AdicionesTiempo() {
               rows={rows}
               keyField="id"
               renderDetail={(row) => <ContractDetail contract={row} />}
+              cuerpoTarjeta={tarjeta}
             />
           )}
         </QueryState>
@@ -245,6 +264,23 @@ export function AdicionesCosto() {
     const base = query.data?.adiciones ?? []
     return [...base].sort(ORDENES_COSTO[orden].fn)
   }, [query.data, orden])
+  const lugar = filters.city || filters.department || 'el país'
+  const sumaAdicion = filas.reduce((s, r) => s + (r.adicion || 0), 0)
+  const REF = { adjudicado: 'Adjudicado', cuantia: 'Pactado' }
+
+  const tarjeta = (r) => (
+    <div>
+      <CifraAlerta tono="text-warning" resto="de valor">+{formatPct(r.pctAdicion, 0)}</CifraAlerta>
+      <BarraCrecimiento
+        base={r.valorOriginal}
+        extra={r.adicion}
+        fmt={formatCOPCorto}
+        etiquetaBase={REF[r.referencia] ?? 'Precio base'}
+        etiquetaExtra="Añadido"
+      />
+      <LineaContratista r={r} />
+    </div>
+  )
 
   const columns = [
     colEntidad,
@@ -291,18 +327,21 @@ export function AdicionesCosto() {
 
   return (
     <>
-      <h3 className="text-textSecondary text-cuerpo">
-          {query.data
-            ? `${query.data.adiciones.length} contratos cuyo valor creció tras la firma`
-            : 'Cargando…'}
-      </h3>
-      <FilaControl etiqueta="Ordenar por:" className="mt-2">
-        <Segmented
-          value={orden}
-          onChange={setOrden}
-          options={Object.entries(ORDENES_COSTO).map(([v, o]) => ({ value: v, label: o.label }))}
-        />
-      </FilaControl>
+      <Modulo pregunta={`¿Qué contratos de ${lugar} costaron más de lo pactado?`} tono="warning" icono="billete">
+        {query.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : query.data && (
+          <>
+            <Cifra tono="warning">{formatCOPCorto(sumaAdicion)}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">
+              añadidos después de la firma en los <b className="font-bold">{filas.length.toLocaleString('es-CO')}</b> contratos con más adición.
+            </p>
+          </>
+        )}
+      </Modulo>
+      <FraseControl className="mt-4">
+        <span>Ordenados por</span>
+        <Selector id="adc-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
+          opciones={Object.entries(ORDENES_COSTO).map(([v, o]) => [v, o.label.toLowerCase()])} />
+      </FraseControl>
       <Methodology>
         <strong>Adición = valor actual del contrato − valor original.</strong>{' '}
         En <strong>SECOP II</strong> el valor original hay que ir a buscarlo al proceso, y
@@ -323,12 +362,11 @@ export function AdicionesCosto() {
       {/* Pareja de esta pestaña en Rankings: aquí cada fila es UN contrato;
           allá se compara a los actores entre sí. Sin el enlace, dar con la
           otra mitad dependía de acordarse de que existe. */}
-      <p className="mt-3 text-nota text-textSecondary max-w-2xl">
-        Cada fila es <strong>un contrato</strong>. Para ver qué entidad adiciona más presupuesto,{' '}
+      <p className="mt-2 text-nota text-textSecondary max-w-2xl">
+        ¿Qué entidad adiciona más presupuesto?{' '}
         <Link to={`/rankings?t=${PESTANAS_RANKINGS.adiciones}`} className="text-primary font-semibold enlace-sutil">
-          abre Quién más adiciona en Rankings
+          Quién más adiciona, en Rankings →
         </Link>
-        .
       </p>
 
       <div className="mt-4">
@@ -344,6 +382,7 @@ export function AdicionesCosto() {
                 rows={filas}
                 keyField="id"
                 renderDetail={(row) => <ContractDetail contract={row} />}
+                cuerpoTarjeta={tarjeta}
               />
             )
           }
@@ -376,6 +415,21 @@ export function AdicionesAmbas() {
     const base = query.data?.filas ?? []
     return [...base].sort(ORDENES_AMBAS[orden].fn)
   }, [query.data, orden])
+  const lugar = filters.city || filters.department || 'el país'
+
+  const tarjeta = (r) => (
+    <div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
+        <CifraAlerta tono="text-warning" resto="de plazo">+{dur(r.daysAdded)}</CifraAlerta>
+        <CifraAlerta tono="text-warning" resto="de valor">+{formatCOPCorto(r.adicion)}</CifraAlerta>
+      </div>
+      <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+        El valor creció <b className="font-semibold text-textPrimary">+{formatPct(r.pctAdicion, 0)}</b> sobre {formatCOPCorto(r.valorOriginal)}
+        {r.prorrogas > 1 && <> · el plazo, en {r.prorrogas} prórrogas</>}
+      </p>
+      <LineaContratista r={r} />
+    </div>
+  )
 
   const columns = [
     colEntidad,
@@ -421,27 +475,22 @@ export function AdicionesAmbas() {
 
   return (
     <>
-      <h3 className="text-textSecondary text-cuerpo">
-          {query.data
-            ? `${filas.length} contratos que crecieron en plazo y en presupuesto`
-            : 'Cargando…'}
-      </h3>
-      <FilaControl etiqueta="Ordenar por:" className="mt-2">
-        <Segmented
-          value={orden}
-          onChange={setOrden}
-          options={Object.entries(ORDENES_AMBAS).map(([v, o]) => ({ value: v, label: o.label }))}
-        />
-      </FilaControl>
-
-      <p className="text-lectura text-textSecondary font-light mt-2 max-w-2xl leading-relaxed">
-        Pedir más tiempo puede ser un imprevisto. Pedir más plata, también. Las dos
-        cosas a la vez describen un contrato que se firmó con un alcance que no
-        correspondía ni a su plazo ni a su presupuesto —y eso sí es una pregunta que
-        vale la pena hacerle a la entidad—.{' '}
-        <strong className="font-semibold text-textPrimary">Adicionar es legal</strong>:
-        esta lista señala dónde mirar, no acusa a nadie.
-      </p>
+      <Modulo pregunta={`¿Qué contratos de ${lugar} crecieron en plazo y en presupuesto a la vez?`} tono="warning" icono="alerta">
+        {query.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : query.data && (
+          <>
+            <Cifra tono="warning">{nf(filas.length)}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">contratos que pidieron más tiempo <b className="font-bold">y</b> más plata.</p>
+            <p className="m-0 mt-2 text-nota text-textSecondary">
+              Lo uno o lo otro puede ser un imprevisto; las dos cosas a la vez son una señal más fuerte. Adicionar es legal: esto señala dónde mirar, no acusa.
+            </p>
+          </>
+        )}
+      </Modulo>
+      <FraseControl className="mt-4">
+        <span>Ordenados por</span>
+        <Selector id="ada-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
+          opciones={Object.entries(ORDENES_AMBAS).map(([v, o]) => [v, o.label.toLowerCase()])} />
+      </FraseControl>
 
       <Methodology>
         Cruce de las dos alertas anteriores. Un contrato entra aquí si cumple las dos
@@ -482,6 +531,7 @@ export function AdicionesAmbas() {
                   rows={filas}
                   keyField="id"
                   renderDetail={(row) => <ContractDetail contract={row} />}
+                  cuerpoTarjeta={tarjeta}
                 />
                 {/* Sin esta nota, una lista corta se leería como "aquí casi no
                     pasa", cuando puede ser que no se pudo establecer el valor

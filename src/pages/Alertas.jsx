@@ -39,13 +39,12 @@ export function Alertas() {
   return (
     <SeccionConPestanas
       titulo="Alertas (contratos)"
-      subtitulo="Patrones que merecen la atención del ciudadano. La plataforma señala, no acusa."
+      subtitulo="Contratos concretos que merecen revisión; cada uno se abre. Quién destaca en el conjunto está en Rankings, y los errores de registro, en Errores en SECOP. La plataforma señala, no acusa."
       // Dos deslindes, no uno. El de Errores ya estaba: separa "se ejecutó
       // mal" de "se registró mal". Faltaba el de Rankings, que es el que de
       // verdad confunde, porque las dos secciones usan la misma tabla y varios
       // temas —prórrogas, adiciones— aparecen en ambas. La diferencia no es de
       // tema sino de unidad: aquí cada fila es UN contrato; allá, un actor.
-      intro="Cada fila es un contrato que puedes abrir y revisar. Quién destaca en el conjunto está en Rankings; los errores de registro, en Errores en SECOP."
       items={ALERTAS}
     />
   )

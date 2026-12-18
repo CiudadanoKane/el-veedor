@@ -9,6 +9,9 @@ import { limpiarTexto } from '../../lib/textoVisible'
 import { DataTable } from '../ui/DataTable'
 import { ContractDetail } from '../ui/ContractDetail'
 import { AlertCard } from '../ui/AlertCard'
+import { Modulo, Cifra } from '../ui/Tarjetas'
+import { Methodology } from '../ui/Methodology'
+import { CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useFechasInconsistentes, useContratosSinValor, useSinContratista,
@@ -19,7 +22,7 @@ import {
   useCuantiaImposible, useDigitacionFrenteAlPago, useDigitacionFrentePresupuestoSecop1, useValorDesproporcionado,
   usePersonaConValorImposible, useCerosDeMasFrenteAlProceso,
 } from '../../hooks/useCuantiaImposible'
-import { formatCOP, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { etiquetaModalidad, etiquetaTipo } from '../../lib/catalogos'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { FuenteBadge } from '../ui/FuenteBadge'
@@ -659,6 +662,23 @@ export function AlertaSinContratista() {
 export function AlertaObraParalizada() {
   const { filters } = useFilters()
   const { conteo, lista } = useObraParalizada(filters)
+  const lugar = filters.city || filters.department || 'el país'
+
+  const tarjeta = (r) => {
+    const d = daysSince(r.endDate)
+    return (
+      <div>
+        <CifraAlerta resto={d != null ? `vencida · fin: ${formatFechaCorta(r.endDate)}` : null}>
+          {d != null ? dur(d) : 'Vencida'}
+        </CifraAlerta>
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          <b className="font-semibold text-danger">{formatCOPCorto(r.sinEjecutar)}</b> sin ejecutar
+          {r.contractValue > 0 && <> de {formatCOPCorto(r.contractValue)}</>}
+        </p>
+        <LineaContratista r={r} />
+      </div>
+    )
+  }
 
   const columns = [
     {
@@ -704,16 +724,26 @@ export function AlertaObraParalizada() {
   ]
 
   return (
-    <AlertCard
-      icon="alerta"
-      title="Obra paralizada"
-      question="¿Qué obras llevan más de seis meses vencidas y con dinero sin ejecutar?"
-      count={conteo.data?.total}
-      valueAtRisk={
-        conteo.data?.pendiente ? `${formatCOP(conteo.data.pendiente)} sin ejecutar` : null
-      }
-      methodology={
-        <>
+    <div>
+      <Modulo pregunta={`¿Qué obras de ${lugar} llevan más de seis meses vencidas y con dinero sin ejecutar?`} tono="danger" icono="alerta">
+        {conteo.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : conteo.data && (
+          <>
+            <Cifra tono="danger">{(conteo.data.total ?? 0).toLocaleString('es-CO')}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">
+              {conteo.data.total === 1 ? 'obra paralizada' : 'obras paralizadas'}
+              {conteo.data.pendiente > 0 && (
+                <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(conteo.data.pendiente)}</b> sin ejecutar</>
+              )}
+              .
+            </p>
+            <p className="m-0 mt-2 text-nota text-textSecondary">
+              Ordenadas por lo que queda sin ejecutar. También están en «Contratos vencidos»: aquí se apartan porque es la señal más fuerte.
+            </p>
+          </>
+        )}
+      </Modulo>
+      <Methodology>
+
           Contratos de <strong>tipo Obra</strong> que siguen "En ejecución", cuyo plazo
           venció hace <strong>más de 180 días</strong>, y que además tienen{' '}
           <strong>dinero sin ejecutar</strong>: la obra no terminó, el plazo se venció
@@ -742,9 +772,9 @@ export function AlertaObraParalizada() {
           todos ahí dentro, porque esta alerta es un filtro más
           estricto sobre esa misma lista. La repetimos aparte a propósito, porque es la
           señal más fuerte que tenemos y esconderla tras un filtro sería desaprovecharla.
-        </>
-      }
-    >
+        
+      </Methodology>
+      <div className="mt-4">
       <QueryState query={lista} empty="No se detectaron obras paralizadas con estos filtros.">
         {(rows) => (
           <DataTable
@@ -752,10 +782,12 @@ export function AlertaObraParalizada() {
             rows={rows}
             keyField="id"
             renderDetail={(row) => <ContractDetail contract={row} />}
+            cuerpoTarjeta={tarjeta}
           />
         )}
       </QueryState>
-    </AlertCard>
+      </div>
+    </div>
   )
 }
 
