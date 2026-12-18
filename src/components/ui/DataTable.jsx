@@ -27,7 +27,9 @@ function normalizarColumna(c) {
 // `anchoMinimo`: clase del ancho mínimo de la tabla. 760 px por defecto; el
 // Buscador, que comparte el ancho con el panel de prensa, pide menos y
 // junta columnas para caber sin barra horizontal.
-export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]', cuerpoTarjeta }) {
+// `alFinal`: lo que va donde estaba «Ver más» cuando ya se ve todo (el
+// Buscador pone ahí «Traer 100 más»).
+export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', renderDetail, tanda, abierto, onAbrir, anchoMinimo = 'min-w-[760px]', cuerpoTarjeta, alFinal = null }) {
   const controlado = typeof onAbrir === 'function'
   const [openKeyInterno, setOpenKeyInterno] = useState(null)
   const indiceAbierto = controlado && abierto != null ? rows.findIndex((r) => r[keyField] === abierto) : -1
@@ -104,6 +106,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
         registrar={registrar}
         cerrarYVolver={cerrarYVolver}
         cuerpoTarjeta={cuerpoTarjeta}
+        alFinal={alFinal}
       />
       </div>
     )
@@ -191,7 +194,7 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
           </tbody>
         </table>
       </div>
-      {quedanEnTabla > 0 && <BotonVerMas quedan={quedanEnTabla} tanda={tanda} onClick={verMasEnTabla} />}
+      {quedanEnTabla > 0 ? <BotonVerMas quedan={quedanEnTabla} tanda={tanda} onClick={verMasEnTabla} /> : alFinal}
     </div>
   )
 }
@@ -212,7 +215,7 @@ const VALOR_PRINCIPAL = /^valor( del contrato| registrado| total| actual)?$/i
 // `cuerpoTarjeta(row)`: reemplaza la cifra y los datos de la tarjeta por un
 // armado propio (en un ranking, una barra frente al país; en una alerta, la
 // cifra de la alerta).
-function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver, cuerpoTarjeta }) {
+function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver, cuerpoTarjeta, alFinal = null }) {
   const rango = columns.find((c) => c.header === '#')
   const datos = columns.filter((c) => c !== rango)
   const [titulo, ...demas] = datos
@@ -398,7 +401,7 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
         )
       })}
     </ul>
-    {quedan > 0 && <BotonVerMas quedan={quedan} tanda={tanda} onClick={verMas} />}
+    {quedan > 0 ? <BotonVerMas quedan={quedan} tanda={tanda} onClick={verMas} /> : alFinal}
     </>
   )
 }
@@ -415,7 +418,9 @@ const TANDA = 10
 // no puede quedar escondida detrás de "Ver más").
 function useTanda(rows, keyField, tanda, minimo = 0) {
   const [visibles, setVisibles] = useState(tanda)
-  const firma = `${rows.length}|${rows[0]?.[keyField] ?? ''}`
+  // Cuando la lista solo crece (el Buscador trae 100 más), se conserva lo que
+  // ya se veía: la firma es el primer elemento, no el largo.
+  const firma = `${rows[0]?.[keyField] ?? ''}`
   useEffect(() => setVisibles(tanda), [firma, tanda])
   const n = Math.max(visibles, Number.isFinite(tanda) ? Math.ceil(minimo / tanda) * tanda : minimo)
   return [rows.slice(0, n), Math.max(0, rows.length - n), () => setVisibles(n + tanda)]

@@ -151,7 +151,7 @@ function compararAdaptados(orden) {
 // prefiltro de $q; con una sola palabra $q ya es preciso y se deja amplio para
 // que "hospital" alcance también a la entidad. Todas las consultas corren en
 // paralelo y se fusionan por id.
-export async function buscarPorVariantes(dataset, { frases, where, campoId, campos, orderBy, camposFrase, exigirCampo = false, confiable = false }) {
+export async function buscarPorVariantes(dataset, { frases, where, campoId, campos, orderBy, camposFrase, exigirCampo = false, confiable = false, limite = LIMITE }) {
   const fraseEn = (v) =>
     '(' + camposFrase.map((c) => `caseless_contains(${c}, '${esc(v)}')`).join(' OR ') + ')'
 
@@ -176,7 +176,7 @@ export async function buscarPorVariantes(dataset, { frases, where, campoId, camp
           where: esFrase || exigirCampo ? `${where} AND ${fraseEn(v)}` : where,
           select: campos,
           order: orderBy,
-          limit: LIMITE + 1,
+          limit: limite + 1,
         }),
       )
     }
@@ -184,8 +184,8 @@ export async function buscarPorVariantes(dataset, { frases, where, campoId, camp
 
   // Sin ninguna frase buscable: consulta abierta por el WHERE (filtros/rango).
   if (!consultas.length) {
-    const filas = await socrataBusqueda(dataset, { where, select: campos, order: orderBy, limit: LIMITE + 1 })
-    return { filas, hayMas: filas.length > LIMITE }
+    const filas = await socrataBusqueda(dataset, { where, select: campos, order: orderBy, limit: limite + 1 })
+    return { filas, hayMas: filas.length > limite }
   }
 
   // Una consulta que falla no tumba las demás: datos.gov.co devuelve a ratos
@@ -201,10 +201,32 @@ export async function buscarPorVariantes(dataset, { frases, where, campoId, camp
   }
   const combinadas = [...unicos.values()]
   return {
-    filas: combinadas.slice(0, LIMITE + 1),
-    hayMas: combinadas.length > LIMITE,
+    filas: combinadas.slice(0, limite + 1),
+    hayMas: combinadas.length > limite,
     fallidas: respuestas.length - buenas.length,
   }
+}
+
+export async function contarPorVariantes(dataset, { frases, where, camposFrase, exigirCampo = false, confiable = false, select }) {
+  const fraseEn = (v) =>
+    '(' + camposFrase.map((c) => `caseless_contains(${c}, '${esc(v)}')`).join(' OR ') + ')'
+  const consultas = []
+  frases.forEach((frase, i) => {
+    if (!tieneTextoBuscable(frase)) return
+    const esFrase = palabrasDeFrase(frase).length > 1
+    const variantes = i === 0 ? variantesDeFrase(frase, { confiable }) : variantesReducidas(frase)
+    for (const v of variantes) {
+      consultas.push(socrataBusqueda(dataset, {
+        tiempoMaximo: TOPE_CONSULTA_MS, q: v,
+        where: esFrase || exigirCampo ? `${where} AND ${fraseEn(v)}` : where,
+        select,
+      }))
+    }
+  })
+  if (!consultas.length) consultas.push(socrataBusqueda(dataset, { where, select }))
+  const filas = (await Promise.all(consultas)).map((r) => r?.[0] || {})
+  const suma = (k) => filas.reduce((s, f) => s + (Number(f[k]) || 0), 0)
+  return { n: suma('n'), u: suma('u'), v: suma('v'), consultas: consultas.length }
 }
 
 // $where de SECOP II: el filtro de estado (el elegido a mano, o el de
@@ -298,7 +320,9 @@ export function condicionSector(sector) {
 // devolver ceros falsos ni resultados mal filtrados. Ver ROADMAP.md sección 8.
 // `pausada`: no buscar todavía. La usa el Buscador mientras la IA interpreta
 // la frase (ver PARAM_IA en pages/Buscar.jsx).
-export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false } = {}) {
+// Lo que comparten la búsqueda y su conteo total: frases, condiciones y si
+// SECOP I participa.
+function prepararBusqueda(criterios, filtrosGeo) {
   const { texto = '', orden = 'valor' } = criterios
   // Frase principal + ampliación semántica (sinónimos), todas buscables: es el
   // OR de conceptos que amplía el alcance sin perder la precisión de frase.
@@ -331,11 +355,77 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
     (!criterios.modalidad || modalidadSecop1) &&
     (!criterios.tipo || tipoSecop1)
 
+
+  const where2 = whereSecop2(criterios, filtrosGeo, { conTexto: frases.length > 0 })
+  const partes1 = [
+    estadosSecop1 === null
+      ? [contratosListablesSecop1(), cuantiaPosibleSecop1(), valorCoherenteConElPresupuestoSecop1()].join(' AND ')
+      : condicionEstadoSecop1(estadosSecop1),
+    ...rangosSecop1(criterios),
+  ]
+  if (modalidadSecop1) partes1.push(`modalidad_de_contratacion = '${esc(modalidadSecop1)}'`)
+  if (tipoSecop1) partes1.push(`tipo_de_contrato = '${esc(tipoSecop1)}'`)
+  if (segmento) partes1.push(`id_familia LIKE '${segmento}%'`)
+  const where1 = whereFromFiltrosSecop1(filtrosGeo, partes1).join(' AND ')
+  return { texto, orden, frases, orderBy, orderBySecop1, activa, porId, soloContratista, confiable, segmento, incluirSecop1, where2, where1 }
+}
+
+// Cuántos contratos cumplen la búsqueda y cuánto suman, sin el tope de la
+// lista. Sin texto es exacto; con texto suma las variantes de escritura y con
+// una ciudad cuenta también los del departamento que la nombran (la lista
+// luego exige la palabra entera), así que se marca como aproximado.
+export function useTotalBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false } = {}) {
+  const b = prepararBusqueda(criterios, filtrosGeo)
+  return useQuery({
+    enabled: b.activa && !b.porId && !pausada,
+    queryKey: ['busqueda-total', criterios.texto, criterios.terminos, criterios.modalidad, criterios.tipo,
+      criterios.segmento, criterios.estados, criterios.valorMin, criterios.valorMax, criterios.fechaDesde,
+      criterios.fechaHasta, criterios.contratista, filtrosGeo],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const [r2, r1] = await Promise.all([
+        contarPorVariantes(DS, {
+          frases: b.frases, where: b.where2, confiable: b.confiable, exigirCampo: b.soloContratista,
+          camposFrase: b.soloContratista ? ['proveedor_adjudicado'] : CAMPOS_FRASE,
+          select: 'count(*) as n, sum(valor_del_contrato) as v',
+        }),
+        b.incluirSecop1
+          ? contarPorVariantes(DS1, {
+              frases: b.frases, where: b.where1, confiable: b.confiable, exigirCampo: b.soloContratista,
+              camposFrase: b.soloContratista ? ['nom_razon_social_contratista'] : CAMPOS_FRASE_SECOP1,
+              select: 'count(*) as n, count(distinct uid) as u, sum(coalesce(valor_contrato_con_adiciones, cuantia_contrato)) as v',
+            }).catch(() => null)
+          : Promise.resolve({ n: 0, u: 0, v: 0, consultas: 0 }),
+      ])
+      const aproximado = r2.consultas > 1 || (r1 && r1.consultas > 1) || (b.frases.length > 0 && !!filtrosGeo.city) ||
+        (r1 && r1.n !== r1.u) || r1 === null
+      return {
+        total: r2.n + (r1 ? r1.u : 0),
+        valor: r2.v + (r1 ? r1.v : 0),
+        secop2: r2.n,
+        secop1: r1 ? r1.u : null,
+        aproximado,
+      }
+    },
+  })
+}
+
+export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false, limite = LIMITE } = {}) {
+  const {
+    texto, orden, frases, orderBy, orderBySecop1, activa, porId, soloContratista, confiable,
+    incluirSecop1, where2: where2Prep, where1: where1Prep,
+  } = prepararBusqueda(criterios, filtrosGeo)
   return useQuery({
     // Solo consulta cuando hay algo que buscar: sin criterios devolvería los 100
     // contratos más caros del país, que no es lo que nadie pidió.
     enabled: activa && !pausada,
-    queryKey: ['busqueda', criterios, filtrosGeo],
+    queryKey: ['busqueda', criterios, filtrosGeo, limite],
+    // Al pedir más resultados de la misma búsqueda, la lista que ya se ve se
+    // queda mientras llegan los nuevos (no vuelve al «cargando»).
+    placeholderData: (previo, consultaPrevia) =>
+      consultaPrevia && JSON.stringify(consultaPrevia.queryKey.slice(0, 3)) === JSON.stringify(['busqueda', criterios, filtrosGeo])
+        ? previo
+        : undefined,
     queryFn: async () => {
       // Identificador: sin filtros de estado. Si alguien pega el número de un
       // proceso quiere ese contrato, aunque esté cerrado o en otra ciudad. Se
@@ -363,9 +453,9 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
         const geo2 = whereFromFilters(filtrosGeo)
         const geo1 = whereFromFiltrosSecop1(filtrosGeo)
         const pedir2 = (w) =>
-          socrataQuery(DS, `SELECT ${CONTRACT_FIELDS} WHERE ${w} ORDER BY ${orderBy} LIMIT ${LIMITE + 1}`)
+          socrataQuery(DS, `SELECT ${CONTRACT_FIELDS} WHERE ${w} ORDER BY ${orderBy} LIMIT ${limite + 1}`)
         const pedir1 = (w) =>
-          socrataQuery(DS1, `SELECT ${CONTRACT_FIELDS_SECOP1} WHERE ${w} ORDER BY ${orderBySecop1} LIMIT ${LIMITE + 1}`)
+          socrataQuery(DS1, `SELECT ${CONTRACT_FIELDS_SECOP1} WHERE ${w} ORDER BY ${orderBySecop1} LIMIT ${limite + 1}`)
         // SECOP I y la pasada local, sin tumbar la búsqueda si fallan (ver
         // buscarPorVariantes).
         let fallos = 0
@@ -384,43 +474,23 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
         return {
           filas2: unir(local2, pais2, 'id_contrato'),
           filas1: unir(local1, pais1, 'uid'),
-          hayMas: pais2.length > LIMITE || pais1.length > LIMITE,
+          hayMas: pais2.length > limite || pais1.length > limite,
           porId: true,
           incompleta: fallos > 0,
         }
       }
 
-      const where2 = whereSecop2(criterios, filtrosGeo, { conTexto: frases.length > 0 })
-
-      // El mismo filtro de estado/modalidad/tipo, traducido al vocabulario de
-      // SECOP I (ver catalogosSecop1.js) — solo llega aquí cuando incluirSecop1
-      // ya confirmó que hay cruce. Si el ciudadano eligió estados se usa el
-      // cruce ya calculado; si no, el filtro por defecto de contratos válidos.
-      // (El lado SECOP II resuelve el mismo caso dentro de condicionEstado: un
-      // estado propio de SECOP I como 'Celebrado (SECOP I)' no coincide con
-      // ningún estado_contrato y no trae filas de SECOP II, que es lo correcto.)
-      const partes1 = [
-        // Por defecto, también fuera las cuantías imposibles y los valores con
-        // ceros de más: lo mismo que SECOP II ya descarta dentro de
-        // condicionEstado (cuantiaPosibleSecop2 y valorCoherenteConElPago).
-        estadosSecop1 === null
-          ? [contratosListablesSecop1(), cuantiaPosibleSecop1(), valorCoherenteConElPresupuestoSecop1()].join(' AND ')
-          : condicionEstadoSecop1(estadosSecop1),
-        ...rangosSecop1(criterios),
-      ]
-      if (modalidadSecop1) partes1.push(`modalidad_de_contratacion = '${esc(modalidadSecop1)}'`)
-      if (tipoSecop1) partes1.push(`tipo_de_contrato = '${esc(tipoSecop1)}'`)
-      if (segmento) partes1.push(`id_familia LIKE '${segmento}%'`)
-      const where1 = whereFromFiltrosSecop1(filtrosGeo, partes1).join(' AND ')
+      const where2 = where2Prep
+      const where1 = where1Prep
 
       const consultaSecop2 = frases.length
         ? buscarPorVariantes(DS, {
             frases, where: where2, campoId: 'id_contrato', campos: CONTRACT_FIELDS,
             orderBy, camposFrase: soloContratista ? ['proveedor_adjudicado'] : CAMPOS_FRASE,
-            exigirCampo: soloContratista, confiable,
+            exigirCampo: soloContratista, confiable, limite,
           })
-        : socrataBusqueda(DS, { where: where2, select: CONTRACT_FIELDS, order: orderBy, limit: LIMITE + 1 })
-            .then((filas) => ({ filas, hayMas: filas.length > LIMITE }))
+        : socrataBusqueda(DS, { where: where2, select: CONTRACT_FIELDS, order: orderBy, limit: limite + 1 })
+            .then((filas) => ({ filas, hayMas: filas.length > limite }))
 
       const consultaSecop1 = incluirSecop1
         ? (frases.length
@@ -428,10 +498,10 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
                 frases, where: where1, campoId: 'uid', campos: CONTRACT_FIELDS_SECOP1,
                 orderBy: orderBySecop1,
                 camposFrase: soloContratista ? ['nom_razon_social_contratista'] : CAMPOS_FRASE_SECOP1,
-                exigirCampo: soloContratista, confiable,
+                exigirCampo: soloContratista, confiable, limite,
               })
-            : socrataBusqueda(DS1, { where: where1, select: CONTRACT_FIELDS_SECOP1, order: orderBySecop1, limit: LIMITE + 1 })
-                .then((filas) => ({ filas, hayMas: filas.length > LIMITE })))
+            : socrataBusqueda(DS1, { where: where1, select: CONTRACT_FIELDS_SECOP1, order: orderBySecop1, limit: limite + 1 })
+                .then((filas) => ({ filas, hayMas: filas.length > limite })))
         : Promise.resolve({ filas: [], hayMas: false })
 
       // El barrio o sector que nombró la persona ("alcantarillado" en el
@@ -456,7 +526,7 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
             // barrio. "cancha sintética" en Mingueo es, en SECOP, "cancha EN
             // GRAMA sintética… corregimiento de Mingueo".
             const listas = await Promise.all(
-              consultasAproximadas(texto, whereSector, { select: CONTRACT_FIELDS, order: orderBy, limit: LIMITE + 1 }, { confiable })
+              consultasAproximadas(texto, whereSector, { select: CONTRACT_FIELDS, order: orderBy, limit: limite + 1 }, { confiable })
                 .map((c) => socrataBusqueda(DS, { ...c, tiempoMaximo: TOPE_CONSULTA_MS })),
             )
             const filas = [...new Map(listas.flat().map((f) => [f.id_contrato, f])).values()]
@@ -514,7 +584,7 @@ export function useBusqueda(criterios = {}, filtrosGeo = {}, { pausada = false }
           Number(!!a.noVigente) - Number(!!b.noVigente) ||
           comparar(a, b),
         )
-        .slice(0, LIMITE)
+        .slice(0, limite)
       // Cuántas entidades distintas comparten el número: la UI lo dice, porque
       // "LP-006-2025" a secas no identifica un contrato sino a decenas.
       const entidades = r.porId ? new Set(contratos.map((c) => c.entityName)).size : 0
