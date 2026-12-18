@@ -116,6 +116,11 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
     queryFn: async () => {
       const where = buildWhere(whereFromFilters(filters, condicionesEvaluables()))
       const sinFiltro = buildWhere(condicionesEvaluables())
+      // Los días del país (para «Plazos alargados» frente al país) suman la
+      // duración de todos los contratos: en vivo tarda más de un minuto. Solo
+      // se piden sin filtro, que es lo que corre el precálculo diario; con un
+      // lugar elegido, la tarjeta los lee de ese precálculo.
+      const conDias = !filters.department && !filters.city && !filters.entity
 
       const orden =
         extremo === 'peor'
@@ -148,6 +153,8 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_VALOR_PRORROGADO} as valor_prorrogado,
                   ${SUMA_VALOR} as valor_total,
                   sum(valor_pendiente_de_ejecucion) as sin_ejecutar
+                  ${conDias ? `, sum(dias_adicionados) as dias_anadidos,
+                  sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales` : ''}
            ${sinFiltro}`,
         ),
       ])
@@ -216,6 +223,13 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
           tasaExcesiva: tasa(entero(g.excesivas), totalPais),
           tasaCuantia: tasa(numero(g.valor_prorrogado), numero(g.valor_total)),
           tasaSinEjecutar: tasa(numero(g.sin_ejecutar), numero(g.valor_total)),
+          // Días añadidos por cada 100 pactados, en todo el país.
+          intensidad: (() => {
+            if (g.dias_totales == null) return null
+            const a = entero(g.dias_anadidos)
+            const p = Math.max(0, entero(g.dias_totales) - a)
+            return p ? (a / p) * 100 : null
+          })(),
         },
       }
     },

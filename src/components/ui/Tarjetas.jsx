@@ -99,8 +99,8 @@ export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning' }) {
   return (
     <div>
       <div className="flex justify-between gap-3 text-cuerpo">
-        <span>{etiqueta}{detalle != null && <>: <b className="font-bold tabular-nums whitespace-nowrap">{detalle}</b></>}</span>
-        <span className="font-bold tabular-nums">{formatPct(valor)}</span>
+        <span className="min-w-0">{etiqueta}{detalle != null && <>: <b className="font-bold tabular-nums whitespace-nowrap">{detalle}</b></>}</span>
+        <span className="shrink-0 font-bold tabular-nums">{formatPct(valor)}</span>
       </div>
       <div className="pista-pais relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
         <div className={`crecer absolute inset-y-0 left-0 rounded-full ${TONO[tono].barra}`} style={{ width: `${Math.max(v, 0.8)}%` }} />
