@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { formatCOPCorto, formatCOPLista, formatFechaCorta } from '../../lib/formatters'
 import { limpiarNombre } from '../../lib/textoVisible'
 import { SecopLink } from './SecopLink'
+import { nombreCorto } from '../../lib/nombreCorto'
 
 // Barra contra el primero de la lista: en un ranking de 30, medida contra el
 // total del lugar casi todas quedaban vacías y se veían iguales.
@@ -133,13 +134,14 @@ export function Podio({ filas, formato, alto = 112 }) {
             {f.enlace ? (
               <Link
                 to={f.enlace}
+                title={f.nombre}
                 className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 enlace-visible break-words"
               >
-                {f.nombre}
+                {nombreCorto(f.nombre)}
               </Link>
             ) : (
-              <span className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 break-words">
-                {f.nombre}
+              <span title={f.nombre} className="block w-full text-micro sm:text-nota font-semibold text-textPrimary leading-tight line-clamp-2 break-words">
+                {nombreCorto(f.nombre)}
               </span>
             )}
             <span className={`mt-1 tabular-nums font-extrabold leading-tight ${idx === 0 ? 'text-cuerpo text-primary' : 'text-nota text-textPrimary'}`}>

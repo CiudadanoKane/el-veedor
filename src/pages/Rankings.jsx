@@ -12,7 +12,6 @@ import { Methodology } from '../components/ui/Methodology'
 import { Segmented } from '../components/ui/Segmented'
 import { Pestanas } from '../components/ui/Pestanas'
 import { FilaControl } from '../components/ui/FilaControl'
-import { ListaBarra } from '../components/ui/ListaBarra'
 import { useEsMovil } from '../hooks/useEsMovil'
 import { IndiceEjecucion } from '../components/alertas/IndiceEjecucion'
 import { useFilters } from '../context/FiltersContext'
@@ -837,28 +836,56 @@ function RankingCategorias({ filters }) {
             // rayita— y aun así truncaba "Servicios públicos, políticos y c…";
             // debajo, la tabla repetía lo mismo en tarjetas. La lista dice
             // ambas cosas a la vez: nombre completo, cifra, % y barra.
+            // En el teléfono, las mismas tarjetas que el resto de Rankings.
+            // Aquí la barra sí mide contra un 100% claro: el total del lugar.
             <>
-              <ListaBarra
-                total={total}
-                items={(todas ? sorted : sorted.slice(0, 15)).map((r) => ({
-                  clave: r.segmento,
-                  label: r.nombre,
-                  etiqueta: nombreSector(r),
-                  valor: r[metric],
-                  valorTexto:
-                    metric === 'valor' ? copValor(r.valor) : r.contratos.toLocaleString('es-CO'),
-                  secundario:
-                    metric === 'valor'
-                      ? `${nContratos(r.contratos)}`
-                      : copValor(r.valor),
-                  nota: r.segmento !== '—' ? `UNSPSC ${r.segmento}` : null,
-                }))}
+              <DataTable
+                columns={[
+                  { key: '_rank', header: '#', render: (r) => r._rank },
+                  { key: 'nombre', header: 'Tipo de bien o servicio', render: (r) => nombreSector(r) },
+                ]}
+                rows={(todas ? sorted : sorted.slice(0, 15)).map((r, i) => ({ ...r, _rank: i + 1 }))}
+                keyField="segmento"
+                cuerpoTarjeta={(r) => {
+                  const p = pct(r[metric], total)
+                  const a = aSector(r)
+                  return (
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
+                          {metric === 'valor' ? copValor(r.valor) : `${r.contratos.toLocaleString('es-CO')} contratos`}
+                        </span>
+                        <span className="shrink-0 text-cuerpo font-bold tabular-nums">{formatPct(p)} <span className="font-normal text-nota text-textSecondary">del total</span></span>
+                      </div>
+                      <div className="mt-1.5 pista-pais relative h-3 bg-surface rounded-full" aria-hidden="true">
+                        <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${Math.max(1, Math.min(100, p))}%` }} />
+                      </div>
+                      <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+                        {metric === 'valor' ? nContratos(r.contratos) : copValor(r.valor)}
+                      </p>
+                      {(r.segmento !== '—' || a) && (
+                        <DetalleDesplegable>
+                          {() => (
+                            <>
+                              <FilasDetalle filas={[r.segmento !== '—' && ['Código UNSPSC (segmento)', r.segmento]]} />
+                              {a && (
+                                <Link to={a} className="mt-2 inline-block text-nota font-semibold text-primary enlace-visible">
+                                  Ver estos contratos en el Buscador →
+                                </Link>
+                              )}
+                            </>
+                          )}
+                        </DetalleDesplegable>
+                      )}
+                    </div>
+                  )
+                }}
               />
               {!todas && sorted.length > 15 && (
                 <button
                   type="button"
                   onClick={() => setTodas(true)}
-                  className="mt-4 w-full min-h-[44px] border border-textPrimary text-cuerpo font-semibold"
+                  className="mt-4 w-full min-h-[44px] rounded-full bg-primary/10 text-primary text-cuerpo font-semibold"
                 >
                   Ver las {sorted.length - 15} categorías restantes
                 </button>
