@@ -50,7 +50,7 @@ export function ContratosVencidos() {
   // viene de allí): cuántos vencidos hay en cada tramo de antigüedad.
   const { mora } = useDashboardStats(filters)
   const m = mora.data
-  const lugar = filters.city || filters.department || 'el país'
+  const lugar = filters.city || filters.department || 'Colombia'
   const TRAMOS = {
     recientes: 'hace menos de 6 meses',
     medios: 'hace 6 a 12 meses',

@@ -21,6 +21,7 @@ import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { FuenteBadge } from '../ui/FuenteBadge'
 import { Link } from 'react-router-dom'
 import { PESTANAS_RANKINGS } from '../../lib/pestanas'
+import { useAdicionesPrecalculadas, useAdicionesPorAmbito, claveAmbitoAdiciones } from '../../hooks/useAdicionesPrecalculadas'
 
 function PctBadge({ pct }) {
   if (pct == null) return <span className="text-textSecondary">—</span>
@@ -63,7 +64,7 @@ export function AdicionesTiempo() {
   const [orden, setOrden] = useState('dias')
   const query = useAdicionesTiempo(filters, 50, orden)
   const prevalencia = usePrevalenciaAdicionTiempo(filters)
-  const lugar = filters.city || filters.department || 'el país'
+  const lugar = filters.city || filters.department || 'Colombia'
   const p = prevalencia.data
 
   // La cifra grande de cada contrato es cuánto se alargó, con la barra de lo
@@ -264,8 +265,16 @@ export function AdicionesCosto() {
     const base = query.data?.adiciones ?? []
     return [...base].sort(ORDENES_COSTO[orden].fn)
   }, [query.data, orden])
-  const lugar = filters.city || filters.department || 'el país'
+  const lugar = filters.city || filters.department || 'Colombia'
   const sumaAdicion = filas.reduce((s, r) => s + (r.adicion || 0), 0)
+  // El total del lugar sale del cálculo diario (todas las entidades, no solo
+  // la lista). Si el archivo aún no lo trae, se cae a la suma de la lista y la
+  // frase lo dice.
+  const hayAmbito = !!claveAmbitoAdiciones(filters)
+  const ambito = useAdicionesPorAmbito(filters)
+  const nacional = useAdicionesPrecalculadas()
+  const total = hayAmbito ? ambito.data?.total : nacional.data?.nacional
+  const cargandoTotal = hayAmbito ? ambito.isLoading : nacional.isLoading
   const REF = { adjudicado: 'Adjudicado', cuantia: 'Pactado' }
 
   const tarjeta = (r) => (
@@ -328,11 +337,20 @@ export function AdicionesCosto() {
   return (
     <>
       <Modulo pregunta={`¿Qué contratos de ${lugar} costaron más de lo pactado?`} tono="warning" icono="billete">
-        {query.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : query.data && (
+        {cargandoTotal ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : total?.conAdicion > 0 ? (
+          <>
+            <Cifra tono="warning">{total.conAdicion.toLocaleString('es-CO')}</Cifra>
+            <p className="m-0 mt-2 text-cuerpo">
+              contratos de SECOP II costaron más de lo pactado: <b className="font-bold">{formatPct((total.conAdicion / total.evaluables) * 100, 1)}</b> de
+              los que se pueden comparar. Entre todos sumaron{' '}
+              <b className="font-extrabold text-warning whitespace-nowrap">{formatCOPCorto(total.adicion)}</b> después de la firma.
+            </p>
+          </>
+        ) : query.data && (
           <>
             <Cifra tono="warning">{formatCOPCorto(sumaAdicion)}</Cifra>
             <p className="m-0 mt-2 text-cuerpo">
-              añadidos después de la firma en los <b className="font-bold">{filas.length.toLocaleString('es-CO')}</b> contratos con más adición.
+              añadidos después de la firma solo en los <b className="font-bold">{filas.length.toLocaleString('es-CO')}</b> contratos de la lista de abajo.
             </p>
           </>
         )}
@@ -415,7 +433,7 @@ export function AdicionesAmbas() {
     const base = query.data?.filas ?? []
     return [...base].sort(ORDENES_AMBAS[orden].fn)
   }, [query.data, orden])
-  const lugar = filters.city || filters.department || 'el país'
+  const lugar = filters.city || filters.department || 'Colombia'
 
   const tarjeta = (r) => (
     <div>

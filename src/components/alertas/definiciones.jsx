@@ -662,7 +662,7 @@ export function AlertaSinContratista() {
 export function AlertaObraParalizada() {
   const { filters } = useFilters()
   const { conteo, lista } = useObraParalizada(filters)
-  const lugar = filters.city || filters.department || 'el país'
+  const lugar = filters.city || filters.department || 'Colombia'
 
   const tarjeta = (r) => {
     const d = daysSince(r.endDate)
