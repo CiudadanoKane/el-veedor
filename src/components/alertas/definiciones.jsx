@@ -11,7 +11,7 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { AlertCard } from '../ui/AlertCard'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import { Methodology } from '../ui/Methodology'
-import { CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
+import { CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useFechasInconsistentes, useContratosSinValor, useSinContratista,
@@ -726,6 +726,7 @@ export function AlertaObraParalizada() {
   return (
     <div>
       <Modulo pregunta={`¿Qué obras de ${lugar} llevan más de seis meses vencidas y con dinero sin ejecutar?`} tono="danger" icono="alerta">
+        <ErrorResumen q={conteo} />
         {conteo.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : conteo.data && (
           <>
             <Cifra tono="danger">{(conteo.data.total ?? 0).toLocaleString('es-CO')}</Cifra>

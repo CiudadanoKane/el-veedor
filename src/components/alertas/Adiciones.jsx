@@ -10,7 +10,7 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import {
-  FraseControl, Selector, BarraReparto, BarraCrecimiento, CifraAlerta, LineaContratista, dur,
+  FraseControl, Selector, BarraReparto, BarraCrecimiento, CifraAlerta, LineaContratista, dur, ErrorResumen,
 } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
@@ -158,6 +158,7 @@ export function AdicionesTiempo() {
   return (
     <>
       <Modulo pregunta={`¿Qué contratos de ${lugar} alargaron su plazo?`} tono="warning" icono="reloj">
+        <ErrorResumen q={prevalencia} />
         {prevalencia.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : p && (
           <>
             <Cifra tono="warning">{nf(p.total)}</Cifra>
@@ -494,6 +495,7 @@ export function AdicionesAmbas() {
   return (
     <>
       <Modulo pregunta={`¿Qué contratos de ${lugar} crecieron en plazo y en presupuesto a la vez?`} tono="warning" icono="alerta">
+        <ErrorResumen q={query} />
         {query.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : query.data && (
           <>
             <Cifra tono="warning">{nf(filas.length)}</Cifra>
