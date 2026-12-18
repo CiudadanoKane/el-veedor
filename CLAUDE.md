@@ -93,7 +93,7 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 
 ## Estado y siguientes pasos (18 dic 2026)
 
-Hecho en `ideas-lectura` (sin publicar): Panorama ya publicado con el estilo; en la rama,
+Publicado en elveedor.co el 18 dic 2026: Panorama,
 perfiles de entidad y contratista, ficha del contrato, Alertas, Rankings (podio, «veces
 el siguiente», detalle por tema, «Qué se contrata» en tarjetas), barra superior de un
 renglón en el teléfono, «Volver» flotante en los perfiles. Se **retiraron** «Señales del
