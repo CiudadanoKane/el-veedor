@@ -93,24 +93,31 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 
 ## Estado y siguientes pasos (18 dic 2026)
 
-Publicado en elveedor.co el 18 dic 2026: Panorama,
-perfiles de entidad y contratista, ficha del contrato, Alertas, Rankings (podio, «veces
-el siguiente», detalle por tema, «Qué se contrata» en tarjetas), barra superior de un
-renglón en el teléfono, «Volver» flotante en los perfiles. Se **retiraron** «Señales del
-día» (aportaba poco y variaba poco) y la sección «Graficar»; sus rutas redirigen al
-Panorama y al Buscador.
+Publicado en elveedor.co el 18 dic 2026: Panorama, perfiles de entidad y contratista,
+ficha del contrato, Alertas, Errores, Rankings (podio, «veces el siguiente», detalle por
+tema), barra superior de un renglón en el teléfono, «Volver» flotante. Se **retiraron**
+«Señales del día» y «Graficar» (sus rutas redirigen).
 
-En la rama `ideas-lectura` (sin publicar): Alertas rediseñada —tarjeta resumen por
-pestaña, barra de antigüedad que filtra la lista (`rango` en la URL), controles en un
-renglón-frase, y en el teléfono la cifra de la alerta en cada contrato—. El resumen de
-Adiciones de presupuesto lee `total` de `public/adiciones-ambitos/*.json`, que
-`scripts/calcular-adiciones.mjs` escribe desde dic 2026; hasta la primera corrida
-después de publicar, cae a la suma de la lista y lo dice.
+**Investigar** (`/investigar`, `src/pages/Investigar.jsx` + `src/hooks/useInvestigar.js`)
+es la herramienta central: al entrar muestra una tabla de contratos como base de datos.
+- Filtros iniciales: el lugar de la barra de arriba y el año en curso (`desde`); todo
+  vive en la URL (q, fuente, periodo=todo, desde, hasta, entidad, contratista,
+  modalidad, tipo, estado, valorMin, valorMax, segmento, orden, dir, p, vista,
+  agrupar, medida, abierto, ia). Otras páginas enlazan a vistas filtradas.
+- Caja de búsqueda con IA (`/api/buscar-ia?interpretar=1`, solo en producción) que llena
+  los filtros; un n.º de proceso va a la búsqueda ampliada.
+- SECOP II por defecto, SECOP I en pestaña. Páginas de 50 (`$offset`), orden por firma o
+  valor, la fila abre la ficha.
+- Vista Gráfica: agrupa por año, mes, entidad, contratista, modalidad o tipo; tocar una
+  barra filtra la tabla.
+- CSV directo de datos.gov.co con los mismos filtros (columnas crudas, hasta 50.000).
+- La búsqueda anterior (prensa, anexos, palabras sueltas) quedó en
+  `/investigar/ampliada` (`Buscar.jsx`); `/buscar` redirige ahí.
+- Límite: contar con texto a nivel nacional tarda ~20 s (la tabla no espera al total).
 
-Siguen, en orden: Errores; Aprende, Metodología y Escríbenos. El Buscador NO se
-rediseña aparte: se rehace dentro de la herramienta central. Después, la
-**herramienta central**: Buscador + base de datos + Graficar en una sola sección, con
-filtros en la URL (otras páginas enlazan a vistas ya filtradas; el primer enlace será
-«sus contratos prorrogados» desde Rankings → Quién más prorroga). Riesgos: ordenar SECOP
-II completo sin filtro tarda minutos (exigir un filtro o total aproximado); SECOP I y II
-tienen campos distintos (una pestaña por fuente).
+Siguen, en orden:
+1. Revisar Investigar en producción (la IA solo se puede probar ahí).
+2. Entrega 2 de Investigar: filtros por señales (con prórroga, con adición, vencido),
+   más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más
+   prorroga. Considerar el CSV con nombres de columna legibles.
+3. Aprende (con tutoriales de uso sobre la página real), Metodología y Escríbenos.
