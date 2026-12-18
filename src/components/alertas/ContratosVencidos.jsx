@@ -7,11 +7,12 @@ import { DataTable } from '../ui/DataTable'
 import { Semaforo } from '../ui/Semaforo'
 import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
-import { Segmented } from '../ui/Segmented'
-import { FilaControl } from '../ui/FilaControl'
+import { Modulo, Cifra } from '../ui/Tarjetas'
+import { useDashboardStats } from '../../hooks/useDashboard'
+import { FraseControl, Selector, BarraFiltro, CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import { useMora } from '../../hooks/useMora'
-import { formatCOP, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 
 // Antes era una pestaña propia del menú. Es una alerta como las demás — un
@@ -45,6 +46,42 @@ export function ContratosVencidos() {
   const [fuente, setFuente] = useState('secop2')
   const esSecop1 = fuente === 'secop1'
   const query = useMora(filters, 100, orden, rango, fuente)
+  // El resumen sale de la misma consulta del Panorama (y de su caché si se
+  // viene de allí): cuántos vencidos hay en cada tramo de antigüedad.
+  const { mora } = useDashboardStats(filters)
+  const m = mora.data
+  const lugar = filters.city || filters.department || 'Colombia'
+  const TRAMOS = {
+    recientes: 'hace menos de 6 meses',
+    medios: 'hace 6 a 12 meses',
+    antiguos: 'hace más de 1 año',
+  }
+  const cifraTramo = m ? (rango === 'todos' ? m.total : m[rango]) : null
+
+  // En el teléfono, la cifra grande de cada contrato es cuánto hace que
+  // venció; el valor de arriba repetía "Pendiente" en la mayoría.
+  const tarjeta = (r) => {
+    const d = daysSince(r.endDate)
+    return (
+      <div>
+        <CifraAlerta resto={d != null ? `vencido · fin: ${formatFechaCorta(r.endDate)}` : null}>
+          {d != null ? dur(d) : 'Vencido'}
+        </CifraAlerta>
+        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
+          {esSecop1 ? (
+            <>Valor <b className="font-semibold text-textPrimary">{formatCOPCorto(r.contractValue)}</b></>
+          ) : (
+            <>
+              <b className="font-semibold text-textPrimary">{formatCOPCorto(r.valuePending)}</b> sin ejecutar
+              {r.contractValue > 0 && r.valuePending !== r.contractValue && <> de {formatCOPCorto(r.contractValue)}</>}
+              {r.contractValue > 0 && r.valuePending === r.contractValue && <> (todo el valor)</>}
+            </>
+          )}
+        </p>
+        <LineaContratista r={r} />
+      </div>
+    )
+  }
 
   const columns = [
     {
@@ -99,64 +136,54 @@ export function ContratosVencidos() {
 
   return (
     <div>
-      <h2 className="font-display font-extrabold text-titulo-2 tracking-[-0.03em] mb-3">
-        {query.data ? `${query.data.length} contratos mostrados` : 'Contratos vencidos'}
-      </h2>
+      {!esSecop1 && (
+        <Modulo pregunta={`¿Qué contratos de ${lugar} pasaron su fecha de fin sin cerrarse?`} tono="danger" icono="calendario">
+          {mora.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : m && (
+            <>
+              <Cifra tono="danger">{(cifraTramo ?? 0).toLocaleString('es-CO')}</Cifra>
+              <p className="m-0 mt-2 text-cuerpo">
+                contratos vencidos {rango === 'todos' ? 'en total' : TRAMOS[rango]}
+                {rango === 'recientes' && m.riesgoRecientes != null && (
+                  <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(m.riesgoRecientes)}</b> sin ejecutar</>
+                )}
+                .
+              </p>
+              <BarraFiltro
+                valor={rango}
+                onChange={cambiarRango}
+                todos
+                partes={[
+                  { k: 'recientes', label: 'Menos de 6 meses', v: m.recientes, color: 'bg-danger' },
+                  { k: 'medios', label: '6 a 12 meses', v: m.medios, color: 'bg-danger/50' },
+                  { k: 'antiguos', label: 'Más de 1 año', v: m.antiguos, color: 'bg-textSecondary/40' },
+                ]}
+              />
+              {rango !== 'recientes' && (
+                <p className="m-0 mt-2 text-nota text-textSecondary">
+                  Los vencidos hace más de un año casi siempre son contratos terminados que nadie cerró en SECOP, no retrasos.
+                </p>
+              )}
+            </>
+          )}
+        </Modulo>
+      )}
 
-      <FilaControl etiqueta="Ordenar por:" className="mb-2">
-        <Segmented
-          value={orden}
-          onChange={setOrden}
-          options={[
-            { value: 'fecha', label: 'Más antiguos' },
-            { value: 'valor', label: 'Mayor valor' },
-          ]}
-        />
-      </FilaControl>
-
-      <FilaControl etiqueta="Antigüedad del vencimiento:" className="mb-1">
-        <Segmented
-          value={rango}
-          onChange={cambiarRango}
-          options={[
-            { value: 'recientes', label: 'Últimos 6 meses' },
-            { value: 'medios', label: '6 meses a 1 año' },
-            { value: 'antiguos', label: 'Más de 1 año' },
-            { value: 'todos', label: 'Todos' },
-          ]}
-        />
-      </FilaControl>
-
-      <FilaControl etiqueta="Fuente:" className="mb-1 mt-2">
-        <Segmented
-          value={fuente}
-          onChange={setFuente}
-          options={[
-            { value: 'secop2', label: 'SECOP II' },
-            { value: 'secop1', label: 'SECOP I' },
-          ]}
-        />
-      </FilaControl>
+      <FraseControl className="mt-4">
+        <span>{query.data ? `Los ${query.data.length.toLocaleString('es-CO')}` : 'Los contratos'}</span>
+        <Selector id="venc-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
+          opciones={[['valor', 'de mayor valor'], ['fecha', 'más antiguos']]} />
+        <Selector id="venc-fuente" etiqueta="Fuente" value={fuente} onChange={setFuente}
+          opciones={[['secop2', 'SECOP II'], ['secop1', 'SECOP I']]} />
+        {esSecop1 && (
+          <Selector id="venc-rango" etiqueta="Antigüedad del vencimiento" value={rango} onChange={cambiarRango}
+            opciones={[['recientes', 'vencidos hace menos de 6 meses'], ['medios', 'vencidos hace 6 a 12 meses'], ['antiguos', 'vencidos hace más de 1 año'], ['todos', 'de cualquier antigüedad']]} />
+        )}
+      </FraseControl>
 
       {esSecop1 && (
-        <div className="border-l-2 border-warning pl-4 py-1 mt-3 mb-1">
-          <p className="text-cuerpo text-textPrimary font-semibold">
-            En SECOP I, "vencido" se mide distinto
-          </p>
-          <p className="text-cuerpo text-textSecondary font-light leading-relaxed mt-1 max-w-3xl">
-            Aquí un contrato cuenta como vencido si está <strong className="font-semibold text-textPrimary">
-            "Celebrado"</strong> —firmado y sin liquidar— con la fecha de fin pasada.
-            SECOP I <strong className="font-semibold text-textPrimary">no reporta pagos</strong>,
-            así que —a diferencia de SECOP II— no se pueden descartar los contratos que ya
-            se ejecutaron y nadie cerró: el filtro es <strong className="font-semibold text-textPrimary">
-            por estado, no por pago</strong>, y por eso no hay columna "Pendiente". Como ese
-            descarte no se puede hacer, el tramo <strong className="font-semibold text-textPrimary">
-            "Más de 1 año"</strong> es en su mayoría registro sin cerrar, no retraso real —
-            mira sobre todo los <strong className="font-semibold text-textPrimary">recientes</strong>.
-            Que la fuente no permita este cruce es, en sí mismo, parte de lo que la veeduría
-            debe mostrar.
-          </p>
-        </div>
+        <p className="mt-2 text-nota text-textSecondary max-w-3xl">
+          En SECOP I «vencido» se mide por estado, no por pago, porque esa fuente no reporta pagos: mira sobre todo los recientes. Más en «¿Cómo se calcula esto?».
+        </p>
       )}
 
       <Methodology>
@@ -178,7 +205,16 @@ export function ContratosVencidos() {
         30–180, rojo &gt;180. Se muestran hasta 100 casos.{' '}
         <strong>Pulsa cualquier contrato para ver el detalle.</strong> Con el selector
         de <strong>fuente</strong> puedes ver los vencidos de SECOP I, que se miden por un
-        criterio propio (ver el aviso al elegirla).
+        criterio propio.
+        <br />
+        <br />
+        <strong>En SECOP I</strong> un contrato cuenta como vencido si está «Celebrado»
+        —firmado y sin liquidar— con la fecha de fin pasada. SECOP I no reporta pagos, así
+        que no se pueden descartar los contratos que ya se ejecutaron y nadie cerró: el
+        filtro es por estado, no por pago, y por eso no hay cifra de pendiente. El tramo
+        «Más de 1 año» es en su mayoría registro sin cerrar, no retraso real. Que la
+        fuente no permita este cruce es, en sí mismo, parte de lo que la veeduría debe
+        mostrar. El resumen con los tramos cuenta solo SECOP II.
       </Methodology>
 
       <div className="mt-4">
@@ -189,6 +225,7 @@ export function ContratosVencidos() {
               rows={rows}
               keyField="id"
               renderDetail={(row) => <ContractDetail contract={row} />}
+              cuerpoTarjeta={tarjeta}
             />
           )}
         </QueryState>

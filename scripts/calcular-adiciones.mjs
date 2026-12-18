@@ -372,6 +372,19 @@ async function main() {
   for (const [ambito, mapa] of porAmbitoEntidad) {
     const filas = ordenarPorAdicion(mapa, topeDe(ambito)).map(soloLoUsado)
     if (filas.length) (ambitos[ambito] ||= {}).entidades = filas
+    // Total del ámbito, sumado sobre TODAS sus entidades (no solo el top): lo
+    // usa el resumen de Alertas → Adiciones de presupuesto. Cada contrato tiene
+    // una sola entidad, así que la suma no cuenta nada dos veces.
+    if (filas.length) {
+      const total = { evaluables: 0, conAdicion: 0, adicion: 0, originalConAdicion: 0 }
+      for (const a of mapa.values()) {
+        total.evaluables += a.evaluables || 0
+        total.conAdicion += a.conAdicion || 0
+        total.adicion += a.adicion || 0
+        total.originalConAdicion += a.originalConAdicion || 0
+      }
+      ambitos[ambito].total = total
+    }
   }
   for (const [ambito, mapa] of porAmbitoContratista) {
     const filas = ordenarPorAdicion(mapa, topeDe(ambito)).map(soloLoUsado)

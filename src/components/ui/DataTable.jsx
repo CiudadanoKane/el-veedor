@@ -209,8 +209,9 @@ export function DataTable({ columns: columnasCrudas, rows, keyField = 'id', rend
 // Las columnas sin encabezado (un semáforo, un enlace) van sin etiqueta.
 const VALOR_PRINCIPAL = /^valor( del contrato| registrado| total| actual)?$/i
 
-// `cuerpoTarjeta(row)`: en un ranking, reemplaza la cifra y los datos de la
-// tarjeta por un armado propio (p. ej. una barra frente al país).
+// `cuerpoTarjeta(row)`: reemplaza la cifra y los datos de la tarjeta por un
+// armado propio (en un ranking, una barra frente al país; en una alerta, la
+// cifra de la alerta).
 function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbierto = -1, tanda = TANDA, toggle, registrar, cerrarYVolver, cuerpoTarjeta }) {
   const rango = columns.find((c) => c.header === '#')
   const datos = columns.filter((c) => c !== rango)
@@ -332,14 +333,18 @@ function Tarjetas({ columns, rows, keyField, renderDetail, openKey, indiceAbiert
                     {celda(titulo, row)}
                   </div>
 
-                  {valor && (
+                  {/* En las alertas la tarjeta trae su propio cuerpo: la cifra
+                      grande es la de la alerta, no el valor del contrato. */}
+                  {cuerpoTarjeta && <div className="mt-2.5">{cuerpoTarjeta(row)}</div>}
+
+                  {valor && !cuerpoTarjeta && (
                     <div className="mt-2 text-titulo-2 font-extrabold text-primary tabular-nums leading-tight">
                       <span className="sr-only">{valor.header}: </span>
                       {celda(valor, row)}
                     </div>
                   )}
 
-                  {resto.length > 0 && (
+                  {!cuerpoTarjeta && resto.length > 0 && (
                     <dl className="mt-2.5 pt-2.5 border-t border-border grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-4 gap-y-2">
                       {resto.map((c) => (
                         <div key={c.key} className="min-w-0">

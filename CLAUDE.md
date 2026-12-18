@@ -100,7 +100,15 @@ renglón en el teléfono, «Volver» flotante en los perfiles. Se **retiraron** 
 día» (aportaba poco y variaba poco) y la sección «Graficar»; sus rutas redirigen al
 Panorama y al Buscador.
 
-Siguen, en orden: Buscador; Errores; Aprende, Metodología y Escríbenos. Después, la
+En la rama `ideas-lectura` (sin publicar): Alertas rediseñada —tarjeta resumen por
+pestaña, barra de antigüedad que filtra la lista (`rango` en la URL), controles en un
+renglón-frase, y en el teléfono la cifra de la alerta en cada contrato—. El resumen de
+Adiciones de presupuesto lee `total` de `public/adiciones-ambitos/*.json`, que
+`scripts/calcular-adiciones.mjs` escribe desde dic 2026; hasta la primera corrida
+después de publicar, cae a la suma de la lista y lo dice.
+
+Siguen, en orden: Errores; Aprende, Metodología y Escríbenos. El Buscador NO se
+rediseña aparte: se rehace dentro de la herramienta central. Después, la
 **herramienta central**: Buscador + base de datos + Graficar en una sola sección, con
 filtros en la URL (otras páginas enlazan a vistas ya filtradas; el primer enlace será
 «sus contratos prorrogados» desde Rankings → Quién más prorroga). Riesgos: ordenar SECOP
