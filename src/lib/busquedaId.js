@@ -48,11 +48,18 @@ const RELLENO = new Set([
   'del', 'de', 'el', 'la', 'secop', 'codigo', 'código', 'id', 'referencia', 'ref', 'ref.', 'buscar',
 ])
 const NO_SON_CODIGO = new Set(['via', 'vía', 'cra', 'cll', 'kr', 'km', 'de', 'la', 'el', 'en', 'no', 'mz', 'int', 'lote', 'casa', 'sede', 'piso', 'año', 'ano', 'del', 'los', 'las', 'con', 'por'])
+// Cifras con signos que no son un código: plata con punto de miles («más de
+// 1.000 millones»), que mandaba la frase entera a buscarse como el número
+// «1.000» (dic 2026), y rangos de años («2024-2025»).
+const CIFRA_O_ANIOS = /^(\$?\d{1,3}([.,]\d{3})+|(19|20)\d{2}[-/](19|20)\d{2})$/
 export function extraerIdentificador(texto) {
   const t = String(texto || '').trim()
   if (!t) return null
   const tokens = t.split(/\s+/)
-  const conSignos = tokens.find((x) => /\d/.test(x) && /[.\-/]/.test(x) && x.replace(/[.,;:]+$/, '').length >= 5)
+  const conSignos = tokens.find((x) => {
+    const limpio = x.replace(/[.,;:]+$/, '')
+    return /\d/.test(x) && /[.\-/]/.test(x) && limpio.length >= 5 && !CIFRA_O_ANIOS.test(limpio)
+  })
   if (conSignos) return conSignos.replace(/[.,;:]+$/, '')
   const m = t.match(/(?:^|\s)([a-zñ]{1,5}(?:\s[a-zñ]{1,5})?)\s+(\d{1,5})\s+((?:19|20)\d{2})(?=\s|$)/i)
   if (m) {

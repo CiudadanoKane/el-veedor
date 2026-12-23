@@ -141,6 +141,9 @@ export function Investigar() {
         poner('valorMax', ia.valorMax)
         poner('desde', ia.fechaDesde)
         poner('hasta', ia.fechaHasta)
+        // Sin fecha en la frase, todos los años: con el año en curso, «túnel
+        // peatonal en Caribe Verde» daba 0 (es de 2025).
+        if (!ia.fechaDesde && !ia.fechaHasta) next.set('periodo', 'todo')
         poner('entidad', ia.entidad)
         poner('contratista', ia.contratista)
         if (lugar.department) {
@@ -152,7 +155,7 @@ export function Investigar() {
       })
     } catch {
       // Sin la IA (o fuera de producción), la frase se busca tal cual.
-      cambiar({ q: limpio })
+      cambiar({ q: limpio, ...(f.porDefecto && { periodo: 'todo' }) })
     } finally {
       setInterpretando(false)
     }
@@ -324,7 +327,9 @@ export function Investigar() {
         <p className="m-0 text-cuerpo">
           {total.isLoading ? (
             <span className="text-textSecondary">
-              Contando…{f.q && !geo.city && ' Con texto en todo el país puede tardar unos 20 segundos; la tabla ya está abajo.'}
+              Contando…{f.q && !geo.city && (f.desde
+                ? ' Con texto puede tardar unos 20 segundos; la tabla no espera al conteo.'
+                : ' Con texto en todos los años puede tardar más de un minuto; la tabla no espera al conteo.')}
             </span>
           ) : total.isError ? (
             <span className="text-textSecondary">No se pudo contar.</span>
@@ -437,7 +442,8 @@ export function Investigar() {
         La tabla consulta en vivo los datos abiertos de SECOP en datos.gov.co, una fuente a la vez:{' '}
         <strong>SECOP II</strong> (2015 en adelante) por defecto, y <strong>SECOP I</strong> en su pestaña. Así el
         total, el orden y las páginas son exactos. Arranca con los contratos <strong>firmados este año</strong> para
-        que cargue rápido; quita esa etiqueta para ver todo el historial (tarda más).
+        que cargue rápido; quita esa etiqueta para ver todo el historial (tarda más). Al buscar una frase sin fecha, se
+        busca en <strong>todos los años</strong>.
         <br />
         <br />
         La caja de búsqueda entiende frases: una IA convierte «obras en Soledad de más de 500 millones» en filtros

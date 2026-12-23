@@ -139,6 +139,12 @@ describe('prioridadLugar', () => {
 })
 
 describe('extraerIdentificador', () => {
+  it('la plata con punto de miles y los rangos de años no son un número de proceso', () => {
+    expect(extraerIdentificador('vías en Nariño de más de 1.000 millones')).toBeNull()
+    expect(extraerIdentificador('obras de más de $1.500.000.000 en Soledad')).toBeNull()
+    expect(extraerIdentificador('alimentación escolar 2024-2025')).toBeNull()
+    expect(extraerIdentificador('LP-006-2025 de más de 1.000 millones')).toBe('LP-006-2025')
+  })
   it('saca el número aunque venga con palabras alrededor', () => {
     expect(extraerIdentificador('contrato 4600098664')).toBe('4600098664')
     expect(extraerIdentificador('LP-006-2025 barranquilla')).toBe('LP-006-2025')

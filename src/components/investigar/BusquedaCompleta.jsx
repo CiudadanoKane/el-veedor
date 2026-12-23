@@ -161,7 +161,7 @@ export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, a
     : []
 
   const consultaPrensa = texto && texto.length >= 3
-    ? [texto, lugar && !norm(texto).includes(norm(lugar)) ? lugar : ''].filter(Boolean).join(' ')
+    ? [texto, ...[sector, lugar].filter((x) => x && !norm(texto).includes(norm(x)))].join(' ')
     : ''
   const puente = usePuentePrensa(consultaPrensa, { departamento: geo.department, ciudad: geo.city }, poco && !!consultaPrensa)
   const medio = puente.data?.fuentes?.[0]?.dominio || 'la prensa'

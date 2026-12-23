@@ -108,6 +108,8 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Caja de búsqueda con IA (`/api/buscar-ia?interpretar=1`, solo en producción) que llena
   los filtros. Un n.º de proceso (`numero`) muestra sus contratos de SECOP II, SECOP I y
   procesos en lugar de la tabla, en la misma página.
+- El año en curso es solo para la tabla inicial: una frase sin fecha busca en todos los
+  años (`periodo=todo`).
 - SECOP II por defecto, SECOP I en pestaña. Páginas de 50 (`$offset`), orden por firma o
   valor, la fila abre la ficha.
 - Vista Gráfica: agrupa por año, mes, entidad, contratista, modalidad o tipo; tocar una
@@ -123,7 +125,7 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
   quitan (botón «Columnas» o tocando un encabezado). La elección va en la URL (`cols`,
   `fija`) y se recuerda en el dispositivo. La ficha abre en un panel desde abajo. Sin días
   de prórroga ni valor pagado como columnas: esos campos de SECOP sueltos engañan.
-- Límite: contar con texto a nivel nacional tarda ~20 s (la tabla no espera al total).
+- Límite: contar con texto a nivel nacional tarda ~20 s con un año y más de 60 s con todos (la tabla no espera al total).
 
 Siguen, en orden:
 1. Revisar Investigar en producción (la IA solo se puede probar ahí). Error conocido:
