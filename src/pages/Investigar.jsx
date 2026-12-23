@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { useSearchParams, Link, useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '../components/layout/Layout'
-import { ContractDetail } from '../components/ui/ContractDetail'
-import { EnlaceEntidad, EnlaceContratista } from '../components/ui/EnlacePerfil'
-import { TipoContrato } from '../components/ui/TipoContrato'
+import { TablaContratos } from '../components/investigar/TablaContratos'
+import { PanelColumnas } from '../components/investigar/RejillaMovil'
+import { useEsMovil } from '../hooks/useEsMovil'
+import { useColumnasInvestigar, useColumnasEnLaUrl } from '../hooks/useColumnasInvestigar'
+import { ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
 import { Methodology } from '../components/ui/Methodology'
 import { Selector, FraseControl } from '../components/alertas/PiezasAlerta'
 import { useFilters } from '../context/FiltersContext'
@@ -17,7 +19,7 @@ import { extraerIdentificador } from '../lib/busquedaId'
 import { resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
 import { MODALIDADES, TIPOS_CONTRATO, ESTADOS_CONTRATO, etiquetaModalidad, etiquetaTipo, etiquetaEstado } from '../lib/catalogos'
 import { formatCOPCorto, formatFechaCorta } from '../lib/formatters'
-import { limpiarTexto, limpiarNombre } from '../lib/textoVisible'
+import { limpiarNombre } from '../lib/textoVisible'
 
 // Investigar: la herramienta central. Una tabla con todos los contratos de
 // SECOP, la caja de búsqueda encima (una IA convierte la frase en filtros) y
@@ -25,8 +27,11 @@ import { limpiarTexto, limpiarNombre } from '../lib/textoVisible'
 // comparte o se enlaza desde otra página. Arranca con el año en curso para
 // que la primera carga sea rápida; quitarlo consulta todo el historial.
 //
-// La búsqueda de antes (prensa, documentos anexos, palabras sueltas, números
-// de proceso) sigue en /investigar/ampliada.
+// La búsqueda completa ocurre aquí mismo (components/investigar/BusquedaCompleta):
+// un número de proceso abre sus contratos en lugar de la tabla, y con texto se
+// suman debajo los documentos anexos, las palabras no juntas, lo que nombra la
+// prensa y las noticias. Hasta dic 2026 eso era otra página, /investigar/ampliada,
+// que hoy redirige aquí.
 
 const ANIO = new Date().getFullYear()
 
@@ -62,7 +67,6 @@ const millones = (v) => {
 export function Investigar() {
   const { filters } = useFilters()
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const geoCat = useGeo()
   const f = useMemo(() => leerFiltros(params), [params])
@@ -89,8 +93,10 @@ export function Investigar() {
   const { noAplica } = armarWhere(f, geo)
 
   // ---- Caja de búsqueda con IA ----
-  const [borrador, setBorrador] = useState(f.q)
-  useEffect(() => setBorrador(f.q), [f.q])
+  // En la caja queda lo buscado: la frase, o el número de proceso.
+  const enLaCaja = f.q || params.get('numero') || ''
+  const [borrador, setBorrador] = useState(enLaCaja)
+  useEffect(() => setBorrador(enLaCaja), [enLaCaja])
   const [interpretando, setInterpretando] = useState(false)
   const [aviso, setAviso] = useState('')
 
@@ -98,10 +104,18 @@ export function Investigar() {
     const limpio = texto.trim()
     setAviso('')
     if (!limpio) { cambiar({ q: '' }); return }
-    // Un número de proceso o de contrato no está en el objeto: va a la
-    // búsqueda ampliada, que lo busca en las dos fuentes y en los procesos.
+    // Un número de proceso o de contrato no está en el objeto: se busca aparte,
+    // en las dos fuentes y en los procesos, y se muestra en lugar de la tabla.
     const id = esIdentificador(limpio) ? limpio : extraerIdentificador(limpio)
-    if (id) { navigate(`/investigar/ampliada?${new URLSearchParams({ q: id })}`); return }
+    if (id) {
+      setParams((prev) => {
+        const next = new URLSearchParams()
+        for (const k of ['departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
+        next.set('numero', id)
+        return next
+      })
+      return
+    }
     setInterpretando(true)
     try {
       const hoy = new Date().toLocaleDateString('sv-SE')
@@ -116,6 +130,10 @@ export function Investigar() {
         for (const k of ['fuente', 'vista', 'agrupar', 'medida', 'departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
         const poner = (k, v) => { if (v) next.set(k, Array.isArray(v) ? v.join(',') : String(v)) }
         poner('q', ia.texto)
+        // El barrio o sector solo amplía la búsqueda en los documentos anexos,
+        // y el tema (una pregunta de juicio) solo pone un aviso.
+        poner('sector', ia.sector)
+        poner('tema', ia.tema)
         poner('modalidad', ia.modalidad)
         poner('tipo', ia.tipo)
         poner('estado', ia.estados)
@@ -161,7 +179,7 @@ export function Investigar() {
         : f.desde ? `Desde el ${formatFechaCorta(f.desde)}` : `Hasta el ${formatFechaCorta(f.hasta)}`,
       quitar: { desde: '', hasta: '', periodo: 'todo' },
     },
-    f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '' } },
+    f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '', sector: '', tema: '' } },
     f.entidad && { k: 'entidad', t: `Entidad: ${limpiarNombre(f.entidad)}`, quitar: { entidad: '' } },
     f.contratista && { k: 'contratista', t: `Contratista: ${limpiarNombre(f.contratista)}`, quitar: { contratista: '' } },
     f.modalidad && { k: 'modalidad', t: etiquetaModalidad(f.modalidad), quitar: { modalidad: '' } },
@@ -177,6 +195,9 @@ export function Investigar() {
   ].filter(Boolean)
 
   const [panel, setPanel] = useState(false)
+  const numero = params.get('numero') || ''
+  const sector = params.get('sector') || ''
+  const tema = params.get('tema') || ''
   const lugar = geo.city || geo.department
 
   const desde1 = (f.pagina - 1) * POR_PAGINA + 1
@@ -195,18 +216,28 @@ export function Investigar() {
     cambiar({ p: p > 1 ? String(p) : '' }, { mantenerPagina: true })
     arribaTabla.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const ordenarPor = (campo) => {
-    const dir = f.orden === campo ? (f.dir === 'desc' ? 'asc' : 'desc') : 'desc'
+  // Sin sentido explícito, tocar la misma columna lo invierte (escritorio); el
+  // menú del teléfono lo dice siempre.
+  const ordenarPor = (campo, sentido) => {
+    const dir = sentido || (f.orden === campo ? (f.dir === 'desc' ? 'asc' : 'desc') : 'desc')
     cambiar({ orden: campo === 'valor' ? '' : campo, dir: dir === 'desc' ? '' : 'asc' })
   }
 
+  // Las columnas a elección son de la tabla angosta (ver RejillaMovil).
+  const angosta = useEsMovil('(max-width: 1023px)')
+  const [eleccionColumnas] = useColumnasInvestigar()
+  useColumnasEnLaUrl(angosta)
+  const [panelColumnas, setPanelColumnas] = useState(false)
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Investigar"
-        compacto
-        subtitle="Todos los contratos de SECOP en una tabla: busca, filtra, ordena, grafica y descarga."
-      />
+      <div>
+        <PageHeader title="Investigar" compacto />
+        <p className="m-0 -mt-2 text-cuerpo text-textSecondary max-w-3xl leading-snug">
+          Escribe como lo dirías, por ejemplo «vías en Nariño de más de 1.000 millones», o pega un número de proceso.
+          La frase se vuelve filtros que puedes quitar, y la búsqueda también revisa los documentos anexos y la prensa.
+        </p>
+      </div>
 
       {/* Caja de búsqueda */}
       <form
@@ -220,7 +251,6 @@ export function Investigar() {
           type="search"
           value={borrador}
           onChange={(e) => setBorrador(e.target.value)}
-          placeholder="Pregunta como lo dirías: «obras en Soledad de más de 500 millones»"
           className="min-w-0 flex-1 rounded-full bg-surface px-4 py-2.5 text-cuerpo ring-1 ring-border focus:ring-2 focus:ring-primary focus:outline-none"
         />
         <button
@@ -233,6 +263,26 @@ export function Investigar() {
       </form>
       {aviso && <p className="-mt-3 text-nota text-textSecondary">{aviso}</p>}
 
+      {numero ? (
+        <>
+          <div className="-mt-1 flex flex-wrap items-center gap-2">
+            {lugar && (
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary">
+                {lugar} primero
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => cambiar({ numero: '' })}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary hover:bg-primary/20"
+              aria-label={`Quitar el número ${numero} y volver a la tabla`}
+            >
+              N.º {numero} <span aria-hidden="true">×</span>
+            </button>
+          </div>
+          <ResultadosPorNumero numero={numero} geo={geo} abierto={abierto} abrir={abrir} />
+        </>
+      ) : (<>
       {/* Filtros aplicados */}
       <div className="-mt-1 flex flex-wrap items-center gap-2">
         {lugar && (
@@ -259,12 +309,6 @@ export function Investigar() {
         >
           {panel ? 'Cerrar filtros' : '+ Filtros'}
         </button>
-        <Link
-          to={`/investigar/ampliada${f.q ? `?${new URLSearchParams({ q: f.q })}` : ''}`}
-          className="ml-auto text-nota font-semibold text-primary enlace-sutil"
-        >
-          Búsqueda ampliada (prensa, documentos, n.º de proceso) →
-        </Link>
       </div>
 
       {panel && <PanelFiltros f={f} cambiar={cambiar} />}
@@ -314,12 +358,23 @@ export function Investigar() {
           >
             <span aria-hidden="true">↓</span> CSV
           </a>
+          {angosta && vista === 'tabla' && (
+            <button
+              type="button"
+              onClick={() => setPanelColumnas(true)}
+              aria-haspopup="dialog"
+              className="rounded-full px-3 py-1.5 text-nota font-semibold text-primary ring-1 ring-border hover:ring-primary/50"
+            >
+              Columnas ({eleccionColumnas.cols.length})
+            </button>
+          )}
+          {panelColumnas && <PanelColumnas onCerrar={() => setPanelColumnas(false)} />}
         </div>
       </div>
 
       {vista === 'tabla' ? (
         <>
-          <TablaContratos
+          <TablaPrincipal
             filas={filas}
             cargando={tabla.isLoading}
             error={tabla.isError}
@@ -363,6 +418,21 @@ export function Investigar() {
         />
       )}
 
+      {(f.q || sector || tema) && (
+        <MasDeLaBusqueda
+          f={f}
+          sector={sector}
+          tema={tema}
+          geo={geo}
+          lugar={lugar}
+          totalN={totalN}
+          vistos={new Set(filas.map((r) => r.id))}
+          abierto={abierto}
+          abrir={abrir}
+        />
+      )}
+      </>)}
+
       <Methodology>
         La tabla consulta en vivo los datos abiertos de SECOP en datos.gov.co, una fuente a la vez:{' '}
         <strong>SECOP II</strong> (2015 en adelante) por defecto, y <strong>SECOP I</strong> en su pestaña. Así el
@@ -373,6 +443,13 @@ export function Investigar() {
         La caja de búsqueda entiende frases: una IA convierte «obras en Soledad de más de 500 millones» en filtros
         (tipo, lugar, valor), que aparecen como etiquetas que se pueden quitar. Lo que queda de texto se busca en el
         objeto del contrato. La IA nunca decide qué contrato mostrar, solo cómo filtrar.
+        <br />
+        <br />
+        Con texto, debajo de la tabla se suma lo que ella no alcanza a ver: los contratos cuyos{' '}
+        <strong>documentos anexos</strong> nombran lo buscado (SECOP II, desde 2021), y si la frase exacta encontró
+        menos de cinco, los que tienen todas sus palabras aunque no juntas y los que nombra la prensa. También lo
+        adjudicado que todavía no tiene contrato y las noticias sobre el tema. Un <strong>número de proceso o de
+        contrato</strong> se busca en SECOP II, SECOP I y los procesos, sin los filtros de la tabla.
         <br />
         <br />
         El lugar es la <strong>sede de la entidad</strong>, no el sitio de la obra: así lo registra SECOP. Se excluyen
@@ -490,19 +567,7 @@ function PanelFiltros({ f, cambiar }) {
   )
 }
 
-function Encabezado({ campo, f, ordenarPor, children, className = '' }) {
-  const activo = f.orden === campo
-  return (
-    <th scope="col" className={`py-2 px-2 font-semibold ${className}`} aria-sort={activo ? (f.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" onClick={() => ordenarPor(campo)} className={`inline-flex items-center gap-1 ${activo ? 'text-primary' : 'hover:text-textPrimary'}`}>
-        {children}
-        <span aria-hidden="true" className={activo ? '' : 'opacity-30'}>{activo && f.dir === 'asc' ? '▲' : '▼'}</span>
-      </button>
-    </th>
-  )
-}
-
-function TablaContratos({ filas, cargando, error, reintentar, actualizando, f, ordenarPor, abierto, abrir, desde }) {
+function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, ordenarPor, abierto, abrir, desde }) {
   if (cargando) {
     return (
       <div className="space-y-2" aria-busy="true">
@@ -523,92 +588,7 @@ function TablaContratos({ filas, cargando, error, reintentar, actualizando, f, o
   }
   return (
     <div className={`transition-opacity ${actualizando ? 'opacity-50' : ''}`}>
-      {/* Escritorio: tabla de ancho fijo, sin desplazamiento lateral */}
-      <table className="hidden lg:table w-full table-fixed text-cuerpo">
-        <colgroup>
-          <col className="w-[7%]" /><col className="w-[9%]" /><col className="w-[20%]" /><col className="w-[20%]" />
-          <col className="w-[30%]" /><col className="w-[14%]" />
-        </colgroup>
-        <thead>
-          <tr className="border-b border-border text-left text-nota text-textSecondary">
-            <th scope="col" className="py-2 px-2 font-semibold">#</th>
-            <Encabezado campo="fecha" f={f} ordenarPor={ordenarPor}>Firma</Encabezado>
-            <th scope="col" className="py-2 px-2 font-semibold">Entidad</th>
-            <th scope="col" className="py-2 px-2 font-semibold">Contratista</th>
-            <th scope="col" className="py-2 px-2 font-semibold">Objeto</th>
-            <Encabezado campo="valor" f={f} ordenarPor={ordenarPor} className="text-right">Valor</Encabezado>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((r, i) => {
-            const abiertoAqui = abierto === r.id
-            return [
-              <tr
-                key={r.id}
-                onClick={(e) => { if (!e.target.closest('a,button')) abrir(r.id) }}
-                className={`cursor-pointer border-b border-border/60 align-top hover:bg-primary/5 ${abiertoAqui ? 'bg-primary/5' : ''}`}
-              >
-                <td className="py-2.5 px-2 text-nota text-textSecondary tabular-nums">{(desde + i).toLocaleString('es-CO')}</td>
-                <td className="py-2.5 px-2 text-nota tabular-nums whitespace-nowrap">{formatFechaCorta(r.signDate)}</td>
-                <td className="py-2.5 px-2 text-nota break-words"><EnlaceEntidad nombre={r.entityName} /></td>
-                <td className="py-2.5 px-2 text-nota break-words"><EnlaceContratista nombre={r.contractorName} documento={r.contractorId} /></td>
-                <td className="py-2.5 px-2 text-nota">
-                  <TipoContrato tipo={r.contractType} objeto={r.description} />
-                  <span className="line-clamp-2">{limpiarTexto(r.description)}</span>
-                  <span className="text-micro text-textSecondary">{etiquetaModalidad(r.modality)}</span>
-                </td>
-                <td className="py-2.5 px-2 text-right font-bold tabular-nums whitespace-nowrap">{formatCOPCorto(r.contractValue)}</td>
-              </tr>,
-              abiertoAqui && (
-                <tr key={`${r.id}-detalle`}>
-                  <td colSpan={6} className="p-0 pb-3"><ContractDetail contract={r} /></td>
-                </tr>
-              ),
-            ]
-          })}
-        </tbody>
-      </table>
-
-      {/* Teléfono y tablet: filas compactas de tres renglones */}
-      <ul className="lg:hidden divide-y divide-border/70 border-y border-border/70">
-        <li className="flex items-center justify-between py-2 text-nota text-textSecondary">
-          <span>Ordenar:</span>
-          <span className="flex gap-3">
-            {[['valor', 'Valor'], ['fecha', 'Firma']].map(([c, l]) => (
-              <button key={c} type="button" onClick={() => ordenarPor(c)} className={`font-semibold ${f.orden === c ? 'text-primary' : ''}`}>
-                {l} {f.orden === c ? (f.dir === 'asc' ? '▲' : '▼') : ''}
-              </button>
-            ))}
-          </span>
-        </li>
-        {filas.map((r) => {
-          const abiertoAqui = abierto === r.id
-          return (
-            <li key={r.id} className={abiertoAqui ? 'bg-primary/5' : ''}>
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { if (!e.target.closest('a,button')) abrir(r.id) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') abrir(r.id) }}
-                className="py-3 cursor-pointer"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <b className="text-cuerpo font-extrabold tabular-nums">{formatCOPCorto(r.contractValue)}</b>
-                  <span className="text-nota text-textSecondary tabular-nums">{formatFechaCorta(r.signDate)}</span>
-                </div>
-                <p className="m-0 mt-0.5 text-nota line-clamp-2">
-                  <TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}
-                </p>
-                <p className="m-0 mt-1 text-nota text-textSecondary break-words">
-                  <EnlaceEntidad nombre={r.entityName} /> <span aria-hidden="true">→</span>{' '}
-                  <EnlaceContratista nombre={r.contractorName} documento={r.contractorId} />
-                </p>
-              </div>
-              {abiertoAqui && <div className="pb-3"><ContractDetail contract={r} /></div>}
-            </li>
-          )
-        })}
-      </ul>
+      <TablaContratos filas={filas} f={f} ordenarPor={ordenarPor} abierto={abierto} abrir={abrir} desde={desde} />
     </div>
   )
 }

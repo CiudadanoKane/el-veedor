@@ -95,12 +95,11 @@ function Proceso({ r }) {
     )
   }
   const { numero, entidad, entidades } = r.proceso
-  const params = new URLSearchParams({ q: numero })
-  if (entidad) params.set('entidad', entidad)
+  const params = new URLSearchParams({ numero })
   return (
     <div className="mt-3">
       <Link
-        to={`/investigar/ampliada?${params}`}
+        to={`/investigar?${params}`}
         className="toque inline-flex items-center gap-1 text-cuerpo font-semibold text-primary enlace-visible"
       >
         Ver el proceso {numero} en El Veedor →

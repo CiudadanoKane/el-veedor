@@ -10,7 +10,6 @@ import { lazy } from 'react'
 // compartido en un chat —con datos móviles— es justo quien más lo pagaba.
 const pagina = (cargar, nombre) => lazy(() => cargar().then((m) => ({ default: m[nombre] })))
 const Dashboard = pagina(() => import('./pages/Dashboard'), 'Dashboard')
-const Buscar = pagina(() => import('./pages/Buscar'), 'Buscar')
 const Investigar = pagina(() => import('./pages/Investigar'), 'Investigar')
 const Alertas = pagina(() => import('./pages/Alertas'), 'Alertas')
 const Errores = pagina(() => import('./pages/Errores'), 'Errores')
@@ -40,6 +39,25 @@ function Redirigir({ a, t }) {
   return <Navigate to={{ pathname: a, search: qs ? `?${qs}` : '' }} replace />
 }
 
+// La búsqueda ampliada (/investigar/ampliada, antes /buscar) ahora ocurre en
+// Investigar. Los enlaces viejos llegan con la misma búsqueda: un número va a
+// su resultado, y una frase pasa por la IA como si se hubiera escrito en la caja.
+function RedirigirBusqueda() {
+  const { search } = useLocation()
+  const viejos = new URLSearchParams(search)
+  const params = new URLSearchParams()
+  for (const k of ['departamento', 'ciudad', 'modalidad', 'tipo', 'estado', 'valorMin', 'valorMax', 'desde', 'hasta', 'segmento', 'contratista']) {
+    if (viejos.get(k)) params.set(k, viejos.get(k))
+  }
+  const q = (viejos.get('pregunta') || viejos.get('q') || '').trim()
+  if (q) {
+    params.set('q', q)
+    if (!viejos.get('contratista')) params.set('ia', '1')
+  }
+  const qs = params.toString()
+  return <Navigate to={{ pathname: '/investigar', search: qs ? `?${qs}` : '' }} replace />
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -49,9 +67,9 @@ function App() {
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="investigar" element={<Investigar />} />
-            <Route path="investigar/ampliada" element={<Buscar />} />
+            <Route path="investigar/ampliada" element={<RedirigirBusqueda />} />
             {/* Hasta dic 2026 la sección se llamó «Buscador», en /buscar: los enlaces viejos siguen. */}
-            <Route path="buscar" element={<Redirigir a="/investigar/ampliada" />} />
+            <Route path="buscar" element={<RedirigirBusqueda />} />
             <Route path="alertas" element={<Alertas />} />
             <Route path="errores" element={<Errores />} />
             <Route path="rankings" element={<Rankings />} />

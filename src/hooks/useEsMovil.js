@@ -12,15 +12,15 @@ export function esMovilAhora() {
   return typeof window !== 'undefined' && window.matchMedia(CONSULTA).matches
 }
 
-export function useEsMovil() {
+export function useEsMovil(consulta = CONSULTA) {
   const [esMovil, setEsMovil] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(CONSULTA).matches
+    () => typeof window !== 'undefined' && window.matchMedia(consulta).matches
   )
   useEffect(() => {
-    const mq = window.matchMedia(CONSULTA)
+    const mq = window.matchMedia(consulta)
     const cambio = () => setEsMovil(mq.matches)
     mq.addEventListener('change', cambio)
     return () => mq.removeEventListener('change', cambio)
-  }, [])
+  }, [consulta])
   return esMovil
 }

@@ -249,11 +249,10 @@ export function PageHeader({ title, subtitle, compacto = false }) {
   return (
     // Más apretado en el teléfono (margen y subtítulo un escalón abajo): ahí
     // cada línea de cabecera empuja la primera cifra fuera de la pantalla.
-    // `compacto`: cuando la página ya está en uso (el Buscador con una
-    // búsqueda hecha), el título grande solo empuja lo que importa. En el
-    // teléfono ni siquiera se ve (queda para lectores de pantalla): ahí el
-    // título más chico seguía ocupando dos líneas antes de la caja.
-    <header className={compacto ? 'mb-4 max-md:sr-only' : 'mb-1 sm:mb-10'}>
+    // `compacto`: para una herramienta (Investigar), donde el título grande
+    // solo empuja lo que importa. Se ve también en el teléfono: escondido ahí,
+    // la página no decía dónde estaba uno (dic 2026).
+    <header className={compacto ? 'mb-4' : 'mb-1 sm:mb-10'}>
       <h1
         className={`font-display text-titulo-1 font-extrabold text-textPrimary leading-[1.02] tracking-[-0.04em] ${
           compacto ? '' : 'md:text-hero'

@@ -61,7 +61,8 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 **Espacio y teléfono:**
 - **Nunca desplazamiento horizontal:** ni tablas con barra lateral ni filas de chips que
   se deslizan. Envolver, plegar, abreviar o pasar a tarjetas. Si una tabla no cabe, se
-  muestra como tarjetas (DataTable lo hace solo).
+  muestra como tarjetas (DataTable lo hace solo). Única excepción, elegida por el dueño
+  (dic 2026): la tabla de Investigar en el teléfono.
 - En el teléfono, el primer elemento de una lista debe verse en la primera pantalla.
   Controles en un renglón que se lee como frase («Contratos firmados en los últimos 5
   años») o un selector «Ver: … ▾»; nada de tres filas de botones antes del dato.
@@ -103,16 +104,25 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Filtros iniciales: el lugar de la barra de arriba y el año en curso (`desde`); todo
   vive en la URL (q, fuente, periodo=todo, desde, hasta, entidad, contratista,
   modalidad, tipo, estado, valorMin, valorMax, segmento, orden, dir, p, vista,
-  agrupar, medida, abierto, ia). Otras páginas enlazan a vistas filtradas.
+  agrupar, medida, abierto, ia, numero, sector, tema). Otras páginas enlazan a vistas filtradas.
 - Caja de búsqueda con IA (`/api/buscar-ia?interpretar=1`, solo en producción) que llena
-  los filtros; un n.º de proceso va a la búsqueda ampliada.
+  los filtros. Un n.º de proceso (`numero`) muestra sus contratos de SECOP II, SECOP I y
+  procesos en lugar de la tabla, en la misma página.
 - SECOP II por defecto, SECOP I en pestaña. Páginas de 50 (`$offset`), orden por firma o
   valor, la fila abre la ficha.
 - Vista Gráfica: agrupa por año, mes, entidad, contratista, modalidad o tipo; tocar una
   barra filtra la tabla.
 - CSV directo de datos.gov.co con los mismos filtros (columnas crudas, hasta 50.000).
-- La búsqueda anterior (prensa, anexos, palabras sueltas) quedó en
-  `/investigar/ampliada` (`Buscar.jsx`); `/buscar` redirige ahí.
+- Búsqueda completa en la misma página (`components/investigar/BusquedaCompleta.jsx`):
+  con texto suma bajo la tabla los documentos anexos, las palabras no juntas y lo que nombra
+  la prensa (estas dos si hay menos de 5), lo adjudicado sin contrato y las noticias.
+  `/investigar/ampliada` y `/buscar` redirigen a Investigar (dic 2026; `Buscar.jsx` se borró).
+- Por debajo de 1024 px la tabla es `components/investigar/RejillaMovil.jsx`: una fila por
+  contrato (hasta dos renglones por celda), se desliza de lado, una columna se fija o se
+  suelta y las demás se agregan o
+  quitan (botón «Columnas» o tocando un encabezado). La elección va en la URL (`cols`,
+  `fija`) y se recuerda en el dispositivo. La ficha abre en un panel desde abajo. Sin días
+  de prórroga ni valor pagado como columnas: esos campos de SECOP sueltos engañan.
 - Límite: contar con texto a nivel nacional tarda ~20 s (la tabla no espera al total).
 
 Siguen, en orden:
