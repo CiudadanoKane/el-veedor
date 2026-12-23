@@ -8,18 +8,19 @@
 // figura en $0 en cerca de un tercio de los contratos ya terminados. En la ficha
 // van con su explicación; sueltos en una columna engañarían.
 export const COLUMNAS = {
-  contratista: { nombre: 'Contratista', ancho: 156 },
-  valor: { nombre: 'Valor (millones)', corto: 'Valor (mill.)', ancho: 106, orden: 'valor', opciones: ['De mayor a menor', 'De menor a mayor'] },
-  firma: { nombre: 'Firma', ancho: 98, orden: 'fecha', opciones: ['Más recientes primero', 'Más antiguos primero'] },
+  contratista: { nombre: 'Contratista', ancho: 146 },
+  valor: { nombre: 'Valor (millones)', corto: 'Valor', unidad: 'millones', ancho: 82, orden: 'valor', opciones: ['De mayor a menor', 'De menor a mayor'] },
+  firma: { nombre: 'Firma', ancho: 66, orden: 'fecha', opciones: ['Más recientes primero', 'Más antiguos primero'] },
   entidad: { nombre: 'Entidad', ancho: 210 },
   objeto: { nombre: 'Objeto', ancho: 290 },
   tipo: { nombre: 'Tipo', ancho: 130 },
   modalidad: { nombre: 'Modalidad', ancho: 160 },
   estado: { nombre: 'Estado', ancho: 120 },
-  termina: { nombre: 'Termina', ancho: 98 },
+  termina: { nombre: 'Termina', ancho: 78 },
 }
 export const ORDEN_COLUMNAS = Object.keys(COLUMNAS)
-export const POR_DEFECTO = { cols: ['contratista', 'valor', 'firma', 'entidad'], fija: 'contratista' }
+// Las tres que caben completas en un teléfono sin deslizar.
+export const POR_DEFECTO = { cols: ['contratista', 'valor', 'firma'], fija: 'contratista' }
 export const CLAVE = 'veedor-columnas-investigar'
 
 // De texto («contratista,valor») a una elección válida, o null si no trae nada

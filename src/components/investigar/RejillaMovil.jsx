@@ -14,20 +14,28 @@ import { Hoja, BotonHoja } from './Hoja'
 // fila por contrato, un dato por columna, encabezado siempre a la vista y
 // una columna que se puede fijar. Es la ÚNICA pieza del sitio que se desliza de
 // lado (lo eligió el dueño en dic 2026, tras probar prototipos): el resto de la
-// página queda quieto. La cuarta columna asoma cortada para que se note.
+// página queda quieto. Al abrir, las tres columnas
+// caben sin deslizar.
 //
 // El encabezado abre un menú (ordenar, fijar, quitar); el renglón, la ficha.
+
+// «28 oct» y debajo «2026»: aprovecha el segundo renglón y la columna queda
+// angosta y el espacio es para los nombres.
+function fechaEnDos(fecha) {
+  const [dia, mes, anio] = formatFechaCorta(fecha).split('\u00a0')
+  return anio ? <>{dia}{'\u00a0'}{mes}<br /><span className="text-textSecondary">{anio}</span></> : dia
+}
 
 const CELDA = {
   contratista: (r) => limpiarNombre(r.contractorName) || r.contractorId,
   valor: (r) => enMillones(r.contractValue),
-  firma: (r) => formatFechaCorta(r.signDate),
+  firma: (r) => fechaEnDos(r.signDate),
   entidad: (r) => limpiarNombre(r.entityName),
   objeto: (r) => limpiarTexto(r.description),
   tipo: (r) => etiquetaTipo(r.contractType),
   modalidad: (r) => etiquetaModalidad(r.modality),
   estado: (r) => etiquetaEstado(r.status),
-  termina: (r) => formatFechaCorta(r.endDate),
+  termina: (r) => fechaEnDos(r.endDate),
 }
 const ANCHO_NOTA = 200
 // Hasta dos renglones por celda: con uno se cortaban casi todos los nombres. Las
@@ -144,6 +152,8 @@ export function RejillaMovil({ filas, orden, ordenarPor, abierto, abrir, desde, 
   useLayoutEffect(() => { if (caja.current) caja.current.scrollLeft = 0 }, [fija])
 
   const ancho = columnas.reduce((a, k) => a + COLUMNAS[k].ancho, nota ? ANCHO_NOTA : 0)
+  // Si sobra ancho, se lo lleva la primera columna de texto, no las cifras.
+  const elastica = columnas.find((k) => !COLUMNAS[k].orden && k !== 'termina')
   const indice = abierto ? filas.findIndex((r) => r.id === abierto) : -1
   const pegada = 'sticky left-0 shadow-[3px_0_5px_-3px_rgb(0_0_0/0.35)]'
   const borde = 'border-b border-r border-border/70'
@@ -167,7 +177,7 @@ export function RejillaMovil({ filas, orden, ordenarPor, abierto, abrir, desde, 
                   <th
                     key={k}
                     scope="col"
-                    style={{ width: c.ancho }}
+                    style={{ width: k === elastica ? undefined : c.ancho }}
                     aria-sort={activo ? (orden.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                     className={`top-0 bg-surface p-0 ${borde} ${k === fija ? `${pegada} z-30` : 'sticky z-20'}`}
                   >
@@ -177,7 +187,9 @@ export function RejillaMovil({ filas, orden, ordenarPor, abierto, abrir, desde, 
                       aria-haspopup="dialog"
                       className={`flex h-11 w-full items-center gap-1 whitespace-nowrap px-2 font-semibold ${k === 'valor' ? 'justify-end' : ''} ${activo ? 'text-primary' : 'text-textPrimary'}`}
                     >
-                      {c.corto || c.nombre}
+                      {c.unidad
+                        ? <span className="text-right leading-tight">{c.corto}<span className="block text-micro font-normal text-textSecondary">{c.unidad}</span></span>
+                        : c.nombre}
                       <span aria-hidden="true" className={activo ? '' : 'text-textSecondary'}>{activo ? (orden.dir === 'asc' ? '▲' : '▼') : '⋮'}</span>
                     </button>
                   </th>,
