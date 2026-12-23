@@ -1,7 +1,8 @@
 import { TipoContrato } from '../ui/TipoContrato'
 import { useState } from 'react'
 import { limpiarTexto } from '../../lib/textoVisible'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { OBRAS_SUSPENDIDAS } from '../../lib/filtrosInvestigar'
 import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { Semaforo } from '../ui/Semaforo'
@@ -11,7 +12,7 @@ import { Modulo, Cifra } from '../ui/Tarjetas'
 import { useDashboardStats } from '../../hooks/useDashboard'
 import { FraseControl, Selector, BarraFiltro, CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
-import { useMora } from '../../hooks/useMora'
+import { useMora, useMoraDeTipo } from '../../hooks/useMora'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 
@@ -21,7 +22,7 @@ import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 const RANGOS = ['recientes', 'medios', 'antiguos', 'todos']
 
 export function ContratosVencidos() {
-  const { filters } = useFilters()
+  const { filters, rutaConAmbito } = useFilters()
   // Por valor: con "Más antiguos" dentro de los últimos 6 meses, la lista
   // abría con contratos de $7 millones vencidos hace justo 180 días, lo menos
   // interesante de todo (revisión de nov 2026).
@@ -43,12 +44,25 @@ export function ContratosVencidos() {
     })
   }
 
+  // Solo obras: reemplaza a la pestaña "Obra paralizada" (dic 2026).
+  const tipo = params.get('tipo') === 'Obra' ? 'Obra' : ''
+  const cambiarTipo = (valor) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (valor) next.set('tipo', valor)
+      else next.delete('tipo')
+      return next
+    })
+  }
+
   const [fuente, setFuente] = useState('secop2')
   const esSecop1 = fuente === 'secop1'
-  const query = useMora(filters, 100, orden, rango, fuente)
+  const query = useMora(filters, 100, orden, rango, fuente, tipo)
   // El resumen sale de la misma consulta del Panorama (y de su caché si se
   // viene de allí): cuántos vencidos hay en cada tramo de antigüedad.
-  const { mora } = useDashboardStats(filters)
+  const { mora: moraTodos } = useDashboardStats(filters)
+  const moraTipo = useMoraDeTipo(filters, tipo)
+  const mora = tipo ? moraTipo : moraTodos
   const m = mora.data
   const lugar = filters.city || filters.department || 'Colombia'
   const TRAMOS = {
@@ -137,13 +151,13 @@ export function ContratosVencidos() {
   return (
     <div>
       {!esSecop1 && (
-        <Modulo pregunta={`¿Qué contratos de ${lugar} pasaron su fecha de fin sin cerrarse?`} tono="danger" icono="calendario">
+        <Modulo pregunta={`¿Qué ${tipo ? 'obras' : 'contratos'} de ${lugar} pasaron su fecha de fin sin cerrarse?`} tono="danger" icono="calendario">
           <ErrorResumen q={mora} />
         {mora.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : m && (
             <>
               <Cifra tono="danger">{(cifraTramo ?? 0).toLocaleString('es-CO')}</Cifra>
               <p className="m-0 mt-2 text-cuerpo">
-                contratos vencidos {rango === 'todos' ? 'en total' : TRAMOS[rango]}
+                {tipo ? 'obras con el plazo vencido' : 'contratos vencidos'} {rango === 'todos' ? 'en total' : TRAMOS[rango]}
                 {rango === 'recientes' && m.riesgoRecientes != null && (
                   <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(m.riesgoRecientes)}</b> sin ejecutar</>
                 )}
@@ -170,7 +184,9 @@ export function ContratosVencidos() {
       )}
 
       <FraseControl className="mt-4">
-        <span>{query.data ? `Los ${query.data.length.toLocaleString('es-CO')}` : 'Los contratos'}</span>
+        <span>{query.data ? `${tipo ? 'Las' : 'Los'} ${query.data.length.toLocaleString('es-CO')}` : tipo ? 'Las' : 'Los'}</span>
+        <Selector id="venc-tipo" etiqueta="Tipo de contrato" value={tipo} onChange={cambiarTipo}
+          opciones={[['', 'contratos'], ['Obra', 'obras']]} />
         <Selector id="venc-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
           opciones={[['valor', 'de mayor valor'], ['fecha', 'más antiguos']]} />
         <Selector id="venc-fuente" etiqueta="Fuente" value={fuente} onChange={setFuente}
@@ -184,6 +200,16 @@ export function ContratosVencidos() {
       {esSecop1 && (
         <p className="mt-2 text-nota text-textSecondary max-w-3xl">
           En SECOP I «vencido» se mide por estado, no por pago, porque esa fuente no reporta pagos: mira sobre todo los recientes. Más en «¿Cómo se calcula esto?».
+        </p>
+      )}
+
+      {tipo && (
+        <p className="mt-2 text-nota text-textSecondary max-w-3xl">
+          Una obra vencida no está necesariamente parada: muchas terminaron y nadie cerró el registro.{' '}
+          Las que la entidad registró como suspendidas no salen aquí:{' '}
+          <Link to={rutaConAmbito('/investigar', OBRAS_SUSPENDIDAS)} className="font-semibold text-primary enlace-visible">
+            ver las obras suspendidas
+          </Link>.
         </p>
       )}
 

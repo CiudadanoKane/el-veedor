@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '../components/layout/Layout'
 import { TablaContratos } from '../components/investigar/TablaContratos'
-import { PanelColumnas } from '../components/investigar/RejillaMovil'
 import { useEsMovil } from '../hooks/useEsMovil'
-import { useColumnasInvestigar, useColumnasEnLaUrl } from '../hooks/useColumnasInvestigar'
+import { agrupacionSegun, agrupacionesFijas } from '../lib/filtrosInvestigar'
 import { ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
 import { Methodology } from '../components/ui/Methodology'
 import { Selector, FraseControl } from '../components/alertas/PiezasAlerta'
@@ -72,7 +71,10 @@ export function Investigar() {
   const f = useMemo(() => leerFiltros(params), [params])
   const geo = useMemo(() => ({ department: filters.department || '', city: filters.city || '' }), [filters.department, filters.city])
   const vista = params.get('vista') === 'grafica' ? 'grafica' : 'tabla'
-  const agrupar = AGRUPACIONES[params.get('agrupar')] ? params.get('agrupar') : 'mes'
+  // Sin elección propia, la gráfica se agrupa según lo ya filtrado.
+  const fijas = agrupacionesFijas(f)
+  const elegida = params.get('agrupar')
+  const agrupar = AGRUPACIONES[elegida] && !fijas.includes(elegida) ? elegida : agrupacionSegun(f)
   const medida = params.get('medida') === 'contratos' ? 'contratos' : 'valor'
 
   // Cambiar un filtro vuelve a la página 1; cambiar de página no toca lo demás.
@@ -127,7 +129,7 @@ export function Investigar() {
       setParams((prev) => {
         const next = new URLSearchParams()
         // Se conserva la fuente, la vista y el lugar; lo demás lo decide la frase.
-        for (const k of ['fuente', 'vista', 'agrupar', 'medida', 'departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
+        for (const k of ['fuente', 'vista', 'medida', 'departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
         const poner = (k, v) => { if (v) next.set(k, Array.isArray(v) ? v.join(',') : String(v)) }
         poner('q', ia.texto)
         // El barrio o sector solo amplía la búsqueda en los documentos anexos,
@@ -226,11 +228,7 @@ export function Investigar() {
     cambiar({ orden: campo === 'valor' ? '' : campo, dir: dir === 'desc' ? '' : 'asc' })
   }
 
-  // Las columnas a elección son de la tabla angosta (ver RejillaMovil).
   const angosta = useEsMovil('(max-width: 1023px)')
-  const [eleccionColumnas] = useColumnasInvestigar()
-  useColumnasEnLaUrl(angosta)
-  const [panelColumnas, setPanelColumnas] = useState(false)
 
   return (
     <div className="space-y-5">
@@ -350,7 +348,7 @@ export function Investigar() {
           />
           <Pastillas
             valor={vista}
-            opciones={[['tabla', 'Tabla'], ['grafica', 'Gráfica']]}
+            opciones={[['tabla', angosta ? 'Lista' : 'Tabla'], ['grafica', 'Gráfica']]}
             onChange={(v) => cambiar({ vista: v === 'tabla' ? '' : v }, { mantenerPagina: true })}
             etiqueta="Vista"
           />
@@ -364,16 +362,14 @@ export function Investigar() {
             <span aria-hidden="true">↓</span> CSV
           </a>
           {angosta && vista === 'tabla' && (
-            <button
-              type="button"
-              onClick={() => setPanelColumnas(true)}
-              aria-haspopup="dialog"
-              className="rounded-full px-3 py-1.5 text-nota font-semibold text-primary ring-1 ring-border hover:ring-primary/50"
-            >
-              Columnas ({eleccionColumnas.cols.length})
-            </button>
+            <Selector
+              id="inv-orden"
+              etiqueta="Ordenar"
+              value={`${f.orden}-${f.dir}`}
+              onChange={(v) => ordenarPor(...v.split('-'))}
+              opciones={[['valor-desc', 'Mayor valor'], ['valor-asc', 'Menor valor'], ['fecha-desc', 'Más recientes'], ['fecha-asc', 'Más antiguos']]}
+            />
           )}
-          {panelColumnas && <PanelColumnas onCerrar={() => setPanelColumnas(false)} />}
         </div>
       </div>
 
@@ -405,9 +401,12 @@ export function Investigar() {
       ) : (
         <Grafica
           q={grafica}
+          fijas={fijas}
+          alcance={[lugar || 'Todo el país', ...etiquetas.map((e) => e.t), !f.desde && !f.hasta && 'Todos los años'].filter(Boolean)}
+          conTexto={Boolean(f.q)}
           agrupar={agrupar}
           medida={medida}
-          onAgrupar={(v) => cambiar({ agrupar: v === 'mes' ? '' : v }, { mantenerPagina: true })}
+          onAgrupar={(v) => cambiar({ agrupar: v }, { mantenerPagina: true })}
           onMedida={(v) => cambiar({ medida: v === 'valor' ? '' : v }, { mantenerPagina: true })}
           onElegir={(g) => {
             // Tocar una barra la vuelve filtro y muestra esos contratos.
@@ -599,10 +598,12 @@ function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, o
   )
 }
 
-function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
+function Grafica({ q, fijas, alcance, conTexto, agrupar, medida, onAgrupar, onMedida, onElegir }) {
   const tiempo = AGRUPACIONES[agrupar].tiempo
   const datos = q.data ?? []
   const max = Math.max(1, ...datos.map((d) => d.m))
+  // Con muchas barras la separación se comía el ancho y no se veía ninguna.
+  const separacion = datos.length > 100 ? 'gap-0' : datos.length > 40 ? 'gap-px' : 'gap-[3px]'
   const fmt = (v) => (medida === 'valor' ? formatCOPCorto(v) : Math.round(v).toLocaleString('es-CO'))
   const etiquetaG = (g) => {
     if (agrupar === 'mes') {
@@ -616,11 +617,14 @@ function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
   }
   return (
     <div className="rounded-2xl bg-bg p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_rgba(0,0,0,0.06)] ring-1 ring-border">
+      <p className="m-0 mb-3 text-nota text-textSecondary">
+        Graficando lo filtrado: <b className="font-semibold text-textPrimary">{alcance.join(' · ')}</b>
+      </p>
       <FraseControl>
         <Selector id="inv-medida" etiqueta="Medida" value={medida} onChange={onMedida}
           opciones={[['valor', 'Valor contratado'], ['contratos', 'Número de contratos']]} />
         <Selector id="inv-agrupar" etiqueta="Agrupar" value={agrupar} onChange={onAgrupar}
-          opciones={Object.entries(AGRUPACIONES).map(([k, a]) => [k, a.label])} />
+          opciones={Object.entries(AGRUPACIONES).filter(([k]) => !fijas.includes(k)).map(([k, a]) => [k, a.label])} />
       </FraseControl>
 
       {q.isLoading ? (
@@ -631,10 +635,12 @@ function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
           <button type="button" onClick={() => q.refetch()} className="font-semibold text-primary enlace-sutil">Reintentar</button>
         </p>
       ) : !datos.length ? (
-        <p className="mt-6 text-cuerpo text-textSecondary">Sin datos para graficar con estos filtros.</p>
+        <p className="mt-6 text-cuerpo text-textSecondary">{conTexto
+          ? 'Ningún contrato dice eso en su objeto, así que no hay qué graficar. Los que aparecen abajo salen de otras fuentes y la gráfica no los cuenta.'
+          : 'Sin datos para graficar con estos filtros.'}</p>
       ) : tiempo ? (
         <div className="mt-6">
-          <div className="flex h-56 items-end gap-[3px]" role="list">
+          <div className={`flex h-56 items-end ${separacion}`} role="list">
             {datos.map((d) => (
               <button
                 key={d.g}
@@ -651,7 +657,7 @@ function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
               </button>
             ))}
           </div>
-          <div className="mt-1 flex gap-[3px] text-micro text-textSecondary">
+          <div className={`mt-1 flex ${separacion} text-micro text-textSecondary`}>
             {datos.map((d, i) => {
               const cada = Math.ceil(datos.length / 8)
               return (
@@ -662,7 +668,7 @@ function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
             })}
           </div>
           <p className="m-0 mt-3 text-nota text-textSecondary">
-            Máximo: <b className="text-textPrimary">{fmt(max)}</b>. Toca una barra para ver esos contratos en la tabla.
+            Máximo: <b className="text-textPrimary">{fmt(max)}</b>. Toca una barra para ver esos contratos.
           </p>
         </div>
       ) : (
@@ -680,7 +686,7 @@ function Grafica({ q, agrupar, medida, onAgrupar, onMedida, onElegir }) {
               </button>
             </li>
           ))}
-          <li className="text-nota text-textSecondary">Los 12 primeros. Toca uno para filtrar la tabla por él.</li>
+          <li className="text-nota text-textSecondary">Los 12 primeros. Toca uno para ver sus contratos.</li>
         </ol>
       )}
     </div>

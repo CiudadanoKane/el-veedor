@@ -9,20 +9,18 @@ import { limpiarTexto } from '../../lib/textoVisible'
 import { DataTable } from '../ui/DataTable'
 import { ContractDetail } from '../ui/ContractDetail'
 import { AlertCard } from '../ui/AlertCard'
-import { Modulo, Cifra } from '../ui/Tarjetas'
-import { Methodology } from '../ui/Methodology'
-import { CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
+import { CifraAlerta, LineaContratista, dur } from './PiezasAlerta'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useFechasInconsistentes, useContratosSinValor, useSinContratista,
-  useObraParalizada, useCerradoSinPago,
+  useCerradoSinPago,
 } from '../../hooks/useAlertas'
 import { useAdicionesCosto } from '../../hooks/useAdiciones'
 import {
   useCuantiaImposible, useDigitacionFrenteAlPago, useDigitacionFrentePresupuestoSecop1, useValorDesproporcionado,
   usePersonaConValorImposible, useCerosDeMasFrenteAlProceso,
 } from '../../hooks/useCuantiaImposible'
-import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
+import { formatCOP, formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 
 // Cuántas veces el valor original: «×1.000», «×12,5».
 const veces = (x) => `×${x.toLocaleString('es-CO', { maximumFractionDigits: x >= 10 ? 0 : 1 })}`
@@ -737,139 +735,6 @@ export function AlertaSinContratista() {
         )}
       </QueryState>
     </AlertCard>
-  )
-}
-
-export function AlertaObraParalizada() {
-  const { filters } = useFilters()
-  const { conteo, lista } = useObraParalizada(filters)
-  const lugar = filters.city || filters.department || 'Colombia'
-
-  const tarjeta = (r) => {
-    const d = daysSince(r.endDate)
-    return (
-      <div>
-        <CifraAlerta resto={d != null ? `vencida · fin: ${formatFechaCorta(r.endDate)}` : null}>
-          {d != null ? dur(d) : 'Vencida'}
-        </CifraAlerta>
-        <p className="m-0 mt-1.5 text-nota text-textSecondary leading-snug">
-          <b className="font-semibold text-danger">{formatCOPCorto(r.sinEjecutar)}</b> sin ejecutar
-          {r.contractValue > 0 && <> de {formatCOPCorto(r.contractValue)}</>}
-        </p>
-        <LineaContratista r={r} />
-      </div>
-    )
-  }
-
-  const columns = [
-    {
-      key: 'entityName',
-      header: 'Entidad',
-      render: (r) => (
-        <div className="max-w-[240px]">
-          <div><EnlaceEntidad nombre={r.entityName} /></div>
-          <div className="text-nota text-textSecondary truncate"><TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}</div>
-        </div>
-      ),
-    },
-    {
-      key: 'contractorName',
-      header: 'Contratista',
-      render: (r) => <EnlaceContratista nombre={r.contractorName} documento={r.contractorId} />,
-    },
-    {
-      key: 'contractValue',
-      header: 'Valor',
-      className: 'text-right tabular-nums',
-      render: (r) => formatCOP(r.contractValue),
-    },
-    {
-      key: 'sinEjecutar',
-      header: 'Sin ejecutar',
-      className: 'text-right tabular-nums',
-      render: (r) => (
-        <span className="text-danger font-medium">{formatCOP(r.sinEjecutar)}</span>
-      ),
-    },
-    { key: 'endDate', header: 'Debió terminar', render: (r) => formatFechaCorta(r.endDate) },
-    {
-      key: 'dias',
-      header: 'Vencida hace',
-      className: 'text-right tabular-nums',
-      render: (r) => {
-        const d = daysSince(r.endDate)
-        const h = humanDuration(d)
-        return <span className="text-danger font-medium">{h || `${d} días`}</span>
-      },
-    },
-  ]
-
-  return (
-    <div>
-      <Modulo pregunta={`¿Qué obras de ${lugar} llevan más de seis meses vencidas y con dinero sin ejecutar?`} tono="danger" icono="alerta">
-        <ErrorResumen q={conteo} />
-        {conteo.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : conteo.data && (
-          <>
-            <Cifra tono="danger">{(conteo.data.total ?? 0).toLocaleString('es-CO')}</Cifra>
-            <p className="m-0 mt-2 text-cuerpo">
-              {conteo.data.total === 1 ? 'obra paralizada' : 'obras paralizadas'}
-              {conteo.data.pendiente > 0 && (
-                <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(conteo.data.pendiente)}</b> sin ejecutar</>
-              )}
-              .
-            </p>
-            <p className="m-0 mt-2 text-nota text-textSecondary">
-              Ordenadas por lo que queda sin ejecutar. También están en «Contratos vencidos»: aquí se apartan porque es la señal más fuerte.
-            </p>
-          </>
-        )}
-      </Modulo>
-      <Methodology>
-
-          Contratos de <strong>tipo Obra</strong> que siguen "En ejecución", cuyo plazo
-          venció hace <strong>más de 180 días</strong>, y que además tienen{' '}
-          <strong>dinero sin ejecutar</strong>: la obra no terminó, el plazo se venció
-          hace rato y quedaron recursos sin gastar.
-          <br />
-          <br />
-          <strong>Sin ejecutar</strong> es el valor del contrato menos lo mayor entre lo
-          pagado y lo facturado. No usamos el "valor pendiente" que publica SECOP: lo
-          calcula restando solo lo pagado, y el pago casi nunca se registra, así que una
-          obra facturada al 100% aparecía sin ejecutar del todo.
-          <br />
-          <br />
-          Solo entran obras con <strong>algún pago o alguna factura registrados</strong>.
-          Las que no tienen ninguno —unas dos de cada tres— no dicen si la obra avanzó o
-          no; dicen que la entidad no actualizó el registro.
-          <br />
-          <br />
-          Y lo sin ejecutar tiene que ser <strong>al menos el 10% del valor y al menos
-          $20 millones</strong>. Por debajo casi siempre es una obra terminada a la que le
-          falta registrar la última cuota: antes salían filas con $7 sin ejecutar.
-          Ordenadas por monto sin ejecutar. Se excluyen valores con errores de
-          digitación evidentes.
-          <br />
-          <br />
-          <strong>Estos contratos también aparecen en "Contratos vencidos"</strong>: están
-          todos ahí dentro, porque esta alerta es un filtro más
-          estricto sobre esa misma lista. La repetimos aparte a propósito, porque es la
-          señal más fuerte que tenemos y esconderla tras un filtro sería desaprovecharla.
-        
-      </Methodology>
-      <div className="mt-4">
-      <QueryState query={lista} empty="No se detectaron obras paralizadas con estos filtros.">
-        {(rows) => (
-          <DataTable
-            columns={columns}
-            rows={rows}
-            keyField="id"
-            renderDetail={(row) => <ContractDetail contract={row} />}
-            cuerpoTarjeta={tarjeta}
-          />
-        )}
-      </QueryState>
-      </div>
-    </div>
   )
 }
 

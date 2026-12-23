@@ -18,7 +18,6 @@
 // comprueba que estas listas siguen coincidiendo con las de las páginas.
 export const PESTANAS_ALERTAS = Object.freeze({
   vencidos: 'vencidos',
-  obra: 'obra',
   adiciones: 'adiciones',
   adicionescosto: 'adicionescosto',
   ambas: 'ambas',

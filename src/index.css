@@ -301,12 +301,6 @@ body.menu-abierto {
   background: rgb(var(--c-muted)) !important;
 }
 
-/* La tabla del teléfono dentro de una tarjeta conserva su blanco. */
-:root:not([data-theme='dark']) .modulo [role='region'].bg-bg,
-:root:not([data-theme='dark']) .modulo [role='region'] .bg-bg {
-  background: rgb(var(--c-bg)) !important;
-}
-
 /* Tarjetas que entran al bajar: suben un poco y aparecen; sus barras crecen
    recién entonces (antes crecían fuera de la vista). Al pasar el cursor, la
    sombra se hace un poco más honda. Todo quieto si se pidió menos movimiento. */

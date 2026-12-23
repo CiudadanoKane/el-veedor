@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { socrataQuery } from '../lib/socrataClient.js'
 import { DATASETS, CONTRACT_FIELDS, CONTRACT_FIELDS_SECOP1 } from '../lib/constants.js'
 import {
-  whereFromFilters, buildWhere, moraConditions, RANGOS_VENCIMIENTO,
+  esc, whereFromFilters, buildWhere, moraConditions, RANGOS_VENCIMIENTO,
   whereFromFiltrosSecop1, moraConditionsSecop1, RANGOS_VENCIMIENTO_SECOP1, VALOR_SECOP1_SOQL,
 } from '../lib/soql.js'
 import { adaptList } from '../adapters/secop2Adapter.js'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter.js'
+import { TIPO_A_SECOP1 } from '../lib/catalogosSecop1.js'
 import { fetchOwnApi } from '../lib/apiClient.js'
 
 const DS = DATASETS.CONTRATOS
@@ -23,17 +24,19 @@ const ORDEN_MORA_SECOP1 = {
   valor: `${VALOR_SECOP1_SOQL} DESC`,
 }
 
-export function soqlMoraLista(filters = {}, limit = 100, orden = 'fecha', rango = 'todos') {
+const soloTipo = (tipo) => (tipo ? [`tipo_de_contrato = '${esc(tipo)}'`] : [])
+
+export function soqlMoraLista(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', tipo = '') {
   const orderBy = ORDEN_MORA[orden] || ORDEN_MORA.fecha
   const extraRango = RANGOS_VENCIMIENTO[rango] || []
-  const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...extraRango]))
+  const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...extraRango, ...soloTipo(tipo)]))
   return `SELECT ${CONTRACT_FIELDS} ${where} ORDER BY ${orderBy} LIMIT ${limit}`
 }
 
-export function soqlMoraListaSecop1(filters = {}, limit = 100, orden = 'fecha', rango = 'todos') {
+export function soqlMoraListaSecop1(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', tipo = '') {
   const orderBy = ORDEN_MORA_SECOP1[orden] || ORDEN_MORA_SECOP1.fecha
   const extraRango = RANGOS_VENCIMIENTO_SECOP1[rango] || []
-  const where = buildWhere(whereFromFiltrosSecop1(filters, [...moraConditionsSecop1(), ...extraRango]))
+  const where = buildWhere(whereFromFiltrosSecop1(filters, [...moraConditionsSecop1(), ...extraRango, ...soloTipo(TIPO_A_SECOP1[tipo])]))
   return `SELECT ${CONTRACT_FIELDS_SECOP1} ${where} ORDER BY ${orderBy} LIMIT ${limit}`
 }
 
@@ -53,19 +56,42 @@ function esCombinacionPorDefecto(limit, orden, rango) {
 // SECOP II: en ejecución + vencido + sin evidencia de pago total; solo su tramo
 // por defecto usa el endpoint cacheado. SECOP I: Celebrado + vencido (ver
 // moraConditionsSecop1), rápido en todos los rangos (~1s), va directo.
-export function useMora(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', fuente = 'secop2') {
+export function useMora(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', fuente = 'secop2', tipo = '') {
   const esSecop1 = fuente === 'secop1'
-  const usarCache = !import.meta.env.DEV && !esSecop1 && esCombinacionPorDefecto(limit, orden, rango)
+  const usarCache = !import.meta.env.DEV && !esSecop1 && !tipo && esCombinacionPorDefecto(limit, orden, rango)
 
   return useQuery({
-    queryKey: ['mora', 'lista', fuente, filters, limit, orden, rango],
+    queryKey: ['mora', 'lista', fuente, filters, limit, orden, rango, tipo],
     queryFn: () => {
-      if (esSecop1) return socrataQuery(DS1, soqlMoraListaSecop1(filters, limit, orden, rango))
+      if (esSecop1) return socrataQuery(DS1, soqlMoraListaSecop1(filters, limit, orden, rango, tipo))
       return usarCache
         ? fetchOwnApi('/api/alertas-vencidos', filters)
-        : socrataQuery(DS, soqlMoraLista(filters, limit, orden, rango))
+        : socrataQuery(DS, soqlMoraLista(filters, limit, orden, rango, tipo))
     },
     select: esSecop1 ? adaptListSecop1 : adaptList,
+  })
+}
+
+// Los tramos de vencidos de un solo tipo de contrato (SECOP II), con las mismas
+// condiciones de la tarjeta del Panorama, que cuenta todos los tipos juntos.
+export function useMoraDeTipo(filters, tipo) {
+  return useQuery({
+    enabled: Boolean(tipo),
+    queryKey: ['mora', 'tramos', filters, tipo],
+    queryFn: () => {
+      const es = (r) => RANGOS_VENCIMIENTO[r].join(' AND ')
+      const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...soloTipo(tipo)]))
+      return socrataQuery(DS, `SELECT count(*) as total, ${['recientes', 'medios', 'antiguos']
+        .map((r) => `sum(case(${es(r)}, 1, true, 0)) as ${r}`).join(', ')},
+        sum(case(${es('recientes')}, valor_pendiente_de_ejecucion, true, 0)) as riesgo ${where} LIMIT 1`)
+    },
+    select: ([r = {}]) => ({
+      total: Number(r.total) || 0,
+      recientes: Number(r.recientes) || 0,
+      medios: Number(r.medios) || 0,
+      antiguos: Number(r.antiguos) || 0,
+      riesgoRecientes: Number(r.riesgo) || 0,
+    }),
   })
 }
 

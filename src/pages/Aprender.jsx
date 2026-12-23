@@ -63,8 +63,8 @@ const ETAPAS = [
       'El contratista hace el trabajo y alguien lo supervisa: un funcionario o una interventoría contratada aparte. Si aparecen imprevistos, el contrato puede prorrogarse o adicionarse.',
     bien: 'Se entrega dentro del plazo, o se prorroga con una justificación que consta.',
     falla:
-      'Obras que llevan meses vencidas con dinero sin ejecutar, o plazos que se duplican respecto a lo pactado.',
-    enlace: { to: '/alertas?t=obra', texto: 'Ver obras vencidas con dinero sin ejecutar' },
+      'Obras que siguen abiertas meses después de vencido su plazo, o plazos que se duplican respecto a lo pactado.',
+    enlace: { to: '/alertas?tipo=Obra&rango=todos', texto: 'Ver obras con el plazo vencido' },
   },
   {
     titulo: 'Cierre y liquidación',

@@ -112,19 +112,19 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
   años (`periodo=todo`).
 - SECOP II por defecto, SECOP I en pestaña. Páginas de 50 (`$offset`), orden por firma o
   valor, la fila abre la ficha.
-- Vista Gráfica: agrupa por año, mes, entidad, contratista, modalidad o tipo; tocar una
-  barra filtra la tabla.
+- Vista Gráfica: grafica lo filtrado y lo dice arriba. Sin elección propia, se agrupa según
+  los filtros (`lib/filtrosInvestigar.js`): por año, por mes o, en un solo mes, por entidad.
+  Tocar una barra filtra la lista.
+- «Obra paralizada» salió de Alertas (23 dic 2026): las obras vencidas se ven en «Contratos
+  vencidos» (`tipo=Obra`) y las suspendidas, en Investigar.
 - CSV directo de datos.gov.co con los mismos filtros (columnas crudas, hasta 50.000).
 - Búsqueda completa en la misma página (`components/investigar/BusquedaCompleta.jsx`):
   con texto suma bajo la tabla los documentos anexos, las palabras no juntas y lo que nombra
   la prensa (estas dos si hay menos de 5), lo adjudicado sin contrato y las noticias.
   `/investigar/ampliada` y `/buscar` redirigen a Investigar (dic 2026; `Buscar.jsx` se borró).
-- Por debajo de 1024 px la tabla es `components/investigar/RejillaMovil.jsx`: una fila por
-  contrato (hasta dos renglones por celda), se desliza de lado, una columna se fija o se
-  suelta y las demás se agregan o
-  quitan (botón «Columnas» o tocando un encabezado). La elección va en la URL (`cols`,
-  `fija`) y se recuerda en el dispositivo. La ficha abre en un panel desde abajo. Sin días
-  de prórroga ni valor pagado como columnas: esos campos de SECOP sueltos engañan.
+- Por debajo de 1024 px, una tarjeta por contrato (`TarjetasContratos.jsx`) y el orden en un
+  selector. Se probó una tabla que se deslizaba de lado, con columnas a elección, y el dueño
+  la descartó (23 dic 2026): no se veía la información de un vistazo. Nada se desliza de lado.
 - Límite: contar con texto a nivel nacional tarda ~20 s con un año y más de 60 s con todos (la tabla no espera al total).
 
 Siguen, en orden:

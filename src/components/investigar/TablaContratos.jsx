@@ -5,14 +5,14 @@ import { TipoContrato } from '../ui/TipoContrato'
 import { etiquetaModalidad } from '../../lib/catalogos'
 import { formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 import { limpiarTexto } from '../../lib/textoVisible'
-import { RejillaMovil } from './RejillaMovil'
+import { TarjetasContratos } from './TarjetasContratos'
 
 // La tabla de contratos de Investigar. La usan la tabla principal y los
 // resultados que trae la búsqueda completa (por número, en documentos anexos,
 // por la prensa): todos se leen y se abren igual.
 //
 // En escritorio, seis columnas que caben sin deslizar. Por debajo de 1024 px,
-// RejillaMovil: columnas a elección, una fija, y la ficha en un panel.
+// una tarjeta por contrato (TarjetasContratos); ahí se ordena desde la página.
 //
 // `ordenarPor` es opcional: sin él los encabezados no ordenan (las listas de
 // la búsqueda completa vienen ya ordenadas). `nota(fila)` pone, debajo del
@@ -49,7 +49,7 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
   const orden = f ? { campo: f.orden, dir: f.dir } : null
   const angosta = useEsMovil('(max-width: 1023px)')
   if (angosta) {
-    return <RejillaMovil filas={filas} orden={orden} ordenarPor={ordenarPor} abierto={abierto} abrir={abrir} desde={desde} numerar={numerar} nota={nota} />
+    return <TarjetasContratos filas={filas} abierto={abierto} abrir={abrir} nota={nota} />
   }
   const clicFila = (id) => (e) => { if (!e.target.closest('a,button')) abrir(id) }
 

@@ -54,8 +54,8 @@ describe('ids de pestañas', () => {
 
     for (const ruta of archivosJsx(SRC)) {
       const src = readFileSync(ruta, 'utf8')
-      // Dos formas de enlazar en el código: la URL literal (`/alertas?t=obra`)
-      // y el ayudante de Noticias (`conFiltros('/alertas', 'obra', …)`).
+      // Dos formas de enlazar en el código: la URL literal (`/alertas?t=ambas`)
+      // y el ayudante de Noticias (`conFiltros('/alertas', 'ambas', …)`).
       const patrones = [
         /\/(alertas|errores|rankings)\?t=([a-z]+)/g,
         /conFiltros\(\s*'\/(alertas|errores|rankings)'\s*,\s*'([a-z]+)'/g,

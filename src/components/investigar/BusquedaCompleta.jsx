@@ -9,6 +9,7 @@ import { useContratosPorId } from '../../hooks/useContratosPorId'
 import { palabrasClave } from '../../lib/busquedaAproximada'
 import { sinTildes } from '../../lib/acentos'
 import { PESTANAS_ALERTAS } from '../../lib/pestanas'
+import { OBRAS_SUSPENDIDAS } from '../../lib/filtrosInvestigar'
 import { AdjudicadosSinContrato } from '../ui/AdjudicadosSinContrato'
 import { ResultadosWeb } from '../ui/ResultadosWeb'
 import { TablaContratos } from './TablaContratos'
@@ -47,9 +48,11 @@ const TEMAS = {
     enlace: 'Ver los contratos con plazo vencido',
   },
   obra_paralizada: {
-    pestana: PESTANAS_ALERTAS.obra,
-    explica: 'SECOP no marca una obra como abandonada. Lo más cercano son las obras con el plazo vencido y casi nada pagado.',
-    enlace: 'Ver las obras que parecen paralizadas',
+    explica: 'SECOP no marca una obra como abandonada. Lo más cercano son las que siguen en ejecución con el plazo vencido y las que la entidad registró como suspendidas. Ninguna de las dos prueba que esté abandonada.',
+    enlaces: [
+      ['/alertas', { tipo: 'Obra', rango: 'todos' }, 'Ver las obras con el plazo vencido'],
+      ['/investigar', OBRAS_SUSPENDIDAS, 'Ver las obras suspendidas'],
+    ],
   },
 }
 
@@ -60,12 +63,15 @@ export function AvisoTema({ tema }) {
   return (
     <div className="border-l-2 border-primary pl-3 max-w-2xl">
       <p className="m-0 text-cuerpo text-textPrimary leading-snug">{t.explica}</p>
-      <Link
-        to={rutaConAmbito('/alertas', { t: t.pestana })}
-        className="toque mt-1 inline-block text-cuerpo font-semibold text-primary enlace-visible"
-      >
-        {t.enlace} →
-      </Link>
+      {(t.enlaces || [['/alertas', { t: t.pestana }, t.enlace]]).map(([ruta, extra, texto]) => (
+        <Link
+          key={texto}
+          to={rutaConAmbito(ruta, extra)}
+          className="toque mt-1 mr-4 inline-block text-cuerpo font-semibold text-primary enlace-visible"
+        >
+          {texto} →
+        </Link>
+      ))}
     </div>
   )
 }

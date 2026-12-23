@@ -24,7 +24,6 @@ export const DESCRIPCION_GENERAL =
 export const ROTULOS_PESTANAS = {
   alertas: {
     [PESTANAS_ALERTAS.vencidos]: 'Contratos vencidos',
-    [PESTANAS_ALERTAS.obra]: 'Obra paralizada',
     [PESTANAS_ALERTAS.adiciones]: 'Adiciones de plazo',
     [PESTANAS_ALERTAS.adicionescosto]: 'Adiciones de presupuesto',
     [PESTANAS_ALERTAS.ambas]: 'Plazo y presupuesto',
@@ -50,7 +49,7 @@ export const ROTULOS_PESTANAS = {
 const SECCIONES = {
   alertas: {
     titulo: 'Alertas (contratos)',
-    descripcion: 'Contratos concretos que merecen revisión: vencidos, obras paradas, prórrogas y adiciones.',
+    descripcion: 'Contratos concretos que merecen revisión: vencidos, prórrogas y adiciones.',
   },
   rankings: {
     titulo: 'Rankings (actores)',

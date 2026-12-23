@@ -36,7 +36,7 @@ const PASOS = [
             guía dice de qué está hecha cada una: en Alertas cada fila es un
             contrato, en Rankings cada fila es un actor. Un mismo tema
             —prórrogas— vive en las dos con lentes distintos. */}
-        <li><strong className="text-textPrimary">Alertas (contratos)</strong>: contratos concretos que merecen revisión, uno por uno: vencidos, obras paradas, prórrogas y adiciones.</li>
+        <li><strong className="text-textPrimary">Alertas (contratos)</strong>: contratos concretos que merecen revisión, uno por uno: vencidos, prórrogas y adiciones.</li>
         <li><strong className="text-textPrimary">Rankings (actores)</strong>: quién destaca en el conjunto: quién recibe más, quién más prorroga, quién entrega, quién más adiciona y en qué se contrata.</li>
       </ul>
     ),
