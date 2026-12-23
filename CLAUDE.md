@@ -135,4 +135,9 @@ Siguen, en orden:
 2. Entrega 2 de Investigar: filtros por señales (con prórroga, con adición, vencido),
    más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más
    prorroga. Considerar el CSV con nombres de columna legibles.
-3. Aprende (con tutoriales de uso sobre la página real), Metodología y Escríbenos.
+3. Tutoriales de uso sobre la página real, en Aprende.
+
+Aprende, Metodología y Escríbenos ya siguen el estilo de tarjetas (dic 2026): una pregunta
+por tarjeta y los textos largos en `Plegable` (`<details>`). El panel izquierdo se abre en el
+teléfono deslizando desde el borde (`src/hooks/useDeslizarMenu.js`; franja de 56 px porque
+los primeros ~25 se los queda el gesto «atrás» del teléfono).

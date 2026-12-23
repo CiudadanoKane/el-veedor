@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef, Suspense } from 'react'
 import { Outlet, useLocation, useNavigationType, Link } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { BarraFiltro } from './BarraFiltro'
@@ -20,6 +20,8 @@ const SIN_FILTRO = ['/aprender', '/transparencia', '/reportar', '/contratista/',
 export function Layout() {
   const { pathname } = useLocation()
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const abrirMenu = useCallback(() => setMenuAbierto(true), [])
+  const cerrarMenu = useCallback(() => setMenuAbierto(false), [])
   const { rutaConAmbito, filters } = useFilters()
   // En el teléfono el lugar va en una pastilla dentro del renglón de búsqueda
   // y los dos selectores se abren al tocarla: en dos renglones, la banda negra
@@ -139,7 +141,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-bg">
-      <Sidebar abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
+      <Sidebar abierto={menuAbierto} onAbrir={abrirMenu} onCerrar={cerrarMenu} />
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Cabecera fija: acceso al menú (solo móvil), búsqueda y ámbito en un

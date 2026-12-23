@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/layout/Layout'
 import { Proceso } from '../components/ui/Proceso'
-import { DiagramaProceso } from '../components/ui/DiagramaProceso'
 import { LineaTiempo } from '../components/ui/LineaTiempo'
 import { Glosario } from '../components/ui/Glosario'
 import { MODALIDADES_GLOSARIO, TIPOS_GLOSARIO } from '../lib/glosario'
 import { ListaBarra } from '../components/ui/ListaBarra'
 import { Seccion } from '../components/ui/Seccion'
+import { Segmented } from '../components/ui/Segmented'
+import { Etiqueta, Titular } from '../components/ui/Tarjetas'
+import { useTour } from '../components/ui/Tour'
 import { PESTANAS_RANKINGS } from '../lib/pestanas'
 
 /* ---------------------------------------------------------------------------
@@ -16,23 +19,6 @@ import { PESTANAS_RANKINGS } from '../lib/pestanas'
    de esta plataforma significa nada — no se puede reconocer una anomalía sin
    una idea de lo corriente.
 --------------------------------------------------------------------------- */
-
-function Bloque({ id, titulo, intro, children }) {
-  return (
-    <Seccion id={id} titulo={titulo} intro={intro}>
-      {children}
-    </Seccion>
-  )
-}
-
-const INDICE = [
-  ['recorrido', 'El recorrido de un contrato'],
-  ['desenlaces', 'Cómo termina un contrato'],
-  ['seleccion', 'Cómo se escoge al contratista'],
-  ['glosario', 'Las palabras que verás'],
-  ['leer', 'Cómo leer una señal'],
-  ['plataforma', 'Qué hace y qué no hace esta plataforma'],
-]
 
 const ETAPAS = [
   {
@@ -151,274 +137,173 @@ const TERMINOS = [
   },
 ]
 
+const deGlosario = (g) => Object.entries(g).map(([termino, d]) => ({
+  termino,
+  definicion: [d.resumen, d.detalle].filter(Boolean).join(' '),
+}))
+
+// Un solo diccionario con tres listas. Modalidades y tipos llevan el nombre
+// EXACTO que se ve en la plataforma y salen del mismo glosario que alimenta los
+// "?" del sitio (lib/glosario.js), así que no pueden decir cosas distintas.
+const DICCIONARIO = {
+  palabras: { label: 'Palabras', terminos: TERMINOS, explica: 'Los términos que aparecen en cualquier contrato, y qué conviene mirar en cada uno.' },
+  modalidades: { label: 'Modalidades', terminos: deGlosario(MODALIDADES_GLOSARIO), explica: 'Cómo se escogió al contratista, con los nombres que usa SECOP.' },
+  tipos: { label: 'Tipos de contrato', terminos: deGlosario(TIPOS_GLOSARIO), explica: 'Qué se contrata: una obra, un servicio, un suministro.' },
+}
+
+// Proporciones redondeadas y no conteos, a propósito: SECOP suma contratos
+// todos los días y una cifra al detalle envejece en semanas. Las vivas están en
+// el Panorama.
+const FORMAS = [
+  {
+    clave: 'directa',
+    label: 'Contratación directa: la entidad escoge',
+    valor: 78,
+    color: 'rgb(var(--c-warning))',
+    nota: 'Legal en los casos que define la ley: servicios profesionales, urgencias, un único proveedor posible o convenios entre entidades públicas.',
+  },
+  {
+    clave: 'especial',
+    label: 'Régimen especial: con sus propias reglas',
+    valor: 14,
+    color: 'rgb(var(--c-text-soft))',
+    nota: 'Hospitales, universidades y empresas del Estado, que contratan con manuales propios, con o sin competencia.',
+  },
+  {
+    clave: 'concurso',
+    label: 'Concurso abierto: varios compiten',
+    valor: 8,
+    color: 'rgb(var(--c-success))',
+    nota: 'Licitación, concurso de méritos, selección abreviada y mínima cuantía.',
+  },
+].map((f) => ({ ...f, valorTexto: `${f.valor} de cada 100` }))
+
+const Lista = ({ etiqueta, color, children }) => (
+  <div>
+    <Etiqueta color={color}>{etiqueta}</Etiqueta>
+    <ul className="mt-3 list-disc space-y-2 pl-5 text-cuerpo leading-relaxed text-textPrimary marker:text-textSecondary">
+      {children}
+    </ul>
+  </div>
+)
+
+const BOTON = 'inline-flex min-h-11 items-center rounded-full px-5 text-cuerpo font-semibold'
+
 export function Aprender() {
+  const { iniciar } = useTour()
+  const [lista, setLista] = useState('palabras')
+
   return (
     <div>
       <PageHeader
         title="Aprende a leer la contratación"
-        subtitle="Una guía para entenderla sin ser experto. No se puede reconocer algo raro sin tener idea de cómo se ve lo normal — y con eso claro, cualquiera puede hacer veeduría."
+        subtitle="No se puede reconocer algo raro sin saber cómo se ve lo normal. Con eso claro, cualquiera puede hacer veeduría."
       />
 
-      <nav className="mb-12 flex flex-wrap gap-x-5 gap-y-2 max-sm:gap-1.5">
-        {INDICE.map(([id, label]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            // En el teléfono, chips: como enlaces de 23 px apilados con 8 de
-            // separación, un dedo caía fácil en el de al lado.
-            className="text-cuerpo font-semibold text-primary enlace-sutil
-                       max-sm:inline-flex max-sm:items-center max-sm:min-h-[40px]
-                       max-sm:px-3 max-sm:border max-sm:border-primary/30"
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
+      <div className="mt-4 sm:mt-0">
+        <Seccion
+          id="recorrido"
+          titulo="¿Por dónde pasa un contrato?"
+          tono="primary"
+          icono="documento"
+          intro="Todos recorren las mismas seis etapas. Toca una para ver qué debería pasar, dónde falla y qué página del sitio lo mide."
+        >
+          <Proceso etapas={ETAPAS} />
+        </Seccion>
 
-      <Bloque
-        id="recorrido"
-        titulo="El recorrido de un contrato"
-        intro="Todo contrato público pasa por las mismas seis etapas. En la tercera se parte en dos caminos que llevan al mismo sitio con muy distinta exigencia."
-      >
-        <DiagramaProceso />
-
-        <p className="text-cuerpo text-textSecondary leading-relaxed mt-6 mb-8 max-w-2xl">
-          Toca cualquier etapa del diagrama para ir a su explicación. Abajo, qué debería
-          pasar en cada una y qué puede fallar: casi todas las señales de esta plataforma
-          nacen de una de ellas, y cada etapa enlaza con la parte del sitio que la mide.
-        </p>
-
-        <Proceso etapas={ETAPAS} />
-      </Bloque>
-
-      <Bloque
-        id="desenlaces"
-        titulo="Cómo termina un contrato"
-        intro="Tres finales posibles. La diferencia entre ellos es la que más se malinterpreta al leer datos de contratación."
-      >
-        <LineaTiempo />
-
-        <p className="text-lectura leading-relaxed text-textPrimary mt-8 max-w-2xl border-l-2 border-textPrimary pl-4">
-          El tercer caso es el más común del país, y es el que hay que leer con más
-          cuidado: <strong>que la línea se corte no significa que la obra se abandonó</strong>.
-          Significa que dejó de haber información. La mayoría de las veces el trabajo se
-          hizo y nadie cerró el registro.
-        </p>
-      </Bloque>
-
-      <Bloque
-        id="seleccion"
-        titulo="Cómo se escoge al contratista"
-        intro="La diferencia más importante de todo el proceso: si hubo competencia o no. Cuando varios compiten, el precio y el plazo se disciplinan solos. Cuando no, todo depende del criterio de quien decide."
-      >
-        {/* Proporciones redondeadas y no conteos exactos, a propósito: SECOP
-            suma contratos todos los días y una cifra al detalle envejece en
-            semanas. Aquí lo que enseña es la proporción; las cifras vivas están
-            en el Panorama, que las consulta en el momento. */}
-        <ListaBarra
-          apilada
-          total={100}
-          items={[
-            {
-              clave: 'directa',
-              label: 'Contratación directa — la entidad escoge',
-              valor: 77.9,
-              valorTexto: '≈ 4,4 millones',
-              color: 'rgb(var(--c-warning))',
-              nota: 'Legal en los casos que define la ley: servicios profesionales, urgencias, cuando solo hay un proveedor posible, o convenios entre entidades públicas.',
-            },
-            {
-              clave: 'especial',
-              label: 'Régimen especial — no aplica la ley general',
-              valor: 14.0,
-              valorTexto: '≈ 784 mil',
-              color: 'rgb(var(--c-text-soft))',
-              nota: 'Universidades públicas, empresas industriales del Estado y otras entidades que la ley exceptúa de las reglas generales y que contratan con sus propios manuales.',
-            },
-            {
-              clave: 'concurso',
-              label: 'Con concurso abierto — varios compiten',
-              valor: 8.1,
-              valorTexto: '≈ 457 mil',
-              color: 'rgb(var(--c-success))',
-              nota: 'Licitación pública, concurso de méritos, selección abreviada y mínima cuantía. La entidad publica lo que necesita y escoge entre las ofertas que le llegan.',
-            },
-          ]}
-        />
-
-        <p className="text-nota text-textSecondary mt-4 max-w-2xl leading-relaxed">
-          Cifras aproximadas sobre los contratos de SECOP II. Se redondean porque
-          esta página explica proporciones, no lleva la cuenta:{' '}
-          <Link to="/" className="text-primary enlace-sutil font-semibold">
-            el Panorama
-          </Link>{' '}
-          las consulta en vivo.
-        </p>
-
-        <div className="mt-8 border-l-2 border-textPrimary pl-4 py-1 max-w-3xl">
-          <p className="text-lectura leading-relaxed text-textPrimary">
-            <strong>
-              Solo 8 de cada 100 contratos se adjudican en un concurso abierto, y 78 por
-              contratación directa.
-            </strong>{' '}
-            Los 14 restantes van por <em>régimen especial</em>: hospitales, universidades
-            y empresas del Estado que contratan con sus propias reglas, con o sin
-            competencia.{' '}
-            Eso no significa que esos 78 sean irregulares. La enorme mayoría de la
-            contratación directa son contratos de prestación de servicios: es la forma en
-            que el Estado vincula a buena parte de quienes trabajan para él, y la ley lo
-            permite expresamente.
+        <Seccion id="seleccion" titulo="¿Cómo se escoge al contratista?" tono="warning" icono="manos">
+          <Titular
+            tono="warning"
+            cifra="78 de cada 100"
+            frase={<>contratos se asignan <b>directamente</b>, sin concurso.</>}
+          />
+          <ListaBarra sinPorcentaje total={100} items={FORMAS} />
+          <p className="mt-4 max-w-3xl text-cuerpo leading-relaxed text-textSecondary">
+            <strong className="text-textPrimary">Eso no los hace irregulares.</strong> La mayoría son contratos de
+            prestación de servicios, y la ley lo permite. Lo que vale la pena preguntarse es por qué va directo algo que
+            sí podía competir, como una obra: sin concurso, nada disciplina el precio.
           </p>
-          <p className="text-lectura leading-relaxed text-textPrimary mt-3">
-            Lo que sí vale la pena preguntarse es por el <em>peso relativo</em>. Cuando
-            una entidad adjudica de forma directa una obra o una compra que sí podían
-            competir, la excepción dejó de ser excepción — y sin concurso no hay nada que
-            discipline el precio.
+          <p className="mt-3 text-nota text-textSecondary">
+            Proporciones redondeadas de SECOP II.{' '}
+            <Link to="/" className="font-semibold text-primary enlace-sutil">El Panorama</Link> tiene las actuales.
           </p>
-        </div>
-      </Bloque>
+        </Seccion>
 
-      {/* El bloque de arriba agrupa las modalidades en tres cubos para explicar
-          lo esencial —hubo competencia o no—. Este las lista una por una, con el
-          nombre EXACTO que verá en la plataforma, porque es el que aparece en el
-          perfil de una entidad y en el detalle de cada contrato. Sale del mismo
-          glosario que alimenta los "?" repartidos por el sitio (lib/glosario.js),
-          así que no pueden decir cosas distintas. */}
-      <Bloque
-        id="modalidades"
-        titulo="Cada modalidad, una por una"
-        intro="Los nombres exactos que usa SECOP, y qué significa cada uno. Son los que verá en el perfil de una entidad cuando mire cómo adjudica."
-      >
-        <Glosario
-          terminos={Object.entries(MODALIDADES_GLOSARIO).map(([termino, d]) => ({
-            termino,
-            definicion: [d.resumen, d.detalle].filter(Boolean).join(' '),
-          }))}
-        />
-      </Bloque>
+        <Seccion
+          id="desenlaces"
+          titulo="¿Cómo termina un contrato?"
+          tono="danger"
+          icono="reloj"
+          intro="Tres finales posibles. El tercero es el más común del país y el que peor se interpreta."
+        >
+          <LineaTiempo />
+          <p className="mt-5 max-w-3xl text-cuerpo leading-relaxed text-textPrimary">
+            <strong>Que la barra se corte no significa que la obra se abandonó.</strong> Significa que dejó de haber
+            información: la mayoría de las veces el trabajo se hizo y nadie cerró el registro.
+          </p>
+        </Seccion>
 
-      <Bloque
-        id="tipos"
-        titulo="Qué clase de contrato es"
-        intro="El tipo describe qué se contrata: una obra, un servicio, un suministro. Es distinto de la modalidad, que describe cómo se escogió al contratista."
-      >
-        <Glosario
-          terminos={Object.entries(TIPOS_GLOSARIO).map(([termino, d]) => ({
-            termino,
-            definicion: [d.resumen, d.detalle].filter(Boolean).join(' '),
-          }))}
-        />
-      </Bloque>
-
-      <Bloque
-        id="glosario"
-        titulo="Las palabras que verás"
-        intro="Los términos que aparecen en cualquier contrato, explicados sin tecnicismos y con lo que conviene mirar en cada uno."
-      >
-        <Glosario terminos={TERMINOS} />
-      </Bloque>
-
-      <Bloque
-        id="leer"
-        titulo="Cómo leer una señal"
-        intro="Encontrar algo llamativo no es encontrar corrupción. La diferencia entre una veeduría útil y una acusación infundada está en las preguntas que uno se hace después."
-      >
-        <div className="grid gap-6 md:grid-cols-2 max-w-4xl">
-          <div className="border-t-2 border-danger pt-4">
-            <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em]">
-              Lo que una cifra no dice
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-lectura leading-relaxed text-textPrimary">
-              <li>
-                Que un contrato esté vencido <strong>no significa</strong> que la obra
-                esté abandonada: casi siempre significa que nadie cerró el registro.
-              </li>
-              <li>
-                Que no aparezca un pago <strong>no significa</strong> que no se pagó. El
-                campo está incompleto en más de un tercio de los contratos cerrados.
-              </li>
-              <li>
-                Que un contratista tenga muchos contratos con una entidad{' '}
-                <strong>no significa</strong> que haya favorecimiento: puede ser el único
-                proveedor de algo muy específico.
-              </li>
-            </ul>
+        <Seccion
+          id="leer"
+          titulo="¿Cómo leer una señal?"
+          tono="success"
+          icono="lupa"
+          intro="Encontrar algo llamativo no es encontrar corrupción. La diferencia está en las preguntas que uno se hace después."
+        >
+          <div className="grid gap-6 md:grid-cols-2">
+            <Lista etiqueta="Lo que una cifra no dice" color="danger">
+              <li>Un contrato vencido <strong>no es</strong> una obra abandonada: casi siempre nadie cerró el registro.</li>
+              <li>Que no aparezca un pago <strong>no es</strong> que no se pagó: falta en más de un tercio de los contratos cerrados.</li>
+              <li>Muchos contratos con una entidad <strong>no son</strong> favorecimiento: puede ser el único proveedor de algo muy específico.</li>
+            </Lista>
+            <Lista etiqueta="Qué preguntarse" color="success">
+              <li><strong>¿Se repite?</strong> Un contrato prorrogado no dice nada; cien dicen algo.</li>
+              <li><strong>¿Con quién?</strong> Si alguien se atrasa con veinte entidades, apunta a él. Si solo con una, a esa relación.</li>
+              <li><strong>¿Cómo está el resto del país?</strong> Una cifra sin comparación no es una señal.</li>
+              <li><strong>¿Hay una explicación legítima?</strong> Casi siempre la hay. Buscarla primero separa una veeduría seria de un señalamiento.</li>
+            </Lista>
           </div>
+        </Seccion>
 
-          <div className="border-t-2 border-success pt-4">
-            <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em]">
-              Qué preguntarse en cambio
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-lectura leading-relaxed text-textPrimary">
-              <li>
-                ¿El patrón se repite, o es un caso aislado? Un contrato prorrogado no dice
-                nada; cien contratos prorrogados dicen algo.
-              </li>
-              <li>
-                ¿Se repite frente a distintas contrapartes? Si un contratista se atrasa
-                con veinte entidades, apunta a él. Si solo con una, apunta a esa relación.
-              </li>
-              <li>
-                ¿Cómo se compara con el resto del país? Una cifra sin referencia no es una
-                señal. Por eso en esta plataforma casi siempre verás la media nacional al
-                lado.
-              </li>
-              <li>
-                ¿Hay una explicación legítima que no he considerado? Casi siempre la hay,
-                y buscarla primero es lo que separa una veeduría seria de un señalamiento.
-              </li>
-            </ul>
-          </div>
-        </div>
-      </Bloque>
+        <Seccion
+          id="glosario"
+          titulo="¿Qué significa cada palabra?"
+          tono="primary"
+          icono="categorias"
+          intro={DICCIONARIO[lista].explica}
+          control={
+            <Segmented
+              options={Object.entries(DICCIONARIO).map(([value, d]) => ({ value, label: d.label }))}
+              value={lista}
+              onChange={setLista}
+            />
+          }
+        >
+          <Glosario key={lista} terminos={DICCIONARIO[lista].terminos} />
+        </Seccion>
 
-      <Bloque
-        id="plataforma"
-        titulo="Qué hace y qué no hace esta plataforma"
-        intro="Para que quede claro qué puedes esperar de lo que ves aquí, y qué tendrías que buscar en otra parte."
-      >
-        <div className="grid gap-6 md:grid-cols-2 max-w-4xl">
-          <div>
-            <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] mb-3">
-              Sí hace
-            </h3>
-            <ul className="space-y-2.5 text-lectura leading-relaxed text-textPrimary">
-              <li>Ordenar datos que el Estado ya publica, para que se puedan leer.</li>
-              <li>Mostrar patrones y compararlos con la media del país.</li>
-              <li>Señalar contradicciones objetivas en los datos, como una fecha de fin anterior al inicio.</li>
-              <li>Explicar cómo se calcula cada cifra, para que cualquiera pueda rehacerla o discutirla.</li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] mb-3">
-              No hace
-            </h3>
-            <ul className="space-y-2.5 text-lectura leading-relaxed text-textPrimary">
-              <li>Acusar a nadie. Ninguna cifra de este sitio es prueba de corrupción.</li>
+        <Seccion id="plataforma" titulo="¿Qué puedes esperar de El Veedor?" tono="success" icono="visto">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Lista etiqueta="Sí hace" color="success">
+              <li>Ordena datos que el Estado ya publica, para que se puedan leer.</li>
+              <li>Muestra patrones y los compara con el país.</li>
+              <li>Señala contradicciones en los datos, como un fin anterior al inicio.</li>
+              <li>Explica cada cifra, para que cualquiera la rehaga o la discuta.</li>
+            </Lista>
+            <Lista etiqueta="No hace" color="gris">
+              <li>Acusar: ninguna cifra de este sitio es prueba de corrupción.</li>
               <li>Investigar casos ni verificar qué pasó en la realidad.</li>
-              <li>Generar información nueva: todo sale de SECOP tal como está.</li>
-              <li>Reemplazar a los organismos de control, que son quienes pueden investigar y sancionar.</li>
-            </ul>
+              <li>Generar información nueva: todo sale de SECOP.</li>
+              <li>Reemplazar a los organismos de control, que son quienes investigan y sancionan.</li>
+            </Lista>
           </div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            to="/transparencia"
-            className="inline-block border-2 border-textPrimary px-5 py-2.5 text-cuerpo font-bold
-                       hover:bg-textPrimary hover:text-bg transition-colors"
-          >
-            Ver la metodología completa
-          </Link>
-          <Link
-            to="/investigar"
-            className="inline-block border-2 border-border px-5 py-2.5 text-cuerpo font-bold
-                       text-textPrimary hover:border-textPrimary transition-colors"
-          >
-            Empezar a buscar contratos
-          </Link>
-        </div>
-      </Bloque>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link to="/investigar" className={`${BOTON} bg-primary text-bg hover:bg-primary/90`}>Empezar a investigar</Link>
+            <button type="button" onClick={iniciar} className={`${BOTON} text-primary ring-1 ring-primary hover:bg-primary/5`}>Ver la guía rápida</button>
+            <Link to="/transparencia" className={`${BOTON} text-primary ring-1 ring-primary hover:bg-primary/5`}>Leer la metodología</Link>
+          </div>
+        </Seccion>
+      </div>
     </div>
   )
 }

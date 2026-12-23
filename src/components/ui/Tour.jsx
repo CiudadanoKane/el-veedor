@@ -31,6 +31,7 @@ const PASOS = [
     cuerpo: (
       <ul className="space-y-1.5">
         <li><strong className="text-textPrimary">Panorama</strong>: el resumen del país —y de tu municipio, si eliges uno arriba.</li>
+        <li><strong className="text-textPrimary">Investigar</strong>: la tabla de todos los contratos. Escribe qué buscas y fíltrala.</li>
         {/* Las dos van seguidas y con el mismo aspecto de tabla, así que la
             guía dice de qué está hecha cada una: en Alertas cada fila es un
             contrato, en Rankings cada fila es un actor. Un mismo tema
@@ -82,7 +83,8 @@ function objetivoVisible(target) {
   if (!target) return null
   for (const el of document.querySelectorAll(target)) {
     const r = el.getBoundingClientRect()
-    if (r.width > 0 && r.height > 0) return el
+    // r.right: el menú cerrado del teléfono tiene tamaño, pero está fuera.
+    if (r.width > 0 && r.height > 0 && r.right > 0) return el
   }
   return null
 }
@@ -224,8 +226,7 @@ function Overlay({ paso, index, total, onAnterior, onSiguiente, onCerrar }) {
             )}
             <button
               onClick={onSiguiente}
-              className="border-2 border-textPrimary px-4 py-1.5 text-cuerpo font-bold
-                         hover:bg-textPrimary hover:text-bg transition-colors"
+              className="rounded-full bg-primary px-5 py-2 text-cuerpo font-bold text-bg hover:bg-primary/90"
             >
               {ultimo ? 'Entendido' : 'Siguiente'}
             </button>

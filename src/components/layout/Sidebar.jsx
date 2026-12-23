@@ -1,7 +1,9 @@
+import { useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTour } from '../ui/Tour'
 import { useFilters } from '../../context/FiltersContext'
 import { SelectorTema } from './SelectorTema'
+import { useDeslizarMenu } from '../../hooks/useDeslizarMenu'
 
 // Secciones de datos: qué está pasando con la contratación.
 //
@@ -30,7 +32,10 @@ const NAV = [
 
 // Navegación sobre banda oscura: descansa la vista del blanco del contenido.
 // La sección activa se marca con una línea vertical y peso tipográfico.
-export function Sidebar({ abierto, onCerrar }) {
+export function Sidebar({ abierto, onAbrir, onCerrar }) {
+  const panel = useRef(null)
+  const velo = useRef(null)
+  useDeslizarMenu({ abierto, abrir: onAbrir, cerrar: onCerrar, panel, velo })
   const { iniciar } = useTour()
   // El ámbito geográfico viaja con el usuario entre secciones: si eligió
   // Atlántico, Alertas y Rankings deben abrirse en Atlántico.
@@ -38,13 +43,16 @@ export function Sidebar({ abierto, onCerrar }) {
 
   return (
     <>
-      {abierto && (
-        <div
-          onClick={onCerrar}
-          className="fixed inset-0 z-30 bg-side/60 lg:hidden"
-          aria-hidden
-        />
-      )}
+      {/* Velo y panel siempre montados: entran y salen con el dedo o con el
+          botón. Cerrado, el panel es `invisible`: ni se enfoca ni se lee. */}
+      <div
+        ref={velo}
+        onClick={onCerrar}
+        className={`fixed inset-0 z-30 bg-side/60 transition-opacity duration-200 motion-reduce:transition-none lg:hidden ${
+          abierto ? '' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden
+      />
 
       {/* En el teléfono el panel se desplaza ENTERO si no cabe, y es más
           compacto. Necesitaba 787 px, y el alto visible de un teléfono cambia
@@ -54,10 +62,12 @@ export function Sidebar({ abierto, onCerrar }) {
           encogía con barra de scroll era la lista principal —Panorama,
           Noticias, Alertas—, mientras el pie seguía fijo abajo. */}
       <aside
+        ref={panel}
         className={`
-          fixed inset-y-0 left-0 z-40 w-64 bg-side flex-col overflow-y-auto lg:overflow-visible
-          ${abierto ? 'flex' : 'hidden'}
-          lg:flex lg:sticky lg:top-0 lg:h-screen lg:z-auto lg:shrink-0
+          fixed inset-y-0 left-0 z-40 flex w-64 bg-side flex-col overflow-y-auto lg:overflow-visible
+          transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none
+          ${abierto ? '' : 'invisible -translate-x-full'}
+          lg:visible lg:transform-none lg:transition-none lg:sticky lg:top-0 lg:h-screen lg:z-auto lg:shrink-0
         `}
       >
         <div className="px-7 pt-5 pb-4 lg:pt-8 lg:pb-7 flex items-start justify-between gap-3">

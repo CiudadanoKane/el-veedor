@@ -1,3 +1,4 @@
+import { Seccion as SeccionBase } from '../ui/Seccion'
 import { Link } from 'react-router-dom'
 import { useFilters } from '../../context/FiltersContext'
 import { useBusqueda } from '../../hooks/useBusqueda'
@@ -69,15 +70,10 @@ export function AvisoTema({ tema }) {
   )
 }
 
-function Seccion({ titulo, explica, children }) {
-  return (
-    <section className="border-t-2 border-textPrimary pt-5">
-      <h2 className="m-0 font-display font-extrabold text-titulo-3 tracking-[-0.02em]">{titulo}</h2>
-      {explica && <p className="m-0 mt-1 mb-3 text-nota text-textSecondary max-w-2xl leading-snug">{explica}</p>}
-      {children}
-    </section>
-  )
-}
+// Tarjeta, como el resto del sitio. La tabla va de borde a borde en el teléfono.
+const Seccion = ({ titulo, explica, icono = 'documento', children }) => (
+  <SeccionBase titulo={titulo} intro={explica} tono="primary" icono={icono}>{children}</SeccionBase>
+)
 
 function Cargando({ texto }) {
   return (
@@ -211,6 +207,7 @@ export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, a
       {dePrensa.length > 0 && (
         <Seccion
           titulo="Los que nombra la prensa"
+          icono="noticias"
           explica={`Contratos que ${medio} asocia con «${texto}». Los encontró una IA leyendo las noticias: compruébalo en el detalle de cada uno.`}
         >
           <TablaContratos filas={dePrensa} abierto={abierto} abrir={abrir} numerar={false} nota={() => `Lo nombra ${medio}`} />

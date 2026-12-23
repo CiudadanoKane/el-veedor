@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/layout/Layout'
 import { Seccion } from '../components/ui/Seccion'
+import { Plegable } from '../components/ui/Plegable'
 
 /* ---------------------------------------------------------------------------
    Sección de transparencia metodológica.
@@ -11,38 +12,30 @@ import { Seccion } from '../components/ui/Seccion'
    pueda avisarnos.
 --------------------------------------------------------------------------- */
 
-function Bloque({ id, titulo, children }) {
+// Cada tema es una tarjeta con su pregunta, y cada regla, un renglón que se
+// abre: antes eran siete secciones desplegadas, unas doce pantallas de teléfono,
+// detrás de un índice que ocupaba la primera entera (dic 2026).
+function Bloque({ id, titulo, tono, icono, children }) {
   return (
-    <Seccion id={id} titulo={titulo}>
-      <div className="space-y-4 text-lectura leading-relaxed text-textPrimary max-w-3xl">
+    <Seccion id={id} titulo={titulo} tono={tono} icono={icono}>
+      <div className="space-y-4 text-cuerpo leading-relaxed text-textPrimary [&>p]:max-w-3xl">
         {children}
       </div>
     </Seccion>
   )
 }
 
-function Regla({ titulo, children }) {
+const Regla = Plegable
+
+// Los principios van a la vista, sin plegar: son lo que hay que leer sí o sí.
+function Principio({ titulo, children }) {
   return (
-    <div className="border-l-2 border-border pl-4 py-1">
-      <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em] mb-1.5">
-        {titulo}
-      </h3>
-      <div className="text-lectura text-textSecondary font-light leading-relaxed space-y-2">
-        {children}
-      </div>
+    <div>
+      <h3 className="font-bold text-textPrimary">{titulo}</h3>
+      <div className="mt-1 text-textSecondary">{children}</div>
     </div>
   )
 }
-
-const INDICE = [
-  ['principios', 'Principios'],
-  ['fuentes', 'De dónde salen los datos'],
-  ['exclusiones', 'Qué excluimos y por qué'],
-  ['calculos', 'Cómo se calcula cada cifra'],
-  ['limites', 'Lo que estos datos NO permiten concluir'],
-  ['construccion', 'Cómo se construyó la plataforma'],
-  ['correcciones', 'Cómo corregirnos'],
-]
 
 // Los conjuntos de datos de datos.gov.co que usa la plataforma.
 const FUENTES = [
@@ -60,65 +53,49 @@ export function Transparencia() {
         subtitle="Toda la metodología, abierta. Si encuentras un error, queremos saberlo: es la única forma de que esta plataforma sea confiable."
       />
 
-      {/* Índice */}
-      <nav className="mb-10 flex flex-wrap gap-x-5 gap-y-2 max-sm:gap-1.5">
-        {INDICE.map(([id, label]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            // En el teléfono, chips: como enlaces de 23 px apilados con 8 de
-            // separación, un dedo caía fácil en el de al lado.
-            className="text-cuerpo font-semibold text-primary enlace-sutil
-                       max-sm:inline-flex max-sm:items-center max-sm:min-h-[40px]
-                       max-sm:px-3 max-sm:border max-sm:border-primary/30"
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
-
-      <Bloque id="principios" titulo="Principios">
+      <div className="mt-4 sm:mt-0">
+      <Bloque id="principios" titulo="¿Con qué criterio trabajamos?" tono="primary" icono="visto">
         <p>
           Esta plataforma toma datos que el Estado colombiano ya publica y los ordena
           para que cualquier persona pueda leerlos. No genera información nueva ni
           investiga casos: <strong>muestra patrones y deja el juicio al ciudadano</strong>.
         </p>
 
-        <div className="space-y-4 pt-2">
-          <Regla titulo="Señalamos, no acusamos">
+        <div className="grid gap-5 pt-1 md:grid-cols-2">
+          <Principio titulo="Señalamos, no acusamos">
             <p>
               Ninguna cifra de esta plataforma es prueba de corrupción. Un contrato que
               aparece en Alertas presenta características que <em>merecen revisión</em> —
               nada más. Puede tener una explicación perfectamente legítima.
             </p>
-          </Regla>
+          </Principio>
 
-          <Regla titulo="Ningún número sin verificar contra la fuente">
+          <Principio titulo="Ningún número sin verificar contra la fuente">
             <p>
               Cada indicador se comprobó consultando directamente la API de SECOP II.
               Varias cifras que parecían obvias resultaron falsas al comprobarlas, y esas
               correcciones están documentadas más abajo.
             </p>
-          </Regla>
+          </Principio>
 
-          <Regla titulo="Cuando el dato no permite concluir, lo decimos">
+          <Principio titulo="Cuando el dato no permite concluir, lo decimos">
             <p>
               "Sin registro de pago" no es lo mismo que "no se pagó". Preferimos mostrar
               un vacío honesto antes que una cifra que aparente certeza.
             </p>
-          </Regla>
+          </Principio>
 
-          <Regla titulo="No publicamos agregados engañosos">
+          <Principio titulo="No publicamos agregados engañosos">
             <p>
               Por ejemplo, no sumamos los certificados de disponibilidad presupuestal
               (CDP) entre contratos, porque un mismo certificado ampara varios y el total
               quedaría inflado por doble conteo.
             </p>
-          </Regla>
+          </Principio>
         </div>
       </Bloque>
 
-      <Bloque id="fuentes" titulo="De dónde salen los datos">
+      <Bloque id="fuentes" titulo="¿De dónde salen los datos?" tono="primary" icono="caja">
         <p>
           Todo proviene de <strong>SECOP</strong>, el sistema oficial de contratación
           pública, a través del portal de datos abiertos{' '}
@@ -142,46 +119,24 @@ export function Transparencia() {
           separadas en vez de una suma.
         </p>
 
-        {/* En el teléfono, una ficha por conjunto de datos; desde `sm`, la
-            tabla. Era la última tabla de la plataforma que había que deslizar
-            de lado (560 px en 320-375): no usa DataTable, así que no heredó las
-            tarjetas. */}
-        <ul className="sm:hidden mt-4 space-y-3">
+        <ul className="divide-y divide-border/70">
           {FUENTES.map(([nombre, id, uso]) => (
-            <li key={id} className="border border-textPrimary/25 p-4">
-              <div className="text-cuerpo font-semibold text-textPrimary">{nombre}</div>
-              <code className="text-nota">{id}</code>
-              <p className="mt-2 text-cuerpo text-textSecondary">{uso}</p>
+            <li key={id} className="py-3 first:pt-0">
+              <span className="font-bold">{nombre}</span>{' '}
+              <a
+                href={`https://www.datos.gov.co/d/${id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="whitespace-nowrap text-primary enlace-sutil"
+              >
+                {id} ↗
+              </a>
+              <p className="mt-0.5 text-textSecondary">{uso}</p>
             </li>
           ))}
         </ul>
-        <div className="hidden sm:block overflow-x-auto mt-4">
-          <table className="w-full min-w-[560px] text-cuerpo">
-            <thead>
-              <tr>
-                {['Conjunto de datos', 'Identificador', 'Para qué lo usamos'].map((h) => (
-                  <th
-                    key={h}
-                    className="text-left font-semibold text-nota text-textSecondary pb-2.5 border-b border-textPrimary/80 px-3"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {FUENTES.map(([nombre, id, uso]) => (
-                <tr key={id} className="border-b border-border/60">
-                  <td className="px-3 py-3 align-top">{nombre}</td>
-                  <td className="px-3 py-3 align-top"><code>{id}</code></td>
-                  <td className="px-3 py-3 align-top text-textSecondary font-light">{uso}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
 
-        <p className="text-cuerpo text-textSecondary font-light pt-2">
+        <p className="text-textSecondary">
           El mapa usa la división departamental del Geoportal del DANE, y la población
           municipal, el anexo de proyecciones del DANE (serie 2018-2042).
         </p>
@@ -192,17 +147,14 @@ export function Transparencia() {
             era; después llegaron los precálculos diarios y la caché en el borde. En
             una página cuyo argumento entero es que aquí no se esconde nada, la
             desactualización de esa frase pesaba más que el dato en sí. */}
-        <div className="pt-4 space-y-4">
-          <h3 className="font-display font-extrabold text-titulo-3 tracking-[-0.02em]">
-            Qué se consulta en vivo y qué viene precalculado
-          </h3>
+        <Regla titulo="Qué se consulta en vivo y qué viene precalculado">
           <p>
             La mayor parte del sitio consulta la API en el momento en que la abres. Pero
             algunas cifras exigen recorrer millones de registros y tardarían minutos, así
             que se calculan <strong>una vez al día</strong> y se guardan. Esas las ves con
             hasta <strong>24 horas de antigüedad</strong>:
           </p>
-          <ul className="list-disc pl-5 space-y-1.5 text-lectura text-textSecondary font-light">
+          <ul className="list-disc pl-5 space-y-1.5">
             <li>El reparto nacional por tipo de bien o servicio (clasificación UNSPSC) del Panorama y de Rankings.</li>
             <li>Las adiciones de valor, que exigen cruzar contrato a contrato dos conjuntos de datos.</li>
             <li>El ranking nacional de contratistas.</li>
@@ -211,29 +163,29 @@ export function Transparencia() {
               en la caché del servidor.
             </li>
           </ul>
-          <p className="text-lectura text-textSecondary font-light">
+          <p>
             El ranking de contratistas y las adiciones del mapa muestran su fecha de
             cálculo en pantalla. <strong>Los demás todavía no</strong>, y deberían: queda
             anotado aquí como lo que es, un pendiente.
           </p>
-          <p className="text-lectura text-textSecondary font-light">
+          <p>
             Guardar estas copias tiene además una ventaja que se vio el 5 de agosto de
             2026, cuando datos.gov.co estuvo caído: el Panorama nacional siguió en pie. Y
             cuando una cifra sí depende de la fuente y la fuente no responde, la
             plataforma lo dice — nunca deja un vacío que se pueda confundir con "aquí no
             se contrata nada".
           </p>
-        </div>
+        </Regla>
       </Bloque>
 
-      <Bloque id="exclusiones" titulo="Qué excluimos y por qué">
+      <Bloque id="exclusiones" titulo="¿Qué dejamos por fuera?" tono="warning" icono="alerta">
         <p>
           SECOP contiene registros que no representan contratación real, y otros con
           errores de digitación evidentes. Si no los filtráramos, las cifras nacionales
           quedarían distorsionadas. Estas son todas nuestras exclusiones:
         </p>
 
-        <div className="space-y-4 pt-2">
+        <div>
           <Regla titulo="Contratos que no están vigentes">
             <p>
               Excluimos los estados <strong>Borrador</strong>,{' '}
@@ -318,8 +270,8 @@ export function Transparencia() {
         </div>
       </Bloque>
 
-      <Bloque id="calculos" titulo="Cómo se calcula cada cifra">
-        <div className="space-y-4">
+      <Bloque id="calculos" titulo="¿Cómo se calcula cada cifra?" tono="primary" icono="digitos">
+        <div>
           <Regla titulo="Contratos vencidos — y por qué no los llamamos &quot;en mora&quot;">
             <p>
               Un contrato figura como vencido si cumple tres condiciones: su estado es "En
@@ -441,12 +393,12 @@ export function Transparencia() {
         </div>
       </Bloque>
 
-      <Bloque id="limites" titulo="Lo que estos datos NO permiten concluir">
+      <Bloque id="limites" titulo="¿Qué NO se puede concluir?" tono="danger" icono="lupa">
         <p>
           Tan importante como lo que mostramos es lo que no se puede afirmar con esta
           información:
         </p>
-        <ul className="space-y-3 pt-1">
+        <ul className="max-w-3xl list-disc space-y-2.5 pl-5 marker:text-danger">
           {[
             ['Que un contrato sea corrupto.', 'Las alertas señalan patrones que merecen revisión, no delitos. Determinar responsabilidad es competencia de los órganos de control y la justicia.'],
             ['Que no se pagó un contrato.', 'El campo de pagos está muy incompleto: incluso entre contratos "Cerrado", uno de cada tres reporta $0 pagado, algo imposible en la práctica. Ausencia de dato no es evidencia de ausencia de pago.'],
@@ -454,15 +406,15 @@ export function Transparencia() {
             ['Que la contratación cayó en los últimos meses.', 'Los meses recientes están incompletos porque las entidades tardan en registrar en SECOP.'],
             ['Que un contrato vencido está paralizado.', 'Puede haber terminado y nadie actualizó el registro. Es, de hecho, el caso más frecuente.'],
           ].map(([negrita, resto]) => (
-            <li key={negrita} className="border-l-2 border-border pl-4">
-              <span className="font-semibold">{negrita}</span>{' '}
-              <span className="text-textSecondary font-light">{resto}</span>
+            <li key={negrita}>
+              <span className="font-bold">{negrita}</span>{' '}
+              <span className="text-textSecondary">{resto}</span>
             </li>
           ))}
         </ul>
       </Bloque>
 
-      <Bloque id="construccion" titulo="Cómo se construyó la plataforma">
+      <Bloque id="construccion" titulo="¿Cómo se hizo la plataforma?" tono="success" icono="constructor">
         <p>
           El código de esta plataforma fue{' '}
           <strong>desarrollado con asistencia de Claude</strong>, el modelo de lenguaje de
@@ -470,13 +422,16 @@ export function Transparencia() {
           y porque cambia dónde conviene buscar errores.
         </p>
         <p>
-          Ahora bien, conviene precisar qué significa y qué no.{' '}
-          <strong>Ninguna cifra de este sitio proviene de una estimación de un modelo.</strong>{' '}
-          La plataforma no consulta ninguna inteligencia artificial cuando la usas: tu
-          navegador le pregunta directamente a la API de datos abiertos del Estado y
-          muestra lo que responde. Lo que se escribió con asistencia de IA es el{' '}
-          <em>código</em> que arma esas preguntas — igual que se escribe con un editor de
-          texto o cualquier otra herramienta.
+          <strong>Ninguna cifra de este sitio la calcula una inteligencia artificial.</strong>{' '}
+          Los conteos y los valores salen de los datos abiertos del Estado, consultados en el
+          momento o una vez al día.
+        </p>
+        <p>
+          Sí la usamos en dos partes de la <strong>búsqueda</strong>. Una convierte lo que
+          escribes en filtros, que quedan a la vista y puedes quitar. La otra busca en la prensa
+          y en páginas oficiales, y resume cada fuente con su enlace. En ambos casos lo que
+          escribes se envía a Claude, así que no pongas datos personales. Una IA se puede
+          equivocar: revisa los filtros y abre la fuente.
         </p>
         <p>
           La consecuencia práctica es que{' '}
@@ -489,7 +444,7 @@ export function Transparencia() {
         </p>
       </Bloque>
 
-      <Bloque id="correcciones" titulo="Cómo corregirnos">
+      <Bloque id="correcciones" titulo="¿Viste un error?" tono="success" icono="noticias">
         <p>
           <strong>Es probable que en algo estemos equivocados.</strong> Trabajamos sobre
           datos con errores de digitación, campos incompletos y categorías ambiguas, y
@@ -507,16 +462,17 @@ export function Transparencia() {
         <div className="pt-2">
           <Link
             to="/reportar"
-            className="inline-block border-2 border-textPrimary px-5 py-2.5 text-cuerpo font-bold hover:bg-textPrimary hover:text-bg transition-colors"
+            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-semibold text-bg hover:bg-primary/90"
           >
             Enviarnos una corrección
           </Link>
         </div>
       </Bloque>
 
-      <p className="text-cuerpo text-textSecondary pt-2">
-        Última revisión de esta metodología: noviembre de 2026.
+      <p className="text-nota text-textSecondary pt-2">
+        Última revisión de esta metodología: diciembre de 2026.
       </p>
+      </div>
     </div>
   )
 }

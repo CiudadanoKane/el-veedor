@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PageHeader } from '../components/layout/Layout'
+import { Seccion } from '../components/ui/Seccion'
 
 // El envío pasa por Web3Forms, que reenvía el reporte al correo configurado.
 // La clave es pública por diseño: solo identifica el formulario y no da acceso
@@ -29,7 +30,7 @@ const SECCIONES = [
 function Campo({ etiqueta, ayuda, children, requerido }) {
   return (
     <label className="block">
-      <span className="block text-nota text-textSecondary font-semibold mb-1.5">
+      <span className="block text-cuerpo font-semibold text-textPrimary mb-1.5">
         {etiqueta}
         {requerido && <span className="text-danger ml-1">*</span>}
       </span>
@@ -40,8 +41,11 @@ function Campo({ etiqueta, ayuda, children, requerido }) {
 }
 
 const estiloCampo =
-  'w-full bg-bg border-0 border-b border-border px-0 py-2 text-lectura text-textPrimary ' +
-  'focus:border-textPrimary focus:outline-none'
+  'w-full rounded-lg bg-bg px-3 py-2.5 text-cuerpo text-textPrimary ring-1 ring-border ' +
+  'focus:ring-2 focus:ring-primary focus:outline-none'
+const BOTON =
+  'inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-cuerpo font-semibold text-bg ' +
+  'hover:bg-primary/90 disabled:opacity-50 disabled:cursor-wait'
 
 export function Reportar() {
   const [estado, setEstado] = useState('inicial') // inicial | enviando | enviado | error
@@ -91,18 +95,18 @@ export function Reportar() {
           title="Gracias"
           subtitle="Recibimos tu reporte y lo vamos a revisar."
         />
-        <div className="border-t-2 border-textPrimary pt-6 max-w-2xl">
-          <p className="text-lectura leading-relaxed">
+        <Seccion titulo="Reporte enviado" tono="success" icono="visto" className="mt-4 max-w-2xl sm:mt-0">
+          <p className="text-cuerpo leading-relaxed">
             Cada corrección hace la plataforma más confiable. Si dejaste tu correo, te
             escribiremos cuando revisemos el caso.
           </p>
           <button
             onClick={() => setEstado('inicial')}
-            className="mt-6 inline-block border-2 border-textPrimary px-5 py-2.5 text-cuerpo font-bold hover:bg-textPrimary hover:text-bg transition-colors"
+            className={`${BOTON} mt-5`}
           >
             Enviar otro reporte
           </button>
-        </div>
+        </Seccion>
       </div>
     )
   }
@@ -115,8 +119,8 @@ export function Reportar() {
       />
 
       {!CLAVE_FORMULARIO ? (
-        <div className="border-t-2 border-textPrimary pt-6 max-w-2xl">
-          <p className="text-lectura leading-relaxed">
+        <Seccion titulo="Escríbenos por correo" tono="primary" icono="noticias" className="mt-4 max-w-2xl sm:mt-0">
+          <p className="text-cuerpo leading-relaxed">
             El formulario todavía no está configurado.
             {CORREO_RESPALDO && (
               <>
@@ -131,10 +135,10 @@ export function Reportar() {
               </>
             )}
           </p>
-        </div>
+        </Seccion>
       ) : (
-        <div className="border-t-2 border-textPrimary pt-6">
-          <form onSubmit={enviar} className="max-w-2xl space-y-7">
+        <Seccion titulo="¿Qué quieres contarnos?" tono="primary" icono="noticias" className="mt-4 max-w-2xl sm:mt-0">
+          <form onSubmit={enviar} className="space-y-5">
             {/* Trampa antispam, invisible para las personas */}
             <input
               type="checkbox"
@@ -190,7 +194,7 @@ export function Reportar() {
             </Campo>
 
             {estado === 'error' && (
-              <div className="border border-danger/40 bg-danger/10 p-4 text-cuerpo text-danger">
+              <div className="rounded-lg bg-danger/10 p-4 text-cuerpo text-danger">
                 No pudimos enviar el reporte. {mensajeError}
                 {CORREO_RESPALDO && (
                   <>
@@ -208,21 +212,19 @@ export function Reportar() {
               <button
                 type="submit"
                 disabled={estado === 'enviando'}
-                className="border-2 border-textPrimary px-6 py-2.5 text-cuerpo font-bold
-                           hover:bg-textPrimary hover:text-bg transition-colors
-                           disabled:opacity-50 disabled:cursor-wait"
+                className={BOTON}
               >
                 {estado === 'enviando' ? 'Enviando…' : 'Enviar reporte'}
               </button>
             </div>
 
-            <p className="text-nota text-textSecondary leading-relaxed border-t border-border pt-5">
+            <p className="text-nota text-textSecondary leading-relaxed">
               El envío se procesa a través de Web3Forms, un servicio externo que nos
               reenvía el mensaje por correo. No pedimos ningún dato que no necesitemos, y
               el correo es opcional.
             </p>
           </form>
-        </div>
+        </Seccion>
       )}
     </div>
   )

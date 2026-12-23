@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useBusquedaWeb } from '../../hooks/useBusquedaWeb'
 import { esFuenteOficial } from '../../lib/busquedaWeb'
 import { formatDate } from '../../lib/formatters'
-import { Icon } from './Icon'
+import { Seccion } from './Seccion'
 
 // "En las noticias y fuentes públicas": lo que la prensa, las entidades y los
 // órganos de control dicen sobre lo que se busca, debajo de los contratos de
@@ -23,42 +23,38 @@ export function ResultadosWeb({ consulta }) {
   const resultados = query.data?.resultados ?? []
 
   return (
-    <section id={ID_PRENSA} className="mt-10 border-t-2 border-textPrimary pt-5 scroll-mt-4" aria-live="polite">
-      <h2 className="flex items-center gap-2 font-display font-extrabold text-titulo-2 tracking-[-0.03em]">
-        <Icon name="noticias" className="h-6 w-6 shrink-0" />
-        En las noticias y fuentes públicas
-      </h2>
-      <p className="mt-1 text-cuerpo text-textSecondary max-w-2xl leading-snug">
-        Lo que dicen la prensa y las páginas oficiales (alcaldías, gobernaciones, Contraloría) sobre «{consulta}». Los resúmenes
-        los escribe una IA a partir de cada fuente: ábrela para leer el original.
-      </p>
-
+    <Seccion
+      id={ID_PRENSA}
+      titulo="En las noticias y fuentes públicas"
+      tono="primary"
+      icono="noticias"
+      intro={<>Lo que dicen la prensa y las páginas oficiales (alcaldías, gobernaciones, Contraloría) sobre «{consulta}». Los
+        resúmenes los escribe una IA a partir de cada fuente: ábrela para leer el original.</>}
+    >
+     <div aria-live="polite">
       {query.isLoading && (
-        <p className="mt-5 flex items-center gap-2 text-cuerpo text-textSecondary">
+        <p className="flex items-center gap-2 text-cuerpo text-textSecondary">
           <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-primary border-t-transparent animate-spin" />
           Buscando en la prensa y fuentes públicas… tarda unos segundos.
         </p>
       )}
 
       {query.isError && (
-        <p className="mt-5 text-cuerpo text-textSecondary">
+        <p className="text-cuerpo text-textSecondary">
           No se pudo buscar en la prensa ahora. Los contratos de arriba no dependen de esto.
         </p>
       )}
 
       {query.isSuccess && resultados.length === 0 && (
-        <p className="mt-5 text-cuerpo text-textSecondary">
+        <p className="text-cuerpo text-textSecondary">
           No encontramos noticias ni documentos públicos sobre esta búsqueda.
         </p>
       )}
 
       {resultados.length > 0 && (
-        <ul className="mt-5 space-y-3">
+        <ul className="divide-y divide-border/70">
           {resultados.map((r) => (
-            // Sin recuadro y con línea a la izquierda: los contratos van en
-            // recuadros (en el teléfono, tarjetas), y una noticia con la misma
-            // forma se confundía con un contrato.
-            <li key={r.url} className="border-l-2 border-textSecondary/50 pl-4 py-1">
+            <li key={r.url} className="py-4 first:pt-0 last:pb-0">
               {/* "Fuente oficial": lo que publica una alcaldía de su propia
                   obra es su versión, no la de la prensa. */}
               <div className="text-nota text-textSecondary">
@@ -81,7 +77,8 @@ export function ResultadosWeb({ consulta }) {
           ))}
         </ul>
       )}
-    </section>
+     </div>
+    </Seccion>
   )
 }
 
