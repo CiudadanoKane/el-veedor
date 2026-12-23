@@ -10,6 +10,7 @@ import { palabrasClave } from '../../lib/busquedaAproximada'
 import { sinTildes } from '../../lib/acentos'
 import { PESTANAS_ALERTAS } from '../../lib/pestanas'
 import { OBRAS_SUSPENDIDAS } from '../../lib/filtrosInvestigar'
+import { haySenales } from '../../lib/senalesInvestigar'
 import { AdjudicadosSinContrato } from '../ui/AdjudicadosSinContrato'
 import { ResultadosWeb } from '../ui/ResultadosWeb'
 import { TablaContratos } from './TablaContratos'
@@ -146,7 +147,7 @@ export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, a
   }
   // Los anexos están en SECOP II (2021 en adelante) y no saben de entidad ni
   // de contratista: con esos filtros traerían contratos que la tabla excluye.
-  const conAnexos = f.fuente === '2' && !f.entidad && !f.contratista && !!(texto || sector)
+  const conAnexos = f.fuente === '2' && !f.entidad && !f.contratista && !haySenales(f) && !!(texto || sector)
   const documentos = useBusquedaDocumentos(criterios, geo, { pausada: !conAnexos })
   // Lo que ya dice la frase en el objeto está en la tabla (en esta página o en
   // otra): de los anexos, solo lo nuevo.
@@ -155,7 +156,7 @@ export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, a
 
   // Si la frase exacta encontró poco (menos de 5), las otras dos vías.
   const poco = totalN != null && totalN < 5
-  const pedirAproximada = f.fuente === '2' && !f.contratista && poco && palabrasClave(texto).length >= 2
+  const pedirAproximada = f.fuente === '2' && !f.contratista && !haySenales(f) && poco && palabrasClave(texto).length >= 2
   const aproximada = useBusquedaAproximada(criterios, geo, pedirAproximada)
   const casiTodas = aproximada.data?.todas === false
   const aproximados = pedirAproximada

@@ -6,6 +6,7 @@ import {
   contratosListablesSecop1, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
   rangoNumerico, rangoFecha, rangoValorSecop1,
 } from '../lib/soql'
+import { SENALES, condicionesSenales } from '../lib/senalesInvestigar'
 import { variantesDeFrase } from '../lib/acentos'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
@@ -87,6 +88,7 @@ export function armarWhere(f, geo) {
     if (f.segmento) partes.push(`id_familia LIKE '${esc(f.segmento)}%'`)
   }
   partes.push(...rangoFecha(c.fecha, f.desde, f.hasta))
+  partes.push(...condicionesSenales(f))
   // Contiene, no igual: llega escrito a mano o por la IA («Gobernación del
   // Atlántico»), y también exacto desde un perfil o una gráfica.
   if (f.entidad) partes.push(`caseless_contains(${c.entidad}, '${esc(f.entidad)}')`)
@@ -104,7 +106,7 @@ export function armarWhere(f, geo) {
 }
 
 const llave = (f, geo) => [f.fuente, f.q, f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
-  (f.estados || []).join(','), f.valorMin, f.valorMax, f.segmento, geo.department || '', geo.city || '']
+  (f.estados || []).join(','), f.valorMin, f.valorMax, f.segmento, ...SENALES.map((k) => f[k]), geo.department || '', geo.city || '']
 
 export function useTablaInvestigar(f, geo) {
   return useQuery({

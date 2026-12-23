@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '../components/layout/Layout'
 import { TablaContratos } from '../components/investigar/TablaContratos'
 import { useEsMovil } from '../hooks/useEsMovil'
+import { SENALES, ROTULOS_SENALES, leerSenales } from '../lib/senalesInvestigar'
+import { SEGMENTOS, nombreSegmento } from '../lib/unspsc'
 import { agrupacionSegun, agrupacionesFijas } from '../lib/filtrosInvestigar'
 import { ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
 import { Methodology } from '../components/ui/Methodology'
@@ -52,11 +54,19 @@ function leerFiltros(params) {
     valorMin: params.get('valorMin') || '',
     valorMax: params.get('valorMax') || '',
     segmento: /^\d{2,8}$/.test(params.get('segmento') || '') ? params.get('segmento') : '',
+    ...leerSenales(params),
     orden: params.get('orden') === 'fecha' ? 'fecha' : 'valor',
     dir: params.get('dir') === 'asc' ? 'asc' : 'desc',
     pagina: Math.max(1, Number(params.get('p')) || 1),
   }
 }
+
+// Los filtros a la vista, de un toque; los demás, en «+ Filtros».
+const FILA_RAPIDA = [
+  ['quien', 'persona'], ['quien', 'empresa'], ['plazo', 'vencido'], ['plazo', 'pronto'], ['competencia', 'sin'],
+]
+const RAPIDAS = FILA_RAPIDA.map(([k]) => k)
+const CATEGORIAS = Object.entries(SEGMENTOS).sort((a, b) => a[1].localeCompare(b[1], 'es'))
 
 const millones = (v) => {
   const n = Number(v)
@@ -196,7 +206,9 @@ export function Investigar() {
         : f.valorMin ? `Más de ${millones(f.valorMin)}` : `Hasta ${millones(f.valorMax)}`,
       quitar: { valorMin: '', valorMax: '' },
     },
-    f.segmento && { k: 'segmento', t: `Categoría UNSPSC ${f.segmento}`, quitar: { segmento: '' } },
+    f.segmento && { k: 'segmento', t: nombreSegmento(f.segmento) || `Categoría UNSPSC ${f.segmento}`, quitar: { segmento: '' } },
+    // Las de la fila rápida ya se ven en su botón: no se repiten como etiqueta.
+    ...SENALES.map((k) => f[k] && { k, t: ROTULOS_SENALES[k][f[k]], quitar: { [k]: '' }, rapida: RAPIDAS.includes(k) }),
   ].filter(Boolean)
 
   const [panel, setPanel] = useState(false)
@@ -291,7 +303,7 @@ export function Investigar() {
             {lugar}
           </span>
         )}
-        {etiquetas.map((e) => (
+        {etiquetas.filter((e) => !e.rapida).map((e) => (
           <button
             key={e.k}
             type="button"
@@ -311,6 +323,33 @@ export function Investigar() {
           {panel ? 'Cerrar filtros' : '+ Filtros'}
         </button>
       </div>
+
+      <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label="Filtros rápidos">
+        {FILA_RAPIDA.map(([k, v]) => {
+          const puesto = f[k] === v
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={puesto}
+              // El plazo se mira hoy, no por el año de firma: con «Firmados en
+              // 2026» puesto, faltarían los vencidos firmados antes.
+              onClick={() => cambiar({ [k]: puesto ? '' : v, ...(k === 'plazo' && !puesto && f.porDefecto && { periodo: 'todo' }) })}
+              className={`rounded-full px-3 py-1.5 text-nota font-semibold transition-colors ${
+                puesto ? 'bg-primary text-bg' : 'text-textSecondary ring-1 ring-border hover:text-textPrimary hover:ring-primary/50'
+              }`}
+            >
+              {ROTULOS_SENALES[k][v]}
+            </button>
+          )
+        })}
+      </div>
+
+      {f.fuente === '1' && f.plazo === 'vencido' && (
+        <p className="-mt-2 text-nota text-textSecondary max-w-3xl">
+          En SECOP I casi todo sale vencido: no reporta pagos y muchas entidades nunca cerraron el registro. No es prueba de retraso.
+        </p>
+      )}
 
       {panel && <PanelFiltros f={f} cambiar={cambiar} />}
 
@@ -457,6 +496,15 @@ export function Investigar() {
         contrato</strong> se busca en SECOP II, SECOP I y los procesos, sin los filtros de la tabla.
         <br />
         <br />
+        <strong>Filtros que son una regla:</strong> «Personas» son los contratistas con cédula u otro documento
+        personal, sin los que nombran una figura jurídica (S.A., consorcio, fundación…) aunque estén registrados con
+        una cédula; «Empresas» es todo lo demás.
+        «Plazo vencido» usa la misma definición de Alertas, y «Termina en 30 días», la fecha de fin registrada.
+        «Con prórroga» dice si hubo alguna, no cuántos días suma. «Sin competencia» son las modalidades de contratación
+        directa, sin los créditos con bancos; en SECOP I no incluye el régimen especial, que mezcla ambos casos. En «Nivel de la entidad», las corporaciones
+        autónomas no están en ninguno de los dos grupos.
+        <br />
+        <br />
         El lugar es la <strong>sede de la entidad</strong>, no el sitio de la obra: así lo registra SECOP. Se excluyen
         por defecto los contratos cancelados o en borrador y los valores imposibles (ver Errores en SECOP). En SECOP I
         un mismo contrato aparece a veces en varias filas: se cuentan una vez, pero la suma de valores puede incluirlas.
@@ -535,6 +583,26 @@ function PanelFiltros({ f, cambiar }) {
           <select className={campo} value={f.estados[0] || ''} onChange={(e) => cambiar({ estado: e.target.value })}>
             <option value="">Válidos (sin cancelados)</option>
             {ESTADOS_CONTRATO.map((m) => <option key={m} value={m}>{etiquetaEstado(m)}</option>)}
+          </select>
+        </label>
+        <label className="block"><span className={rotulo}>Qué se compra</span>
+          <select className={campo} value={f.segmento} onChange={(e) => cambiar({ segmento: e.target.value })}>
+            <option value="">Todas las categorías</option>
+            {f.segmento && !SEGMENTOS[f.segmento] && <option value={f.segmento}>Categoría UNSPSC {f.segmento}</option>}
+            {CATEGORIAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+          </select>
+        </label>
+        <label className="block"><span className={rotulo}>Nivel de la entidad</span>
+          <select className={campo} value={f.nivel} onChange={(e) => cambiar({ nivel: e.target.value })}>
+            <option value="">Todos</option>
+            <option value="territorial">Territorial (alcaldías, gobernaciones…)</option>
+            <option value="nacional">Nacional (ministerios, INVÍAS…)</option>
+          </select>
+        </label>
+        <label className="block"><span className={rotulo}>Prórrogas</span>
+          <select className={campo} value={f.prorroga} onChange={(e) => cambiar({ prorroga: e.target.value })}>
+            <option value="">Con o sin prórroga</option>
+            <option value="si">Con prórroga</option>
           </select>
         </label>
         <div className="grid grid-cols-2 gap-2">

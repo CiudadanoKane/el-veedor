@@ -104,7 +104,8 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Filtros iniciales: el lugar de la barra de arriba y el año en curso (`desde`); todo
   vive en la URL (q, fuente, periodo=todo, desde, hasta, entidad, contratista,
   modalidad, tipo, estado, valorMin, valorMax, segmento, orden, dir, p, vista,
-  agrupar, medida, abierto, ia, numero, sector, tema). Otras páginas enlazan a vistas filtradas.
+  agrupar, medida, abierto, ia, numero, sector, tema, quien, plazo, prorroga, competencia,
+  nivel). Otras páginas enlazan a vistas filtradas.
 - Caja de búsqueda con IA (`/api/buscar-ia?interpretar=1`, solo en producción) que llena
   los filtros. Un n.º de proceso (`numero`) muestra sus contratos de SECOP II, SECOP I y
   procesos en lugar de la tabla, en la misma página.
@@ -132,8 +133,9 @@ Siguen, en orden:
    «obras en Soledad de más de 500 millones» deja `q=obras` además de `tipo=Obra`, y el
    texto exige que el objeto diga «obras» → 0 resultados (sin `q` salen 2). Al aplicar
    la IA, descartar el texto cuando solo repite el tipo/modalidad que ya se filtró.
-2. Entrega 2 de Investigar: filtros por señales (con prórroga, con adición, vencido),
-   más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más
+2. Entrega 2 de Investigar: los filtros por señales ya están (`lib/senalesInvestigar.js`:
+   quién recibe, plazo, prórroga, competencia y nivel, en las dos fuentes). Faltan el de
+   adición de presupuesto (está en otro conjunto de datos), más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más
    prorroga. Considerar el CSV con nombres de columna legibles.
 3. Tutoriales de uso sobre la página real, en Aprende.
 
