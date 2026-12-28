@@ -8,6 +8,7 @@ import { SENALES, ROTULOS_SENALES, leerSenales } from '../lib/senalesInvestigar'
 import { SEGMENTOS, nombreSegmento } from '../lib/unspsc'
 import { agrupacionSegun, agrupacionesFijas } from '../lib/filtrosInvestigar'
 import { ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
+import { Icon } from '../components/ui/Icon'
 import { Methodology } from '../components/ui/Methodology'
 import { Selector, FraseControl } from '../components/alertas/PiezasAlerta'
 import { useFilters } from '../context/FiltersContext'
@@ -65,6 +66,15 @@ function leerFiltros(params) {
 const FILA_RAPIDA = [
   ['quien', 'persona'], ['quien', 'empresa'], ['plazo', 'vencido'], ['plazo', 'pronto'], ['competencia', 'sin'],
 ]
+// Cada filtro rápido con su ícono y el color de su tema, los del Panorama:
+// azul = quién, rojo = plazo vencido, verde = por cerrar, ámbar = cómo se escoge.
+const ASPECTO = {
+  persona: { icono: 'persona', suave: 'bg-primary/10 text-primary', lleno: 'bg-primary text-bg', texto: 'text-primary', aro: 'ring-primary' },
+  empresa: { icono: 'edificio', suave: 'bg-primary/10 text-primary', lleno: 'bg-primary text-bg', texto: 'text-primary', aro: 'ring-primary' },
+  vencido: { icono: 'calendario', suave: 'bg-danger/10 text-danger', lleno: 'bg-danger text-bg', texto: 'text-danger', aro: 'ring-danger' },
+  pronto: { icono: 'reloj', suave: 'bg-success/10 text-success', lleno: 'bg-success text-bg', texto: 'text-success', aro: 'ring-success' },
+  sin: { icono: 'categorias', suave: 'bg-warning/10 text-warning', lleno: 'bg-warning text-bg', texto: 'text-warning', aro: 'ring-warning' },
+}
 const RAPIDAS = FILA_RAPIDA.map(([k]) => k)
 const CATEGORIAS = Object.entries(SEGMENTOS).sort((a, b) => a[1].localeCompare(b[1], 'es'))
 
@@ -229,6 +239,14 @@ export function Investigar() {
     return n
   }, { replace: true })
   const arribaTabla = useRef(null)
+  // Al aplicar los filtros: con el panel ya cerrado, los resultados a la vista.
+  // Antes de que se cierre, la posición sería la de más abajo.
+  const irAResultados = useRef(false)
+  useEffect(() => {
+    if (panel || !irAResultados.current) return
+    irAResultados.current = false
+    arribaTabla.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+  }, [panel])
   const irPagina = (p) => {
     cambiar({ p: p > 1 ? String(p) : '' }, { mantenerPagina: true })
     arribaTabla.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -255,21 +273,22 @@ export function Investigar() {
       {/* Caja de búsqueda */}
       <form
         onSubmit={(e) => { e.preventDefault(); buscar(borrador) }}
-        className="flex gap-2"
+        className="flex items-center gap-2 rounded-full bg-bg p-1.5 pl-4 shadow-[0_6px_20px_-8px_rgb(0_0_0/0.28)] ring-2 ring-primary/80 focus-within:ring-primary"
         role="search"
       >
         <label htmlFor="investigar-q" className="sr-only">Qué buscar</label>
+        <Icon name="lupa" className="h-5 w-5 shrink-0 text-primary" strokeWidth={2.2} />
         <input
           id="investigar-q"
           type="search"
           value={borrador}
           onChange={(e) => setBorrador(e.target.value)}
-          className="min-w-0 flex-1 rounded-full bg-surface px-4 py-2.5 text-cuerpo ring-1 ring-border focus:ring-2 focus:ring-primary focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 text-lectura focus:outline-none"
         />
         <button
           type="submit"
           disabled={interpretando}
-          className="shrink-0 rounded-full bg-primary px-5 text-cuerpo font-semibold text-bg disabled:opacity-60"
+          className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-cuerpo font-bold text-bg disabled:opacity-60"
         >
           {interpretando ? 'Interpretando…' : 'Buscar'}
         </button>
@@ -297,10 +316,10 @@ export function Investigar() {
         </>
       ) : (<>
       {/* Filtros aplicados */}
-      <div className="-mt-1 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         {lugar && (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary">
-            {lugar}
+          <span className="inline-flex items-center gap-1 rounded-md bg-textPrimary px-2.5 py-1 text-nota font-bold text-bg">
+            <Icon name="lugar" className="h-3.5 w-3.5" strokeWidth={2.2} />{lugar}
           </span>
         )}
         {etiquetas.filter((e) => !e.rapida).map((e) => (
@@ -308,25 +327,26 @@ export function Investigar() {
             key={e.k}
             type="button"
             onClick={() => cambiar(e.quitar)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary hover:bg-primary/20"
+            className="inline-flex items-center gap-2 rounded-md bg-muted px-2.5 py-1 text-left text-nota font-semibold text-textPrimary ring-1 ring-border hover:ring-textPrimary/40"
             aria-label={`Quitar filtro: ${e.t}`}
           >
-            {e.t} <span aria-hidden="true">×</span>
+            {e.t} <span aria-hidden="true" className="text-cuerpo leading-none text-textSecondary">×</span>
           </button>
         ))}
         <button
           type="button"
           onClick={() => setPanel((v) => !v)}
           aria-expanded={panel}
-          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-nota font-semibold text-primary ring-1 ring-border hover:ring-primary/50"
+          className="inline-flex items-center gap-1 py-1 text-nota font-bold text-primary sm:px-1"
         >
-          {panel ? 'Cerrar filtros' : '+ Filtros'}
+          <Icon name="ajustes" className="h-4 w-4" strokeWidth={2} />{panel ? 'Cerrar' : 'Filtros'}
         </button>
       </div>
 
-      <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label="Filtros rápidos">
+      <div className="-mx-1.5 grid grid-cols-5 gap-0.5 sm:mx-0 sm:flex sm:flex-wrap sm:gap-2.5" role="group" aria-label="Filtros rápidos">
         {FILA_RAPIDA.map(([k, v]) => {
           const puesto = f[k] === v
+          const a = ASPECTO[v]
           return (
             <button
               key={v}
@@ -335,10 +355,13 @@ export function Investigar() {
               // El plazo se mira hoy, no por el año de firma: con «Firmados en
               // 2026» puesto, faltarían los vencidos firmados antes.
               onClick={() => cambiar({ [k]: puesto ? '' : v, ...(k === 'plazo' && !puesto && f.porDefecto && { periodo: 'todo' }) })}
-              className={`rounded-full px-3 py-1.5 text-nota font-semibold transition-colors ${
-                puesto ? 'bg-primary text-bg' : 'text-textSecondary ring-1 ring-border hover:text-textPrimary hover:ring-primary/50'
+              className={`group flex min-w-0 flex-col items-center gap-1.5 text-center text-[11.5px] leading-tight tracking-[-0.02em] sm:flex-row sm:tracking-normal sm:rounded-full sm:py-1 sm:pl-1 sm:pr-4 sm:text-left sm:text-cuerpo sm:ring-1 ${
+                puesto ? `font-bold ${a.texto} sm:ring-2 ${a.aro}` : 'font-semibold text-textPrimary ring-border sm:hover:ring-textPrimary/40'
               }`}
             >
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-colors sm:h-8 sm:w-8 ${puesto ? a.lleno : a.suave}`}>
+                <Icon name={a.icono} className="h-[22px] w-[22px] sm:h-4 sm:w-4" strokeWidth={1.9} />
+              </span>
               {ROTULOS_SENALES[k][v]}
             </button>
           )
@@ -351,7 +374,17 @@ export function Investigar() {
         </p>
       )}
 
-      {panel && <PanelFiltros f={f} cambiar={cambiar} />}
+      {panel && (
+        <PanelFiltros
+          f={f}
+          cambiar={cambiar}
+          // Aplicar cierra el panel y deja a la vista los resultados.
+          cerrar={() => {
+            irAResultados.current = true
+            setPanel(false)
+          }}
+        />
+      )}
 
       {noAplica.length > 0 && (
         <p className="text-nota text-warning font-semibold">
@@ -360,8 +393,8 @@ export function Investigar() {
       )}
 
       {/* Resumen y controles */}
-      <div ref={arribaTabla} className="scroll-mt-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <p className="m-0 text-cuerpo">
+      <div ref={arribaTabla} className="scroll-mt-20 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-border pt-4">
+        <p className="m-0 text-lectura">
           {total.isLoading ? (
             <span className="text-textSecondary">
               Contando…{f.q && !geo.city && (f.desde
@@ -372,7 +405,7 @@ export function Investigar() {
             <span className="text-textSecondary">No se pudo contar.</span>
           ) : (
             <>
-              <b className="text-titulo-2 font-extrabold tabular-nums">{totalN.toLocaleString('es-CO')}</b>{' '}
+              <b className="font-display text-[1.9rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-primary">{totalN.toLocaleString('es-CO')}</b>{' '}
               {totalN === 1 ? 'contrato' : 'contratos'}
               {total.data.valor > 0 && <> · <b className="font-bold tabular-nums">{formatCOPCorto(total.data.valor)}</b></>}
             </>
@@ -387,7 +420,7 @@ export function Investigar() {
           />
           <Pastillas
             valor={vista}
-            opciones={[['tabla', angosta ? 'Lista' : 'Tabla'], ['grafica', 'Gráfica']]}
+            opciones={[['tabla', angosta ? 'Lista' : 'Tabla', 'lista'], ['grafica', 'Gráfica', 'rankings']]}
             onChange={(v) => cambiar({ vista: v === 'tabla' ? '' : v }, { mantenerPagina: true })}
             etiqueta="Vista"
           />
@@ -395,10 +428,10 @@ export function Investigar() {
             href={enlaceCsv(f, geo)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-nota font-semibold text-primary ring-1 ring-border hover:ring-primary/50"
+            className="inline-flex items-center gap-1.5 px-1.5 py-1.5 text-nota font-bold text-primary"
             title="Descarga directa desde datos.gov.co, con estos mismos filtros (hasta 50.000 filas)"
           >
-            <span aria-hidden="true">↓</span> CSV
+            <Icon name="descarga" className="h-4 w-4" strokeWidth={2} /> CSV
           </a>
           {angosta && vista === 'tabla' && (
             <Selector
@@ -519,18 +552,18 @@ export function Investigar() {
 
 function Pastillas({ valor, opciones, onChange, etiqueta }) {
   return (
-    <div role="group" aria-label={etiqueta} className="inline-flex rounded-full bg-surface p-0.5 ring-1 ring-border">
-      {opciones.map(([v, l]) => (
+    <div role="group" aria-label={etiqueta} className="inline-flex rounded-lg bg-textPrimary/[0.07] p-[3px]">
+      {opciones.map(([v, l, icono]) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
           aria-pressed={valor === v}
-          className={`rounded-full px-3 py-1 text-nota font-semibold transition-colors ${
-            valor === v ? 'bg-primary text-bg' : 'text-textSecondary hover:text-textPrimary'
+          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-nota transition-colors ${
+            valor === v ? 'bg-bg font-bold text-textPrimary shadow-[0_1px_3px_rgb(0_0_0/0.22)]' : 'font-semibold text-textSecondary hover:text-textPrimary'
           }`}
         >
-          {l}
+          {icono && <Icon name={icono} className={`h-3.5 w-3.5 ${valor === v ? 'text-primary' : ''}`} strokeWidth={2.2} />}{l}
         </button>
       ))}
     </div>
@@ -551,13 +584,13 @@ function BotonPagina({ children, disabled, onClick, etiqueta }) {
   )
 }
 
-function PanelFiltros({ f, cambiar }) {
+function PanelFiltros({ f, cambiar, cerrar }) {
   const [entidad, setEntidad] = useState(f.entidad)
   const [contratista, setContratista] = useState(f.contratista)
   const [vMin, setVMin] = useState(f.valorMin ? String(Number(f.valorMin) / 1e6) : '')
   const [vMax, setVMax] = useState(f.valorMax ? String(Number(f.valorMax) / 1e6) : '')
   const campo = 'w-full rounded-lg bg-bg px-3 py-2 text-cuerpo ring-1 ring-border focus:ring-2 focus:ring-primary focus:outline-none'
-  const rotulo = 'block text-micro font-semibold uppercase tracking-[0.06em] text-textSecondary mb-1'
+  const rotulo = 'block text-nota text-textSecondary mb-1'
   const aplicarTexto = () => cambiar({
     entidad: entidad.trim(),
     contratista: contratista.trim(),
@@ -565,78 +598,97 @@ function PanelFiltros({ f, cambiar }) {
     valorMax: vMax ? String(Math.round(Number(vMax) * 1e6)) : '',
   })
   return (
-    <div className="rounded-2xl bg-bg p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_rgba(0,0,0,0.06)] ring-1 ring-border">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <label className="block"><span className={rotulo}>Modalidad</span>
+    <form
+      className="rounded-xl bg-bg p-5 shadow-[0_0_0_1px_rgb(var(--c-border)/0.8),5px_6px_16px_-6px_rgb(0_0_0/0.18)]"
+      onSubmit={(e) => { e.preventDefault(); aplicarTexto(); cerrar() }}
+    >
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-3">
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-warning/15 text-warning"><Icon name="documento" className="h-4 w-4" /></span>El contrato
+          </legend>
+          <div className="space-y-3">
+<label className="block"><span className={rotulo}>Modalidad</span>
           <select className={campo} value={f.modalidad} onChange={(e) => cambiar({ modalidad: e.target.value })}>
             <option value="">Todas</option>
             {MODALIDADES.map((m) => <option key={m} value={m}>{etiquetaModalidad(m)}</option>)}
           </select>
         </label>
-        <label className="block"><span className={rotulo}>Tipo de contrato</span>
+<label className="block"><span className={rotulo}>Tipo de contrato</span>
           <select className={campo} value={f.tipo} onChange={(e) => cambiar({ tipo: e.target.value })}>
             <option value="">Todos</option>
             {TIPOS_CONTRATO.map((m) => <option key={m} value={m}>{etiquetaTipo(m)}</option>)}
           </select>
         </label>
-        <label className="block"><span className={rotulo}>Estado</span>
+<label className="block"><span className={rotulo}>Estado</span>
           <select className={campo} value={f.estados[0] || ''} onChange={(e) => cambiar({ estado: e.target.value })}>
             <option value="">Válidos (sin cancelados)</option>
             {ESTADOS_CONTRATO.map((m) => <option key={m} value={m}>{etiquetaEstado(m)}</option>)}
           </select>
         </label>
-        <label className="block"><span className={rotulo}>Qué se compra</span>
+<label className="block"><span className={rotulo}>Qué se compra</span>
           <select className={campo} value={f.segmento} onChange={(e) => cambiar({ segmento: e.target.value })}>
             <option value="">Todas las categorías</option>
             {f.segmento && !SEGMENTOS[f.segmento] && <option value={f.segmento}>Categoría UNSPSC {f.segmento}</option>}
             {CATEGORIAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
           </select>
         </label>
-        <label className="block"><span className={rotulo}>Nivel de la entidad</span>
+          </div>
+        </fieldset>
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-primary"><Icon name="edificio" className="h-4 w-4" /></span>Quién contrata y quién recibe
+          </legend>
+          <div className="space-y-3">
+<label className="block"><span className={rotulo}>Entidad (contiene)</span>
+          <input className={campo} value={entidad} onChange={(e) => setEntidad(e.target.value)} placeholder="ICBF, Gobernación…" />
+        </label>
+<label className="block"><span className={rotulo}>Nivel de la entidad</span>
           <select className={campo} value={f.nivel} onChange={(e) => cambiar({ nivel: e.target.value })}>
             <option value="">Todos</option>
             <option value="territorial">Territorial (alcaldías, gobernaciones…)</option>
             <option value="nacional">Nacional (ministerios, INVÍAS…)</option>
           </select>
         </label>
-        <label className="block"><span className={rotulo}>Prórrogas</span>
+<label className="block"><span className={rotulo}>Contratista o NIT</span>
+          <input className={campo} value={contratista} onChange={(e) => setContratista(e.target.value)} placeholder="Nombre o documento" />
+        </label>
+          </div>
+        </fieldset>
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-success/15 text-success"><Icon name="billete" className="h-4 w-4" /></span>Cuándo y cuánto
+          </legend>
+          <div className="space-y-3">
+<div className="grid grid-cols-2 gap-2">
+<label className="block"><span className={rotulo}>Firmado desde</span>
+            <input type="date" className={campo} value={f.porDefecto ? '' : f.desde} onChange={(e) => cambiar({ desde: e.target.value, periodo: e.target.value ? '' : 'todo' })} />
+          </label>
+<label className="block"><span className={rotulo}>Hasta</span>
+            <input type="date" className={campo} value={f.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} />
+          </label>
+</div>
+<label className="block"><span className={rotulo}>Prórrogas</span>
           <select className={campo} value={f.prorroga} onChange={(e) => cambiar({ prorroga: e.target.value })}>
             <option value="">Con o sin prórroga</option>
             <option value="si">Con prórroga</option>
           </select>
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block"><span className={rotulo}>Firmado desde</span>
-            <input type="date" className={campo} value={f.porDefecto ? '' : f.desde} onChange={(e) => cambiar({ desde: e.target.value, periodo: e.target.value ? '' : 'todo' })} />
-          </label>
-          <label className="block"><span className={rotulo}>Hasta</span>
-            <input type="date" className={campo} value={f.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} />
-          </label>
-        </div>
-      </div>
-      <form
-        className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
-        onSubmit={(e) => { e.preventDefault(); aplicarTexto() }}
-      >
-        <label className="block"><span className={rotulo}>Entidad (contiene)</span>
-          <input className={campo} value={entidad} onChange={(e) => setEntidad(e.target.value)} placeholder="ICBF, Gobernación…" />
-        </label>
-        <label className="block"><span className={rotulo}>Contratista o NIT</span>
-          <input className={campo} value={contratista} onChange={(e) => setContratista(e.target.value)} placeholder="Nombre o documento" />
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block"><span className={rotulo}>Valor mín. (millones)</span>
+<div className="grid grid-cols-2 gap-2">
+<label className="block"><span className={rotulo}>Valor mín. (millones)</span>
             <input inputMode="numeric" className={campo} value={vMin} onChange={(e) => setVMin(e.target.value.replace(/[^\d.]/g, ''))} />
           </label>
-          <label className="block"><span className={rotulo}>Máx. (millones)</span>
+<label className="block"><span className={rotulo}>Máx. (millones)</span>
             <input inputMode="numeric" className={campo} value={vMax} onChange={(e) => setVMax(e.target.value.replace(/[^\d.]/g, ''))} />
           </label>
-        </div>
-        <button type="submit" className="min-h-[42px] rounded-full bg-primary px-5 text-cuerpo font-semibold text-bg">
-          Aplicar
-        </button>
-      </form>
-    </div>
+</div>
+          </div>
+        </fieldset>
+      </div>
+      <button type="submit" className="mt-5 min-h-[42px] w-full rounded-full bg-primary px-8 text-cuerpo font-bold text-bg sm:w-auto">
+        Aplicar
+      </button>
+    </form>
   )
 }
 
@@ -660,7 +712,7 @@ function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, o
     return <p className="text-cuerpo text-textSecondary">Ningún contrato cumple estos filtros. Prueba quitando alguno.</p>
   }
   return (
-    <div className={`transition-opacity ${actualizando ? 'opacity-50' : ''}`}>
+    <div className={`transition-opacity lg:overflow-hidden lg:rounded-xl lg:shadow-[0_0_0_1px_rgb(var(--c-border)/0.8),5px_6px_16px_-6px_rgb(0_0_0/0.18)] ${actualizando ? 'opacity-50' : ''}`}>
       <TablaContratos filas={filas} f={f} ordenarPor={ordenarPor} abierto={abierto} abrir={abrir} desde={desde} />
     </div>
   )

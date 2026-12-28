@@ -2,7 +2,7 @@ import { useEsMovil } from '../../hooks/useEsMovil'
 import { ContractDetail } from '../ui/ContractDetail'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { TipoContrato } from '../ui/TipoContrato'
-import { etiquetaModalidad } from '../../lib/catalogos'
+import { Modalidad } from './PiezasContrato'
 import { formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 import { limpiarTexto } from '../../lib/textoVisible'
 import { TarjetasContratos } from './TarjetasContratos'
@@ -56,11 +56,11 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
   return (
       <table className="w-full table-fixed text-cuerpo">
         <colgroup>
-          <col className="w-[7%]" /><col className="w-[9%]" /><col className="w-[20%]" /><col className="w-[20%]" />
-          <col className="w-[30%]" /><col className="w-[14%]" />
+          <col className="w-[5%]" /><col className="w-[88px] xl:w-[104px]" /><col className="w-[17%] xl:w-[19%]" /><col className="w-[17%] xl:w-[19%]" />
+          <col /><col className="w-[148px] xl:w-[178px]" />
         </colgroup>
         <thead>
-          <tr className="border-b border-border text-left text-nota text-textSecondary">
+          <tr className="border-b border-border bg-textPrimary/[0.04] text-left text-nota text-textSecondary [&>th]:py-3">
             <th scope="col" className="py-2 px-2 font-semibold">{numerar ? '#' : ''}</th>
             <th scope="col" className="py-2 px-2 font-semibold" aria-sort={ariaSort(orden, 'fecha')}>
               <Encabezado campo="fecha" orden={orden} ordenarPor={ordenarPor}>Firma</Encabezado>
@@ -68,7 +68,7 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
             <th scope="col" className="py-2 px-2 font-semibold">Entidad</th>
             <th scope="col" className="py-2 px-2 font-semibold">Contratista</th>
             <th scope="col" className="py-2 px-2 font-semibold">Objeto</th>
-            <th scope="col" className="py-2 px-2 font-semibold text-right" aria-sort={ariaSort(orden, 'valor')}>
+            <th scope="col" className="py-2 pl-2 pr-4 font-semibold text-right" aria-sort={ariaSort(orden, 'valor')}>
               <Encabezado campo="valor" orden={orden} ordenarPor={ordenarPor}>Valor</Encabezado>
             </th>
           </tr>
@@ -89,10 +89,10 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
                 <td className="py-2.5 px-2 text-nota">
                   <TipoContrato tipo={r.contractType} objeto={r.description} />
                   <span className="line-clamp-2">{limpiarTexto(r.description)}</span>
-                  <span className="text-micro text-textSecondary">{etiquetaModalidad(r.modality)}</span>
+                  <span className="mt-1 block"><Modalidad valor={r.modality} tipo={r.contractType} /></span>
                   {nota?.(r) && <span className="block mt-0.5 text-micro text-primary truncate">{nota(r)}</span>}
                 </td>
-                <td className="py-2.5 px-2 text-right font-bold tabular-nums whitespace-nowrap">{formatCOPCorto(r.contractValue)}</td>
+                <td className="py-2.5 pl-2 pr-4 text-right text-cuerpo xl:text-lectura font-extrabold tabular-nums whitespace-nowrap text-primary">{formatCOPCorto(r.contractValue)}</td>
               </tr>,
               abiertoAqui && (
                 <tr key={`${r.id}-detalle`}>

@@ -1,7 +1,7 @@
 import { ContractDetail } from '../ui/ContractDetail'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { TipoContrato } from '../ui/TipoContrato'
-import { etiquetaEstado, etiquetaModalidad } from '../../lib/catalogos'
+import { Actor, Estado, Modalidad } from './PiezasContrato'
 import { formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 import { limpiarTexto } from '../../lib/textoVisible'
 
@@ -17,24 +17,24 @@ export function TarjetasContratos({ filas, abierto, abrir, nota }) {
           <li key={r.id} className={`tarjeta-fila overflow-hidden rounded-xl ${abiertoAqui ? 'abierta' : ''}`}>
             <div className="cursor-pointer p-4" onClick={(e) => { if (!e.target.closest('a,button')) abrir(r.id) }}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <b className="whitespace-nowrap text-titulo-2 font-extrabold tabular-nums text-primary">{formatCOPCorto(r.contractValue)}</b>
+                <b className="whitespace-nowrap font-display text-[1.6rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums text-primary">{formatCOPCorto(r.contractValue)}</b>
                 <span className="shrink-0 text-nota tabular-nums text-textSecondary">{formatFechaCorta(r.signDate)}</span>
               </div>
               <p className="m-0 mt-1.5 line-clamp-3 text-cuerpo leading-snug">
                 <TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}
               </p>
-              <dl className="m-0 mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-nota leading-snug">
-                <dt className="text-textSecondary">Contrata</dt>
-                <dd className="m-0 min-w-0 break-words"><EnlaceEntidad nombre={r.entityName} /></dd>
-                <dt className="text-textSecondary">Recibe</dt>
-                <dd className="m-0 min-w-0 break-words"><EnlaceContratista nombre={r.contractorName} documento={r.contractorId} /></dd>
-              </dl>
+              <div className="mt-3 space-y-2.5">
+                <Actor icono="banco" rotulo="Contrata"><EnlaceEntidad nombre={r.entityName} /></Actor>
+                <Actor icono="billete" rotulo="Recibe"><EnlaceContratista nombre={r.contractorName} documento={r.contractorId} /></Actor>
+              </div>
               {nota?.(r) && <p className="m-0 mt-2 break-words text-nota text-primary">{nota(r)}</p>}
-              <div className="mt-2.5 flex items-end justify-between gap-3 text-nota">
-                <span className="min-w-0 text-textSecondary">
-                  {[r.source === 'SECOP I' && 'SECOP I', etiquetaModalidad(r.modality), etiquetaEstado(r.status)].filter(Boolean).join(' · ')}
+              <div className="mt-3 flex items-end justify-between gap-3 border-t border-border/70 pt-3 text-nota">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {r.source === 'SECOP I' && <span className="text-textSecondary">SECOP I</span>}
+                  <Modalidad valor={r.modality} tipo={r.contractType} />
+                  <Estado valor={r.status} />
                 </span>
-                <button type="button" onClick={() => abrir(r.id)} aria-expanded={abiertoAqui} className="toque shrink-0 font-semibold text-primary">
+                <button type="button" onClick={() => abrir(r.id)} aria-expanded={abiertoAqui} className="toque shrink-0 font-bold text-primary">
                   {abiertoAqui ? 'Ocultar' : 'Ver detalle'}
                 </button>
               </div>

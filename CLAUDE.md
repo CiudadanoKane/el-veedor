@@ -61,8 +61,8 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 **Espacio y teléfono:**
 - **Nunca desplazamiento horizontal:** ni tablas con barra lateral ni filas de chips que
   se deslizan. Envolver, plegar, abreviar o pasar a tarjetas. Si una tabla no cabe, se
-  muestra como tarjetas (DataTable lo hace solo). Única excepción, elegida por el dueño
-  (dic 2026): la tabla de Investigar en el teléfono.
+  muestra como tarjetas (DataTable lo hace solo). Sin
+  excepciones: la tabla deslizable de Investigar se probó y se descartó (dic 2026).
 - En el teléfono, el primer elemento de una lista debe verse en la primera pantalla.
   Controles en un renglón que se lee como frase («Contratos firmados en los últimos 5
   años») o un selector «Ver: … ▾»; nada de tres filas de botones antes del dato.
@@ -81,6 +81,10 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 - Nombres de SECOP con `limpiarNombre`; en espacios estrechos `nombreCorto` (siglas
   conocidas, «Distrito de Barranquilla», «Gobernación del Atlántico», sin S.A.S.), con el
   nombre completo en el título.
+- Investigar: cada clase de control tiene su forma (aprobado 28 dic 2026). Filtro rápido =
+  ícono redondo con el color de su tema; filtro puesto = etiqueta rectangular con ×; fuente
+  y vista = grupo gris; el azul pleno queda para «Buscar» y «Aplicar». «Aplicar» cierra el
+  panel y lleva a los resultados. Contratación directa en ámbar, salvo créditos con bancos.
 - Tipo de contrato: pastilla con ícono y palabra; si SECOP dice «Otro», se deduce del
   objeto y se marca como estimado («≈ Obra», borde punteado).
 

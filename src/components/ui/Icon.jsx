@@ -168,6 +168,21 @@ const PATHS = {
       <polygon points="12 3 21 8 3 8" />
     </>
   ),
+  edificio: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="1.5" />
+      <path d="M9 7.5h.01M15 7.5h.01M9 11.5h.01M15 11.5h.01M10 21v-4.5h4V21" />
+    </>
+  ),
+  ajustes: (
+    <>
+      <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+      <circle cx="16" cy="7" r="2.75" />
+      <circle cx="8" cy="17" r="2.75" />
+    </>
+  ),
+  descarga: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16" />,
+  lista: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
   otro: <path d="M6 12h.01M12 12h.01M18 12h.01" />,
   // Confirmación de "Compartir": reemplaza el ícono un instante tras copiar.
   visto: <polyline points="4 12 9.5 17.5 20 5" />,
