@@ -14,6 +14,9 @@ import { haySenales } from '../../lib/senalesInvestigar'
 import { AdjudicadosSinContrato } from '../ui/AdjudicadosSinContrato'
 import { ResultadosWeb } from '../ui/ResultadosWeb'
 import { TablaContratos } from './TablaContratos'
+import { useDuenoDelNit } from '../../hooks/useInvestigar'
+import { limpiarNombre } from '../../lib/textoVisible'
+import { Icon } from '../ui/Icon'
 
 // La búsqueda completa, dentro de Investigar. La tabla responde con lo que
 // dice el objeto del contrato; esto suma, en la misma página, lo que la tabla
@@ -40,18 +43,17 @@ const TEMAS = {
   },
   adiciones_plazo: {
     pestana: PESTANAS_ALERTAS.adiciones,
-    explica: 'SECOP no marca un contrato como retrasado, pero sí registra cada vez que se le alarga el plazo.',
+    explica: 'SECOP no marca un contrato como retrasado. Aquí ves los que registran alguna prórroga del plazo.',
     enlace: 'Ver las prórrogas de plazo',
   },
   vencidos: {
     pestana: PESTANAS_ALERTAS.vencidos,
-    explica: 'SECOP no dice si un contrato está retrasado, pero sí cuáles siguen en ejecución con el plazo ya vencido.',
-    enlace: 'Ver los contratos con plazo vencido',
+    explica: 'SECOP no dice si un contrato está retrasado. Aquí ves los que siguen abiertos con el plazo ya vencido; muchos pudieron terminar sin que nadie cerrara el registro.',
+    enlace: 'Verlos por antigüedad en Alertas',
   },
   obra_paralizada: {
-    explica: 'SECOP no marca una obra como abandonada. Lo más cercano son las que siguen en ejecución con el plazo vencido y las que la entidad registró como suspendidas. Ninguna de las dos prueba que esté abandonada.',
+    explica: 'SECOP no marca una obra como abandonada. Aquí ves lo más cercano: las que siguen abiertas con el plazo vencido. También están las que la entidad registró como suspendidas. Ninguna de las dos prueba que esté abandonada.',
     enlaces: [
-      ['/alertas', { tipo: 'Obra', rango: 'todos' }, 'Ver las obras con el plazo vencido'],
       ['/investigar', OBRAS_SUSPENDIDAS, 'Ver las obras suspendidas'],
     ],
   },
@@ -98,8 +100,34 @@ function Cargando({ texto }) {
 export function ResultadosPorNumero({ numero, geo, abierto, abrir }) {
   const query = useBusqueda({ texto: numero, orden: 'valor' }, geo)
   const filas = query.data?.contratos ?? []
+  const dueno = useDuenoDelNit(numero).data
+  const esNit = !!(dueno?.entidad || dueno?.contratista)
   return (
     <section aria-live="polite">
+      {esNit && (
+        <div className="mb-5">
+          <p className="m-0 mb-2 text-cuerpo font-semibold">{numero} es un NIT. ¿Qué contratos quieres ver?</p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {[
+              ['entidad', 'edificio', 'Los que firma como entidad', { entidad: dueno.entidad?.nombre }],
+              ['contratista', 'persona', 'Los que recibe como contratista', { contratista: numero }],
+            ].map(([k, icono, rotulo, filtro]) => dueno[k] && (
+              <Link
+                key={k}
+                to={`/investigar?${new URLSearchParams({ ...filtro, periodo: 'todo' })}`}
+                className="flex items-center gap-3 rounded-xl bg-bg p-3.5 ring-1 ring-border hover:ring-2 hover:ring-primary"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon name={icono} className="h-5 w-5" /></span>
+                <span className="min-w-0 text-cuerpo leading-snug">
+                  <span className="block text-nota text-textSecondary">{rotulo}</span>
+                  <b className="font-semibold">{limpiarNombre(dueno[k].nombre)}</b>
+                  <span className="block text-nota font-semibold text-primary">{dueno[k].n.toLocaleString('es-CO')} en SECOP II →</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
       {query.isLoading ? (
         <Cargando texto={`Buscando el número ${numero} en SECOP II, SECOP I y los procesos…`} />
       ) : query.isError ? (
@@ -117,7 +145,7 @@ export function ResultadosPorNumero({ numero, geo, abierto, abrir }) {
           <p className="m-0 mb-2 text-cuerpo">
             <b className="text-titulo-2 font-extrabold tabular-nums">{filas.length.toLocaleString('es-CO')}</b>{' '}
             {filas.length === 1 ? 'contrato con' : 'contratos con'} el número «{numero}»
-            {query.data?.entidades > 1 && <span className="text-textSecondary">. Varias entidades usan el mismo número: revisa cuál es.</span>}
+            {query.data?.entidades > 1 && !esNit && <span className="text-textSecondary">. Varias entidades usan el mismo número: revisa cuál es.</span>}
           </p>
           <TablaContratos filas={filas} abierto={abierto} abrir={abrir} numerar={false} />
         </>
@@ -129,7 +157,7 @@ export function ResultadosPorNumero({ numero, geo, abierto, abrir }) {
 
 // Lo que suma la búsqueda a la tabla, debajo de ella. `vistos`: los contratos
 // que la tabla ya muestra, para no repetirlos.
-export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, abierto, abrir }) {
+export function MasDeLaBusqueda({ f, sector, geo, lugar, totalN, vistos, abierto, abrir }) {
   const texto = f.q
   const criterios = {
     texto,
@@ -179,8 +207,6 @@ export function MasDeLaBusqueda({ f, sector, tema, geo, lugar, totalN, vistos, a
 
   return (
     <>
-      {tema && <AvisoTema tema={tema} />}
-
       {(buscandoAnexos || enAnexos.length > 0) && (
         <Seccion
           titulo="También en los documentos anexos"

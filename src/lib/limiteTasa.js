@@ -43,13 +43,18 @@ export function ipDe(req) {
   return req.socket?.remoteAddress || 'desconocida'
 }
 
+// `grupo`: cuentas aparte para la misma IP. Una búsqueda hace hasta tres
+// llamadas (interpretar, prensa y puente) y, sumadas, la cuarta búsqueda del
+// minuto ya no pasaba (dic 2026). Con una cuenta por clase, el tope vuelve a ser
+// de búsquedas. El tope global sigue sumando todo.
+//
 // Devuelve null si puede pasar, o { segundos } con la espera sugerida si no.
-export function excedeLimite(req, { porMinuto = 8, porHora = 40, global = 600 } = {}) {
+export function excedeLimite(req, { porMinuto = 8, porHora = 40, global = 600, grupo = '' } = {}) {
   const ahora = Date.now()
   const HORA = 3_600_000
   limpiar(ahora, HORA)
 
-  const ip = ipDe(req)
+  const ip = grupo ? `${ipDe(req)}|${grupo}` : ipDe(req)
   const marcas = ventanas.get(ip) || []
   const enUnMinuto = marcas.filter((t) => ahora - t < 60_000).length
   const enUnaHora = marcas.length

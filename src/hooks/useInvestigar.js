@@ -47,12 +47,18 @@ const CAMPOS = {
 }
 
 // Condición de texto: la frase en cualquiera de sus escrituras de tilde, en
-// el objeto. Va en el WHERE (no en el índice $q) para que el total y las
-// páginas sean exactos: es una sola consulta.
-function condicionTexto(q, campos) {
+// el objeto o en el nombre del contratista: «EDUBAR» dejaba por fuera sus
+// propios contratos. Va en el WHERE (no en el índice $q) para que el total y
+// las páginas sean exactos: es una sola consulta. `terminos`: otras formas de
+// decirlo que propuso la IA, solo contra el objeto.
+function condicionTexto(q, { texto, contratista }, terminos = []) {
   const variantes = variantesDeFrase(q).slice(0, 4)
   if (!variantes.length) return null
-  return '(' + variantes.flatMap((v) => campos.map((c) => `caseless_contains(${c}, '${esc(v)}')`)).join(' OR ') + ')'
+  const dice = (campos, vs) => vs.flatMap((v) => campos.map((c) => `caseless_contains(${c}, '${esc(v)}')`))
+  return '(' + [
+    ...dice([...texto, contratista], variantes),
+    ...terminos.flatMap((t) => dice(texto, variantesDeFrase(t, { confiable: true }).slice(0, 3))),
+  ].join(' OR ') + ')'
 }
 
 // Las condiciones de la búsqueda para la fuente elegida. `noAplica` dice qué
@@ -71,9 +77,11 @@ export function armarWhere(f, geo) {
   } else {
     const estados = f.estados?.length ? [...new Set(f.estados.flatMap((e) => ESTADO_A_SECOP1[e] || []))] : null
     if (estados && !estados.length) noAplica.push('estado')
-    partes.push(estados === null
+    // Un estado sin equivalente no se aplica, y la página lo avisa. Antes
+    // devolvía cero aunque el aviso decía que no se aplicaba.
+    partes.push(!estados?.length
       ? [contratosListablesSecop1(), cuantiaPosibleSecop1(), valorCoherenteConElPresupuestoSecop1()].join(' AND ')
-      : condicionEstadoSecop1(estados.length ? estados : ['__ninguno__']))
+      : condicionEstadoSecop1(estados))
     partes.push(...rangoValorSecop1(f.valorMin, f.valorMax))
     if (f.modalidad) {
       const m = MODALIDAD_A_SECOP1[f.modalidad]
@@ -98,18 +106,19 @@ export function armarWhere(f, geo) {
       : `caseless_contains(${c.contratista}, '${esc(f.contratista)}')`)
   }
   if (f.q) {
-    const t = condicionTexto(f.q, c.texto)
+    const t = condicionTexto(f.q, c, f.terminos)
     if (t) partes.push(t)
   }
   const where = (f.fuente === '2' ? whereFromFilters(geo, partes) : whereFromFiltrosSecop1(geo, partes)).join(' AND ')
   return { where, noAplica }
 }
 
-const llave = (f, geo) => [f.fuente, f.q, f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
+const llave = (f, geo) => [f.fuente, f.q, (f.terminos || []).join('|'), f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
   (f.estados || []).join(','), f.valorMin, f.valorMax, f.segmento, ...SENALES.map((k) => f[k]), geo.department || '', geo.city || '']
 
-export function useTablaInvestigar(f, geo) {
+export function useTablaInvestigar(f, geo, activa = true) {
   return useQuery({
+    enabled: activa,
     queryKey: ['investigar-filas', ...llave(f, geo), f.orden, f.dir, f.pagina],
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
@@ -130,8 +139,9 @@ export function useTablaInvestigar(f, geo) {
   })
 }
 
-export function useTotalInvestigar(f, geo) {
+export function useTotalInvestigar(f, geo, activa = true) {
   return useQuery({
+    enabled: activa,
     queryKey: ['investigar-total', ...llave(f, geo)],
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
@@ -141,6 +151,28 @@ export function useTotalInvestigar(f, geo) {
         where, select: `${c.cuenta} as n, ${c.sumaValor} as v`, tiempoMaximo: 90_000,
       })
       return { total: Number(r?.n) || 0, valor: Number(r?.v) || 0 }
+    },
+  })
+}
+
+// De quién es un NIT, como entidad que contrata y como contratista, para
+// ofrecer sus contratos: en la caja se trataba solo como número de proceso.
+// Solo documentos tipo NIT: el nombre detrás de una cédula no se ofrece.
+export function useDuenoDelNit(numero) {
+  const nit = /^\d{8,10}$/.test(numero || '') ? numero : ''
+  return useQuery({
+    enabled: !!nit,
+    queryKey: ['dueno-nit', nit],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const [e, c] = await Promise.all([
+        ['nombre_entidad', `nit_entidad = '${nit}'`],
+        ['proveedor_adjudicado', `documento_proveedor = '${nit}' AND tipodocproveedor = 'NIT'`],
+      ].map(([campo, donde]) => socrataBusqueda(DS2, {
+        where: `${condicionEstado()} AND ${donde}`, select: `${campo} as nombre, count(*) as n`, group: campo, order: 'n DESC', limit: 20,
+      })))
+      const resumir = (filas) => (filas.length ? { nombre: filas[0].nombre, n: filas.reduce((s, r) => s + Number(r.n), 0) } : null)
+      return { entidad: resumir(e.slice(0, 1)), contratista: resumir(c) }
     },
   })
 }

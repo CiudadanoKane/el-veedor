@@ -43,6 +43,6 @@ export function usePuentePrensa(consulta, { departamento = '', ciudad = '' } = {
 
 async function pedir(params) {
   const res = await fetch(`/api/buscar-ia?${params}`)
-  if (!res.ok) throw new Error(`búsqueda web: ${res.status}`)
+  if (!res.ok) throw Object.assign(new Error(`búsqueda web: ${res.status}`), { estado: res.status })
   return res.json()
 }

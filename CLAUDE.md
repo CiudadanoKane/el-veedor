@@ -85,6 +85,10 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
   ícono redondo con el color de su tema; filtro puesto = etiqueta rectangular con ×; fuente
   y vista = grupo gris; el azul pleno queda para «Buscar» y «Aplicar». «Aplicar» cierra el
   panel y lleva a los resultados. Contratación directa en ámbar, salvo créditos con bancos.
+- Ventana de filtros (`PanelFiltros.jsx`): cada grupo es una pregunta («¿Qué tipo de
+  contrato?»), lo más usado se toca y el resto va en una lista corta; opción puesta = borde
+  y fondo azul claro. En el teléfono sube desde abajo (`<dialog>`), con el botón siempre a la
+  vista y la cuenta de contratos; en escritorio, columnas sueltas, no cuadrícula. Lugar: botón negro con buscador (`SelectorLugar.jsx`).
 - Tipo de contrato: pastilla con ícono y palabra; si SECOP dice «Otro», se deduce del
   objeto y se marca como estimado («≈ Obra», borde punteado).
 
@@ -133,10 +137,11 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Límite: contar con texto a nivel nacional tarda ~20 s con un año y más de 60 s con todos (la tabla no espera al total).
 
 Siguen, en orden:
-1. Revisar Investigar en producción (la IA solo se puede probar ahí). Error conocido:
-   «obras en Soledad de más de 500 millones» deja `q=obras` además de `tipo=Obra`, y el
-   texto exige que el objeto diga «obras» → 0 resultados (sin `q` salen 2). Al aplicar
-   la IA, descartar el texto cuando solo repite el tipo/modalidad que ya se filtró.
+1. Revisar Investigar en producción (la IA solo se puede probar ahí). De la respuesta de la
+   IA a los filtros: `lib/interpretacion.js` (con pruebas). Quita del texto el lugar y el
+   tipo que ya son filtro, activa filtros según la pregunta y, si la frase trae menos de 5
+   contratos y hay lugar, suma los `terminos` de la IA avisándolo. El texto también se busca
+   en el nombre del contratista. Límite de uso: una cuenta por clase de llamada.
 2. Entrega 2 de Investigar: los filtros por señales ya están (`lib/senalesInvestigar.js`:
    quién recibe, plazo, prórroga, competencia y nivel, en las dos fuentes). Faltan el de
    adición de presupuesto (está en otro conjunto de datos), más órdenes, y el enlace «Ver sus contratos prorrogados» desde Rankings → Quién más

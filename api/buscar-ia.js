@@ -229,7 +229,7 @@ export default async function handler(req, res) {
   // no gastar cupo en peticiones malformadas— y ANTES de llamar al modelo, que
   // es lo que se quiere proteger. Ver src/lib/limiteTasa.js sobre qué cubre y
   // qué no.
-  const exceso = excedeLimite(req)
+  const exceso = excedeLimite(req, { grupo: 'interpretar' })
   if (exceso) {
     res.setHeader('Retry-After', String(exceso.segundos))
     res.status(429).json({
@@ -338,9 +338,9 @@ function consultaWeb(req, res) {
     res.status(400).json({ error: 'consulta demasiado larga' })
     return null
   }
-  // Mismo tope que la interpretación con IA (comparten contador por IP): cada
-  // llamada cuesta. Solo cuenta lo que no sirve el CDN.
-  const exceso = excedeLimite(req)
+  // Mismo tope que la interpretación con IA, en su propia cuenta: así una
+  // búsqueda cuenta una sola vez. Solo cuenta lo que no sirve el CDN.
+  const exceso = excedeLimite(req, { grupo: req.query.puente === '1' ? 'puente' : 'web' })
   if (exceso) {
     res.setHeader('Retry-After', String(exceso.segundos))
     res.status(429).json({ error: 'demasiadas búsquedas seguidas', reintentarEn: exceso.segundos })

@@ -340,7 +340,11 @@ export function ContractDetail({ contract: c }) {
     c.source !== 'SECOP I' && c.contractValue > 0 && c.valuePaid != null && {
       icono: 'billete',
       texto: 'pagos',
-      contenido: <>Se ha pagado <b>{formatPct(Math.min(100, (c.valuePaid / c.contractValue) * 100), 0)}</b> del valor ({formatCOP(c.valuePaid)}).</>,
+      contenido: <>Se ha pagado <b>{formatPct(Math.min(100, (c.valuePaid / c.contractValue) * 100), 0)}</b> del valor ({formatCOP(c.valuePaid)}).{
+        // «Pagado 0%» a secas engaña si ya está facturado: suele ser que falta
+        // registrar el pago, no que no se haya cobrado.
+        c.valueInvoiced > c.valuePaid && <> El contratista ya facturó <b>{formatPct(Math.min(100, (c.valueInvoiced / c.contractValue) * 100), 0)}</b>; SECOP no registra el pago de esa diferencia.</>
+      }</>,
     },
   ].filter(Boolean)
 

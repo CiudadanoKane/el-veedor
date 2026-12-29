@@ -5,9 +5,11 @@ import { PageHeader } from '../components/layout/Layout'
 import { TablaContratos } from '../components/investigar/TablaContratos'
 import { useEsMovil } from '../hooks/useEsMovil'
 import { SENALES, ROTULOS_SENALES, leerSenales } from '../lib/senalesInvestigar'
-import { SEGMENTOS, nombreSegmento } from '../lib/unspsc'
+import { nombreSegmento } from '../lib/unspsc'
 import { agrupacionSegun, agrupacionesFijas } from '../lib/filtrosInvestigar'
-import { ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
+import { PanelFiltros } from '../components/investigar/PanelFiltros'
+import { SelectorLugar } from '../components/investigar/SelectorLugar'
+import { AvisoTema, ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
 import { Icon } from '../components/ui/Icon'
 import { Methodology } from '../components/ui/Methodology'
 import { Selector, FraseControl } from '../components/alertas/PiezasAlerta'
@@ -19,7 +21,8 @@ import {
 import { esIdentificador } from '../hooks/useBusqueda'
 import { extraerIdentificador } from '../lib/busquedaId'
 import { resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
-import { MODALIDADES, TIPOS_CONTRATO, ESTADOS_CONTRATO, etiquetaModalidad, etiquetaTipo, etiquetaEstado } from '../lib/catalogos'
+import { etiquetaModalidad, etiquetaTipo, etiquetaEstado } from '../lib/catalogos'
+import { filtrosDeLaIA, filtrosSinIA } from '../lib/interpretacion'
 import { formatCOPCorto, formatFechaCorta } from '../lib/formatters'
 import { limpiarNombre } from '../lib/textoVisible'
 
@@ -44,6 +47,7 @@ function leerFiltros(params) {
   return {
     fuente: params.get('fuente') === '1' ? '1' : '2',
     q: params.get('q') || '',
+    terminos: params.get('q') ? (params.get('terminos') || '').split('|').map((t) => t.trim()).filter(Boolean).slice(0, 6) : [],
     desde: desde || hasta || todo ? desde : `${ANIO}-01-01`,
     hasta,
     porDefecto: !desde && !hasta && !todo,
@@ -76,11 +80,10 @@ const ASPECTO = {
   sin: { icono: 'categorias', suave: 'bg-warning/10 text-warning', lleno: 'bg-warning text-bg', texto: 'text-warning', aro: 'ring-warning' },
 }
 const RAPIDAS = FILA_RAPIDA.map(([k]) => k)
-const CATEGORIAS = Object.entries(SEGMENTOS).sort((a, b) => a[1].localeCompare(b[1], 'es'))
 
 const millones = (v) => {
   const n = Number(v)
-  return Number.isFinite(n) && n > 0 ? formatCOPCorto(n) : v
+  return Number.isFinite(n) && n > 0 ? formatCOPCorto(n).replace(/^\$1 millones$/, '$1 millón') : v
 }
 
 export function Investigar() {
@@ -88,8 +91,18 @@ export function Investigar() {
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
   const geoCat = useGeo()
-  const f = useMemo(() => leerFiltros(params), [params])
+  const pedido = useMemo(() => leerFiltros(params), [params])
   const geo = useMemo(() => ({ department: filters.department || '', city: filters.city || '' }), [filters.department, filters.city])
+  // Otras formas de decir lo mismo, que propuso la IA («arreglo de calles» →
+  // «pavimentación»): solo si la frase tal cual trajo menos de cinco, para no
+  // mezclar cuando ya hay respuesta. Y solo con un lugar: en todo el país cada
+  // frase de más alarga una consulta que ya tarda casi un minuto.
+  const literal = useMemo(() => ({ ...pedido, terminos: [] }), [pedido])
+  const conAlternativas = pedido.terminos.length > 0 && !!geo.department
+  const exacta = useTablaInvestigar(useMemo(() => ({ ...literal, pagina: 1 }), [literal]), geo, conAlternativas)
+  const probando = conAlternativas && (exacta.isLoading || exacta.isPlaceholderData)
+  const ampliada = conAlternativas && !probando && !exacta.isError && exacta.data?.length < 5
+  const f = ampliada ? pedido : literal
   const vista = params.get('vista') === 'grafica' ? 'grafica' : 'tabla'
   // Sin elección propia, la gráfica se agrupa según lo ya filtrado.
   const fijas = agrupacionesFijas(f)
@@ -109,16 +122,20 @@ export function Investigar() {
     return next
   })
 
-  const tabla = useTablaInvestigar(f, geo)
-  const total = useTotalInvestigar(f, geo)
-  const grafica = useGraficaInvestigar(f, geo, agrupar, medida, vista === 'grafica')
+  const tabla = useTablaInvestigar(f, geo, !probando)
+  const total = useTotalInvestigar(f, geo, !probando)
+  const grafica = useGraficaInvestigar(f, geo, agrupar, medida, vista === 'grafica' && !probando)
   const { noAplica } = armarWhere(f, geo)
 
   // ---- Caja de búsqueda con IA ----
   // En la caja queda lo buscado: la frase, o el número de proceso.
   const enLaCaja = f.q || params.get('numero') || ''
   const [borrador, setBorrador] = useState(enLaCaja)
-  useEffect(() => setBorrador(enLaCaja), [enLaCaja])
+  // Tras buscar, la caja conserva la frase escrita («hospital de Malambo»), no
+  // lo que quedó como texto («hospital»): así se corrige o se repite.
+  const recienBuscado = useRef(false)
+  useEffect(() => { if (!recienBuscado.current) setBorrador(enLaCaja) }, [enLaCaja])
+  useEffect(() => { recienBuscado.current = false }, [params])
   const [interpretando, setInterpretando] = useState(false)
   const [aviso, setAviso] = useState('')
 
@@ -139,45 +156,49 @@ export function Investigar() {
       return
     }
     setInterpretando(true)
-    try {
-      const hoy = new Date().toLocaleDateString('sv-SE')
-      const res = await fetch(`/api/buscar-ia?${new URLSearchParams({ interpretar: '1', q: limpio, d: hoy })}`)
-      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error('sin IA')
-      const ia = await res.json()
-      const catalogo = geoCat.data ?? await esperarCatalogoGeo(queryClient)
-      const lugar = resolverLugar(catalogo, soloLugaresNombrados(limpio, ia))
+    let catalogo = null
+    let agotado = false
+    // Lo que se entendió de la frase reemplaza los filtros anteriores. Se
+    // conserva la fuente, la vista y, si la frase no nombra otro, el lugar.
+    const poner = (filtros, lugar) => {
+      recienBuscado.current = true
       setParams((prev) => {
         const next = new URLSearchParams()
-        // Se conserva la fuente, la vista y el lugar; lo demás lo decide la frase.
         for (const k of ['fuente', 'vista', 'medida', 'departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
-        const poner = (k, v) => { if (v) next.set(k, Array.isArray(v) ? v.join(',') : String(v)) }
-        poner('q', ia.texto)
-        // El barrio o sector solo amplía la búsqueda en los documentos anexos,
-        // y el tema (una pregunta de juicio) solo pone un aviso.
-        poner('sector', ia.sector)
-        poner('tema', ia.tema)
-        poner('modalidad', ia.modalidad)
-        poner('tipo', ia.tipo)
-        poner('estado', ia.estados)
-        poner('valorMin', ia.valorMin)
-        poner('valorMax', ia.valorMax)
-        poner('desde', ia.fechaDesde)
-        poner('hasta', ia.fechaHasta)
+        for (const [k, v] of Object.entries(filtros)) if (v) next.set(k, v)
         // Sin fecha en la frase, todos los años: con el año en curso, «túnel
         // peatonal en Caribe Verde» daba 0 (es de 2025).
-        if (!ia.fechaDesde && !ia.fechaHasta) next.set('periodo', 'todo')
-        poner('entidad', ia.entidad)
-        poner('contratista', ia.contratista)
-        if (lugar.department) {
+        if (!filtros.desde && !filtros.hasta) next.set('periodo', 'todo')
+        if (lugar?.department) {
           next.set('departamento', lugar.department)
           if (lugar.city) next.set('ciudad', lugar.city)
           else next.delete('ciudad')
         }
         return next
       })
+    }
+    try {
+      const esperaCatalogo = geoCat.data ?? esperarCatalogoGeo(queryClient)
+      const hoy = new Date().toLocaleDateString('sv-SE')
+      const res = await fetch(`/api/buscar-ia?${new URLSearchParams({ interpretar: '1', q: limpio, d: hoy })}`)
+      agotado = res.status === 429
+      catalogo = await esperaCatalogo
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error('sin IA')
+      const ia = await res.json()
+      const lugar = resolverLugar(catalogo, soloLugaresNombrados(limpio, ia))
+      poner(filtrosDeLaIA(ia, limpio, lugar), lugar)
+      if (!catalogo && (ia.ciudad || ia.departamento)) {
+        setAviso(`No se pudo cargar la lista de municipios, así que «${ia.ciudad || ia.departamento}» no quedó como lugar: elígelo en el botón negro.`)
+      }
     } catch {
-      // Sin la IA (o fuera de producción), la frase se busca tal cual.
-      cambiar({ q: limpio, ...(f.porDefecto && { periodo: 'todo' }) })
+      // Sin la IA (o fuera de producción): el lugar que nombra la frase y el
+      // resto tal cual. Y se dice: antes parecía que no había contratos.
+      catalogo ??= geoCat.data ?? await esperarCatalogoGeo(queryClient)
+      const { lugar, filtros } = filtrosSinIA(limpio, catalogo)
+      poner(filtros, lugar)
+      setAviso(agotado
+        ? 'Hiciste varias búsquedas seguidas y el intérprete de frases necesita un descanso. Buscamos tus palabras tal cual; en un minuto vuelve a tocar «Buscar».'
+        : 'No se pudo interpretar la frase: buscamos tus palabras tal cual. Prueba con menos palabras o con los filtros.')
     } finally {
       setInterpretando(false)
     }
@@ -204,7 +225,8 @@ export function Investigar() {
         : f.desde ? `Desde el ${formatFechaCorta(f.desde)}` : `Hasta el ${formatFechaCorta(f.hasta)}`,
       quitar: { desde: '', hasta: '', periodo: 'todo' },
     },
-    f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '', sector: '', tema: '' } },
+    f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '', terminos: '', sector: '', tema: '' } },
+    ampliada && { k: 'terminos', t: `O también: ${f.terminos.join(', ')}`, quitar: { terminos: '' } },
     f.entidad && { k: 'entidad', t: `Entidad: ${limpiarNombre(f.entidad)}`, quitar: { entidad: '' } },
     f.contratista && { k: 'contratista', t: `Contratista: ${limpiarNombre(f.contratista)}`, quitar: { contratista: '' } },
     f.modalidad && { k: 'modalidad', t: etiquetaModalidad(f.modalidad), quitar: { modalidad: '' } },
@@ -293,20 +315,20 @@ export function Investigar() {
           {interpretando ? 'Interpretando…' : 'Buscar'}
         </button>
       </form>
-      {aviso && <p className="-mt-3 text-nota text-textSecondary">{aviso}</p>}
+      {aviso && <p role="status" className="-mt-2 border-l-2 border-warning pl-3 text-cuerpo leading-snug text-textPrimary">{aviso}</p>}
 
       {numero ? (
         <>
           <div className="-mt-1 flex flex-wrap items-center gap-2">
             {lugar && (
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary">
-                {lugar} primero
+              <span className="inline-flex items-center gap-1 rounded-md bg-textPrimary px-2.5 py-1.5 text-nota font-bold text-bg">
+                <Icon name="lugar" className="h-3.5 w-3.5" strokeWidth={2.2} />{lugar} primero
               </span>
             )}
             <button
               type="button"
               onClick={() => cambiar({ numero: '' })}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-nota font-semibold text-primary hover:bg-primary/20"
+              className="inline-flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5 text-nota font-semibold text-textPrimary ring-1 ring-border hover:ring-textPrimary/40"
               aria-label={`Quitar el número ${numero} y volver a la tabla`}
             >
               N.º {numero} <span aria-hidden="true">×</span>
@@ -317,17 +339,13 @@ export function Investigar() {
       ) : (<>
       {/* Filtros aplicados */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        {lugar && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-textPrimary px-2.5 py-1 text-nota font-bold text-bg">
-            <Icon name="lugar" className="h-3.5 w-3.5" strokeWidth={2.2} />{lugar}
-          </span>
-        )}
+        <SelectorLugar cambiar={cambiar} />
         {etiquetas.filter((e) => !e.rapida).map((e) => (
           <button
             key={e.k}
             type="button"
             onClick={() => cambiar(e.quitar)}
-            className="inline-flex items-center gap-2 rounded-md bg-muted px-2.5 py-1 text-left text-nota font-semibold text-textPrimary ring-1 ring-border hover:ring-textPrimary/40"
+            className="inline-flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5 text-left text-nota font-semibold text-textPrimary ring-1 ring-border hover:ring-textPrimary/40"
             aria-label={`Quitar filtro: ${e.t}`}
           >
             {e.t} <span aria-hidden="true" className="text-cuerpo leading-none text-textSecondary">×</span>
@@ -378,8 +396,10 @@ export function Investigar() {
         <PanelFiltros
           f={f}
           cambiar={cambiar}
+          total={total.isFetching ? null : totalN}
+          cerrar={() => setPanel(false)}
           // Aplicar cierra el panel y deja a la vista los resultados.
-          cerrar={() => {
+          aplicar={() => {
             irAResultados.current = true
             setPanel(false)
           }}
@@ -392,10 +412,19 @@ export function Investigar() {
         </p>
       )}
 
+      {/* La explicación, antes de la lista: debajo de 50 tarjetas no se leía. */}
+      {tema && <AvisoTema tema={tema} />}
+      {ampliada && (
+        <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
+          {exacta.data.length ? `Solo ${exacta.data.length === 1 ? 'un contrato dice' : `${exacta.data.length} contratos dicen`}` : 'Ningún contrato dice'} «{f.q}» tal cual,
+          así que sumamos otras formas de nombrarlo. Quita la etiqueta «O también» si no te sirven.
+        </p>
+      )}
+
       {/* Resumen y controles */}
       <div ref={arribaTabla} className="scroll-mt-20 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-border pt-4">
         <p className="m-0 text-lectura">
-          {total.isLoading ? (
+          {total.isPending ? (
             <span className="text-textSecondary">
               Contando…{f.q && !geo.city && (f.desde
                 ? ' Con texto puede tardar unos 20 segundos; la tabla no espera al conteo.'
@@ -449,7 +478,8 @@ export function Investigar() {
         <>
           <TablaPrincipal
             filas={filas}
-            cargando={tabla.isLoading}
+            // Las filas de la consulta anterior solo sirven de relleno si hay alguna.
+            cargando={tabla.isPending || (tabla.isPlaceholderData && !filas.length)}
             error={tabla.isError}
             reintentar={() => tabla.refetch()}
             actualizando={tabla.isFetching && !tabla.isLoading}
@@ -494,11 +524,10 @@ export function Investigar() {
         />
       )}
 
-      {(f.q || sector || tema) && (
+      {(f.q || sector) && (
         <MasDeLaBusqueda
           f={f}
           sector={sector}
-          tema={tema}
           geo={geo}
           lugar={lugar}
           totalN={totalN}
@@ -519,7 +548,8 @@ export function Investigar() {
         <br />
         La caja de búsqueda entiende frases: una IA convierte «obras en Soledad de más de 500 millones» en filtros
         (tipo, lugar, valor), que aparecen como etiquetas que se pueden quitar. Lo que queda de texto se busca en el
-        objeto del contrato. La IA nunca decide qué contrato mostrar, solo cómo filtrar.
+        objeto del contrato y en el nombre del contratista. Si con un lugar elegido menos de cinco contratos dicen la
+        frase, se suman otras formas de nombrar lo mismo que propone la IA, y la página lo avisa. La IA nunca decide qué contrato mostrar, solo cómo filtrar.
         <br />
         <br />
         Con texto, debajo de la tabla se suma lo que ella no alcanza a ver: los contratos cuyos{' '}
@@ -581,114 +611,6 @@ function BotonPagina({ children, disabled, onClick, etiqueta }) {
     >
       {children}
     </button>
-  )
-}
-
-function PanelFiltros({ f, cambiar, cerrar }) {
-  const [entidad, setEntidad] = useState(f.entidad)
-  const [contratista, setContratista] = useState(f.contratista)
-  const [vMin, setVMin] = useState(f.valorMin ? String(Number(f.valorMin) / 1e6) : '')
-  const [vMax, setVMax] = useState(f.valorMax ? String(Number(f.valorMax) / 1e6) : '')
-  const campo = 'w-full rounded-lg bg-bg px-3 py-2 text-cuerpo ring-1 ring-border focus:ring-2 focus:ring-primary focus:outline-none'
-  const rotulo = 'block text-nota text-textSecondary mb-1'
-  const aplicarTexto = () => cambiar({
-    entidad: entidad.trim(),
-    contratista: contratista.trim(),
-    valorMin: vMin ? String(Math.round(Number(vMin) * 1e6)) : '',
-    valorMax: vMax ? String(Math.round(Number(vMax) * 1e6)) : '',
-  })
-  return (
-    <form
-      className="rounded-xl bg-bg p-5 shadow-[0_0_0_1px_rgb(var(--c-border)/0.8),5px_6px_16px_-6px_rgb(0_0_0/0.18)]"
-      onSubmit={(e) => { e.preventDefault(); aplicarTexto(); cerrar() }}
-    >
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-3">
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-warning/15 text-warning"><Icon name="documento" className="h-4 w-4" /></span>El contrato
-          </legend>
-          <div className="space-y-3">
-<label className="block"><span className={rotulo}>Modalidad</span>
-          <select className={campo} value={f.modalidad} onChange={(e) => cambiar({ modalidad: e.target.value })}>
-            <option value="">Todas</option>
-            {MODALIDADES.map((m) => <option key={m} value={m}>{etiquetaModalidad(m)}</option>)}
-          </select>
-        </label>
-<label className="block"><span className={rotulo}>Tipo de contrato</span>
-          <select className={campo} value={f.tipo} onChange={(e) => cambiar({ tipo: e.target.value })}>
-            <option value="">Todos</option>
-            {TIPOS_CONTRATO.map((m) => <option key={m} value={m}>{etiquetaTipo(m)}</option>)}
-          </select>
-        </label>
-<label className="block"><span className={rotulo}>Estado</span>
-          <select className={campo} value={f.estados[0] || ''} onChange={(e) => cambiar({ estado: e.target.value })}>
-            <option value="">Válidos (sin cancelados)</option>
-            {ESTADOS_CONTRATO.map((m) => <option key={m} value={m}>{etiquetaEstado(m)}</option>)}
-          </select>
-        </label>
-<label className="block"><span className={rotulo}>Qué se compra</span>
-          <select className={campo} value={f.segmento} onChange={(e) => cambiar({ segmento: e.target.value })}>
-            <option value="">Todas las categorías</option>
-            {f.segmento && !SEGMENTOS[f.segmento] && <option value={f.segmento}>Categoría UNSPSC {f.segmento}</option>}
-            {CATEGORIAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-          </select>
-        </label>
-          </div>
-        </fieldset>
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-primary"><Icon name="edificio" className="h-4 w-4" /></span>Quién contrata y quién recibe
-          </legend>
-          <div className="space-y-3">
-<label className="block"><span className={rotulo}>Entidad (contiene)</span>
-          <input className={campo} value={entidad} onChange={(e) => setEntidad(e.target.value)} placeholder="ICBF, Gobernación…" />
-        </label>
-<label className="block"><span className={rotulo}>Nivel de la entidad</span>
-          <select className={campo} value={f.nivel} onChange={(e) => cambiar({ nivel: e.target.value })}>
-            <option value="">Todos</option>
-            <option value="territorial">Territorial (alcaldías, gobernaciones…)</option>
-            <option value="nacional">Nacional (ministerios, INVÍAS…)</option>
-          </select>
-        </label>
-<label className="block"><span className={rotulo}>Contratista o NIT</span>
-          <input className={campo} value={contratista} onChange={(e) => setContratista(e.target.value)} placeholder="Nombre o documento" />
-        </label>
-          </div>
-        </fieldset>
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-3 flex items-center gap-2.5 p-0 text-cuerpo font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-success/15 text-success"><Icon name="billete" className="h-4 w-4" /></span>Cuándo y cuánto
-          </legend>
-          <div className="space-y-3">
-<div className="grid grid-cols-2 gap-2">
-<label className="block"><span className={rotulo}>Firmado desde</span>
-            <input type="date" className={campo} value={f.porDefecto ? '' : f.desde} onChange={(e) => cambiar({ desde: e.target.value, periodo: e.target.value ? '' : 'todo' })} />
-          </label>
-<label className="block"><span className={rotulo}>Hasta</span>
-            <input type="date" className={campo} value={f.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} />
-          </label>
-</div>
-<label className="block"><span className={rotulo}>Prórrogas</span>
-          <select className={campo} value={f.prorroga} onChange={(e) => cambiar({ prorroga: e.target.value })}>
-            <option value="">Con o sin prórroga</option>
-            <option value="si">Con prórroga</option>
-          </select>
-        </label>
-<div className="grid grid-cols-2 gap-2">
-<label className="block"><span className={rotulo}>Valor mín. (millones)</span>
-            <input inputMode="numeric" className={campo} value={vMin} onChange={(e) => setVMin(e.target.value.replace(/[^\d.]/g, ''))} />
-          </label>
-<label className="block"><span className={rotulo}>Máx. (millones)</span>
-            <input inputMode="numeric" className={campo} value={vMax} onChange={(e) => setVMax(e.target.value.replace(/[^\d.]/g, ''))} />
-          </label>
-</div>
-          </div>
-        </fieldset>
-      </div>
-      <button type="submit" className="mt-5 min-h-[42px] w-full rounded-full bg-primary px-8 text-cuerpo font-bold text-bg sm:w-auto">
-        Aplicar
-      </button>
-    </form>
   )
 }
 

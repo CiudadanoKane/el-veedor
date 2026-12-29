@@ -41,7 +41,11 @@ export function ResultadosWeb({ consulta }) {
 
       {query.isError && (
         <p className="text-cuerpo text-textSecondary">
-          No se pudo buscar en la prensa ahora. Los contratos de arriba no dependen de esto.
+          {query.error?.estado === 429
+            ? 'Hiciste varias búsquedas seguidas y la de prensa necesita un descanso: espera un minuto.'
+            : 'No se pudo buscar en la prensa ahora.'}{' '}
+          Los contratos de arriba no dependen de esto.{' '}
+          <button type="button" onClick={() => query.refetch()} className="font-semibold text-primary enlace-sutil">Reintentar</button>
         </p>
       )}
 
