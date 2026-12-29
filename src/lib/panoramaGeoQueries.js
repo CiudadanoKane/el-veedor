@@ -1,5 +1,5 @@
 import { ABIERTO_SOQL, HOY } from './constants.js'
-import { haceDias, soloContratosValidos, SIN_EVIDENCIA_DE_TERMINADO } from './soql.js'
+import { haceDias, soloContratosValidos, SIN_EVIDENCIA_DE_TERMINADO, NO_ES_CREDITO } from './soql.js'
 import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 
 // Las dos consultas geográficas del Panorama: el mapa por departamento y la
@@ -32,6 +32,7 @@ export function condicionVencido(ejec) {
     ` AND fecha_de_fin_del_contrato >= '${haceDias(180)}'` +
     ` AND fecha_de_fin_del_contrato < '${HOY()}T00:00:00'` +
     ` AND fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato` +
+    ` AND ${NO_ES_CREDITO}` +
     ` AND ${SIN_EVIDENCIA_DE_TERMINADO}`
   )
 }

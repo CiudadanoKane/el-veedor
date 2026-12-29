@@ -1,4 +1,5 @@
 import { ABIERTO_SOQL, HOY, CUANTIA_IMPOSIBLE } from './constants.js'
+import { TIPO_CREDITO_PUBLICO } from './catalogos.js'
 import { departamentoSecop1, municipiosSecop1 } from './lugaresSecop1.js'
 import { TODOS_LOS_CEROS_DE_MAS } from './cerosDeMas.js'
 
@@ -89,9 +90,17 @@ export function rangoFecha(campo, desde, hasta) {
 // Nación) hacían que la portada mostrara $20.063 billones en riesgo, el 2.241%
 // del comprometido. Sin ellos: $48,6 billones, 5,5%. La versión de SECOP I
 // (moraConditionsSecop1) ya lo tenía.
+//
+// Los créditos con bancos tampoco entran (dic 2026): un préstamo no se factura
+// ni se entrega, y su «fecha de fin» no dice que algo esté atrasado.
+export const ES_CREDITO = `tipo_de_contrato = '${TIPO_CREDITO_PUBLICO}'`
+export const NO_ES_CREDITO = `(tipo_de_contrato IS NULL OR NOT (${ES_CREDITO}))`
+export const NO_ES_CREDITO_SECOP1 = `(tipo_de_contrato IS NULL OR tipo_de_contrato != 'Crédito')`
+
 export function moraConditions() {
   return [
     ABIERTO_SOQL,
+    NO_ES_CREDITO,
     `fecha_de_fin_del_contrato >= '2000-01-01T00:00:00'`,
     `fecha_de_fin_del_contrato < '${HOY()}T00:00:00'`,
     `fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato`,
@@ -578,6 +587,7 @@ export function moraConditionsSecop1() {
   return [
     soloContratosValidosSecop1(),
     `estado_del_proceso = 'Celebrado'`,
+    NO_ES_CREDITO_SECOP1,
     `fecha_fin_ejec_contrato >= '2000-01-01T00:00:00'`,
     `fecha_fin_ejec_contrato < '${HOY()}T00:00:00'`,
     `fecha_fin_ejec_contrato >= fecha_ini_ejec_contrato`,

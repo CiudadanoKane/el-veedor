@@ -282,7 +282,8 @@ export function Transparencia() {
               Hasta diciembre de 2026 solo contábamos los que estaban "En ejecución". Faltaban
               muchos: cuando a un contrato le cambian el plazo o el valor, SECOP lo pasa a
               "Modificado", y son sobre todo las obras grandes. Los suspendidos van aparte,
-              porque su plazo está detenido.
+              porque su plazo está detenido. Los créditos con bancos no cuentan: un préstamo
+              no se factura ni se entrega.
             </p>
             <p>
               Esa última condición excluye los contratos con pago registrado del 100%: si

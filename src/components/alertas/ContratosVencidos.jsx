@@ -273,7 +273,8 @@ export function ContratosVencidos() {
         certeza se ejecutó, aunque nadie actualizara el estado. Son más de 30 mil casos menos
         solo en el tramo reciente. El razonamiento es asimétrico a propósito: un pago
         completo sí prueba que terminó, pero la <em>ausencia</em> de datos de pago no
-        prueba lo contrario, porque ese campo está muy incompleto.
+        prueba lo contrario, porque ese campo está muy incompleto. Tampoco se cuentan los créditos
+        con bancos: un préstamo no se factura ni se entrega.
         <br />
         <br />
         <strong>«Ya facturaron todo»</strong> son los que tienen facturado al menos el 99% de su

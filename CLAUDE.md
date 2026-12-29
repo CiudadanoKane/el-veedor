@@ -157,6 +157,7 @@ decide y después se explica. Son datos copiados a mano: revisarlos cada cierto 
 **Contrato abierto** = `ESTADOS_ABIERTOS` (`constants.js`): En ejecución, Modificado, Prorrogado y
 cedido. Vencidos, plazo vigente, mapa, ciudades, categorías y Errores usan `ABIERTO_SOQL`; no
 escribir `estado_contrato = 'En ejecución'` a mano. Suspendido va aparte.
+Los créditos con bancos (`NO_ES_CREDITO`, en `soql.js`) no cuentan como vencidos.
 
 **Facturado, no pagado** (`src/lib/facturado.js`): `valor_facturado` incluye lo pagado y muchas
 entidades aprueban facturas sin registrar el pago. `valor_pendiente_de_ejecucion` es valor menos

@@ -8,11 +8,10 @@ import { ABIERTO_SOQL, HOY } from './constants.js'
 import {
   whereFromFilters, buildWhere, moraConditions, soloContratosValidos, RANGOS_VENCIMIENTO,
   esc, soloContratosValidosSecop1, whereFromFiltrosSecop1, VALOR_SECOP1_SOQL, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
-  RANGOS_VENCIMIENTO_SECOP1,
+  RANGOS_VENCIMIENTO_SECOP1, ES_CREDITO, NO_ES_CREDITO,
 } from './soql.js'
 import { documentoIdentifica } from './identidad.js'
 import { MODALIDAD_SIN_COMPETENCIA_SECOP1 } from './catalogosSecop1.js'
-import { TIPO_CREDITO_PUBLICO } from './catalogos.js'
 import { FACTURO_TODO, FACTURADO_SOQL } from './facturado.js'
 
 // Modalidades donde no hubo concurso: el Estado escoge al contratista
@@ -27,8 +26,8 @@ export const MODALIDADES_SIN_COMPETENCIA =
 // contratos por $18,9 billones, que subían el "% del valor sin concurso" del
 // país de 42,8% a 44,0% (nov 2026). La tarjeta los saca del numerador y de la
 // base; `creditos` y `v_creditos` viajan aparte para restarlos de la base.
-const ES_CREDITO = `tipo_de_contrato = '${esc(TIPO_CREDITO_PUBLICO)}'`
-export const NO_ES_CREDITO = `(tipo_de_contrato IS NULL OR NOT (${ES_CREDITO}))`
+// La condición vive en soql.js, que también la usa para los vencidos.
+export { NO_ES_CREDITO }
 export const DIRECTA_SIN_CREDITOS = `${MODALIDADES_SIN_COMPETENCIA} AND ${NO_ES_CREDITO}`
 
 export function soqlGenerales(filters) {

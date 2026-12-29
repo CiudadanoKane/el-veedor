@@ -129,4 +129,9 @@ describe('contratos abiertos', () => {
     for (const e of ['En ejecución', 'Modificado', 'cedido']) expect(estado).toContain(`'${e}'`)
     expect(estado).not.toContain('Suspendido')
   })
+
+  it('un crédito con un banco no cuenta como contrato vencido', () => {
+    expect(moraConditions().join(' ')).toContain("tipo_de_contrato = 'Operaciones de Crédito Público'")
+    expect(moraConditionsSecop1().join(' ')).toContain("tipo_de_contrato != 'Crédito'")
+  })
 })

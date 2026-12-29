@@ -40,6 +40,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DATASETS, ESTADOS_ABIERTOS } from '../src/lib/constants.js'
+import { TIPO_CREDITO_PUBLICO } from '../src/lib/catalogos.js'
 import {
   esc, buildWhere, soloContratosValidos,
   soloContratosValidosSecop1, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
@@ -87,6 +88,7 @@ const MODALIDADES_DIRECTAS = new Set(['Contratación directa', 'Contratación Di
 // Idéntica a condicionVencido() en panoramaGeoQueries.js.
 function esVencido(f, desde, hoy) {
   if (!ESTADOS_ABIERTOS.includes(f.estado_contrato)) return false
+  if (f.tipo_de_contrato === TIPO_CREDITO_PUBLICO) return false
   const fin = f.fecha_de_fin_del_contrato
   const inicio = f.fecha_de_inicio_del_contrato
   if (!fin || !inicio) return false
@@ -125,7 +127,7 @@ async function escanear() {
     const filas = await consultar(
       DATASETS.CONTRATOS,
       `SELECT id_contrato, codigo_de_categoria_principal, valor_del_contrato, valor_pagado,
-              modalidad_de_contratacion, dias_adicionados, estado_contrato,
+              modalidad_de_contratacion, dias_adicionados, estado_contrato, tipo_de_contrato,
               fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato
        ${buildWhere(condiciones)}
        ORDER BY id_contrato
