@@ -107,6 +107,9 @@ function Perfil({ perfil, refNacional, pais }) {
   const pctValorDirecta = perfil.valorBaseCompetencia > 0 ? (perfil.valorSinCompetencia / perfil.valorBaseCompetencia) * 100 : null
   const detalleContratos = `${perfil.sinCompetencia.toLocaleString('es-CO')} de ${perfil.baseCompetencia.toLocaleString('es-CO')}`
   const detalleDinero = `${formatCOPCorto(perfil.valorSinCompetencia)} de ${formatCOPCorto(perfil.valorBaseCompetencia)}`
+  // Nunca menos que lo pagado: el tope por contrato podría dejarlo por debajo.
+  const facturado = Math.max(perfil.valorFacturado || 0, perfil.valorPagado || 0)
+  const pctFacturado = perfil.valorSecop2 > 0 ? Math.min(100, (facturado / perfil.valorSecop2) * 100) : null
   const pctPagado = perfil.valorSecop2 > 0 ? Math.min(100, (perfil.valorPagado / perfil.valorSecop2) * 100) : null
   // El año en curso va incompleto: se deja fuera, como en el Panorama.
   const anios = perfil.porAnio.filter((a) => Number(a.anio) < new Date().getFullYear()).slice(-5).map((a) => ({ anio: String(a.anio), v2: a.valor, v1: 0 }))
@@ -170,14 +173,20 @@ function Perfil({ perfil, refNacional, pais }) {
               ) : pctPagado != null && (
                 <>
                   <div className="flex justify-between gap-3 text-cuerpo">
-                    <span>Pagado</span>
+                    <span>Facturado</span>
+                    <span className="font-bold tabular-nums">{formatCOPCorto(facturado)}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 text-cuerpo">
+                    <span>Con pago registrado</span>
                     <span className="font-bold tabular-nums">{formatCOPCorto(perfil.valorPagado)}</span>
                   </div>
-                  <div className="relative h-3 bg-surface rounded-full mt-1" aria-hidden="true">
+                  <div className="relative h-3 bg-surface rounded-full mt-1.5" aria-hidden="true">
+                    <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary/35" style={{ width: `${Math.max(pctFacturado, 0.8)}%` }} />
                     <div className="crecer absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${Math.max(pctPagado, 0.8)}%` }} />
                   </div>
                   <Leyenda>
-                    <b>{formatPct(pctPagado, 0)}</b> de lo comprometido en SECOP II tiene pago registrado.
+                    Se ha facturado <b>{formatPct(pctFacturado, 0)}</b> de lo contratado en SECOP II
+                    {facturado > 0 && <>, y <b>{formatPct((perfil.valorPagado / facturado) * 100, 0)}</b> de eso tiene pago registrado. Si es poco, puede que falte el registro y no el pago</>}.
                   </Leyenda>
                 </>
               )}

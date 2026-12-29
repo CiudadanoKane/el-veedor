@@ -54,7 +54,7 @@ export function BarraFiltro({ partes, valor, onChange, todos }) {
           />
         ) : null))}
       </div>
-      <div className="mt-1.5 grid grid-cols-3 gap-1 text-nota">
+      <div className={`mt-1.5 grid gap-1 text-nota ${partes.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {partes.map((p) => (
           <button
             key={p.k}

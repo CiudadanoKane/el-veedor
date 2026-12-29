@@ -1,7 +1,7 @@
 import { ContractDetail } from '../ui/ContractDetail'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { TipoContrato } from '../ui/TipoContrato'
-import { Actor, Estado, Modalidad } from './PiezasContrato'
+import { Actor, Estado, Facturado, Modalidad } from './PiezasContrato'
 import { formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 import { limpiarTexto } from '../../lib/textoVisible'
 
@@ -20,6 +20,7 @@ export function TarjetasContratos({ filas, abierto, abrir, nota }) {
                 <b className="whitespace-nowrap font-display text-[1.6rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums text-primary">{formatCOPCorto(r.contractValue)}</b>
                 <span className="shrink-0 text-nota tabular-nums text-textSecondary">{formatFechaCorta(r.signDate)}</span>
               </div>
+              <Facturado fila={r} />
               <p className="m-0 mt-1.5 line-clamp-3 text-cuerpo leading-snug">
                 <TipoContrato tipo={r.contractType} objeto={r.description} />{limpiarTexto(r.description)}
               </p>

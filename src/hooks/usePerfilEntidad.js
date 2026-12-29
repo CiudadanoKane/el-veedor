@@ -11,6 +11,7 @@ import { ERRORES, INCOMPLETOS } from './useCalidadDatos'
 import { valorMasFrecuente, documentoIdentifica } from '../lib/identidad'
 import { condicionEntidadSecop1 } from '../lib/entidadesSecop1'
 import { TIPO_CREDITO_PUBLICO } from '../lib/catalogos'
+import { FACTURADO_SOQL } from '../lib/facturado'
 import { periodoValido, firmaSana } from '../lib/periodo'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
@@ -203,7 +204,7 @@ async function cargarSecop2(nombre) {
       socrataQuery(
         DS,
         `SELECT count(id_contrato) as n, sum(valor_del_contrato) as valor,
-                sum(valor_pagado) as pagado,
+                sum(valor_pagado) as pagado, sum(${FACTURADO_SOQL}) as facturado,
                 count(distinct documento_proveedor) as contratistas,
                 min(fecha_de_firma) as desde, max(fecha_de_firma) as hasta,
                 sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia,
@@ -340,6 +341,7 @@ function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
     valorTotal: numero(g.valor) + numero(g1.valor),
     // SECOP I no reporta ejecución financiera: "Pagado" solo cubre SECOP II.
     valorPagado: numero(g.pagado),
+    valorFacturado: numero(g.facturado),
     valorSecop2: numero(g.valor),
     // SECOP II si la entidad tiene contratos ahí: sumar las dos fuentes contaría
     // dos veces a quien está en ambas (INDER Medellín: 9.324 contra 7.148 reales)

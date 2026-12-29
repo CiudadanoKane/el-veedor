@@ -13,6 +13,7 @@ import {
 import { documentoIdentifica } from './identidad.js'
 import { MODALIDAD_SIN_COMPETENCIA_SECOP1 } from './catalogosSecop1.js'
 import { TIPO_CREDITO_PUBLICO } from './catalogos.js'
+import { FACTURO_TODO, FACTURADO_SOQL } from './facturado.js'
 
 // Modalidades donde no hubo concurso: el Estado escoge al contratista
 // directamente. Es la vía legítima en muchos casos (servicios profesionales,
@@ -59,15 +60,22 @@ export function soqlPorEstado(filters) {
           ${where} GROUP BY estado_contrato ORDER BY n DESC LIMIT 20`
 }
 
+// Cuántos vencidos de cada tramo ya facturaron todo: lo más probable es que
+// solo falte cerrar su registro.
+export const soqlFacturaronTodo = () => ['recientes', 'medios', 'antiguos']
+  .map((r) => `sum(case(${[FACTURO_TODO, ...RANGOS_VENCIMIENTO[r]].join(' AND ')}, 1, true, 0)) as fact_${r}`)
+  .join(', ')
+
 export function soqlMora(filters) {
   const where = buildWhere(whereFromFilters(filters, moraConditions()))
   const condicion = (rango) => RANGOS_VENCIMIENTO[rango].join(' AND ')
-  // El riesgo de la tarjeta es solo el de los recientes: dos tercios del
-  // pendiente total ($33 de $49 billones, nov 2026) son contratos vencidos hace
-  // más de un año, casi siempre registros que nadie cerró.
+  // La plata de la tarjeta es solo la de los recientes: la mayor parte del
+  // total son contratos vencidos hace más de un año, casi siempre registros que
+  // nadie cerró. Y es lo que falta por FACTURAR (v_recientes − f_recientes), no
+  // `valor_pendiente_de_ejecucion`, que es valor menos pagado (ver facturado.js).
   return `SELECT count(id_contrato) as total,
-                 sum(valor_pendiente_de_ejecucion) as riesgo,
-                 sum(case(${condicion('recientes')}, valor_pendiente_de_ejecucion, true, 0)) as riesgo_recientes,
+                 ${soqlFacturaronTodo()},
+                 sum(case(${condicion('recientes')} AND valor_facturado > 0, ${FACTURADO_SOQL}, true, 0)) as f_recientes,
                  sum(case(${condicion('recientes')}, valor_del_contrato, true, 0)) as v_recientes,
                  sum(case(${condicion('recientes')}, 1, true, 0)) as recientes,
                  sum(case(${condicion('medios')}, 1, true, 0)) as medios,

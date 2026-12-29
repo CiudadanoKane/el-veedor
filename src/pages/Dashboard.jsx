@@ -125,7 +125,7 @@ function indicadores({ generales, mora, ejecucion, cierre }) {
     directa: pct(g?.directa, g?.totalCompetencia),
     valorDirecta: pct(g?.valorDirecta, g?.valorCompetencia),
     recientes,
-    riesgo: mora.data?.riesgoRecientes != null ? pct(mora.data.riesgoRecientes, baseRiesgo) : null,
+    riesgo: mora.data?.sinFacturarRecientes != null ? pct(mora.data.sinFacturarRecientes, baseRiesgo) : null,
     cierre: cierre.data?.total ? pct(cierre.data.completo, cierre.data.total) : null,
   }
 }
@@ -529,7 +529,7 @@ export function Dashboard() {
                 clave: e.entidad,
                 label: e.entidad,
                 valor: e.n,
-                secundario: `${formatCOP(e.riesgo)} sin ejecutar`,
+                secundario: `${formatCOP(e.sinFacturar)} sin facturar`,
               }))}
             />
           )}
@@ -539,20 +539,19 @@ export function Dashboard() {
 
     riesgo: (
       <Detalle
-        titulo="¿Cuánto se ejecutó de los contratos vencidos hace poco?"
-        intro="El pago reportado es la mejor pista sobre si un contrato realmente avanzó."
+        titulo="¿Cuánto se facturó de los contratos vencidos hace poco?"
+        intro="Lo facturado es la mejor pista sobre si un contrato avanzó: incluye lo pagado y las facturas aprobadas que aún no tienen pago registrado."
         metodologia={
           <>
-            Comparamos <code>valor_pagado</code> contra <code>valor_del_contrato</code>{' '}
+            Comparamos <code>valor_facturado</code> contra <code>valor_del_contrato</code>{' '}
             en los contratos que vencieron en los últimos 6 meses, los mismos de la
             tarjeta. Los vencidos hace más tiempo quedan fuera: casi siempre son contratos
-            terminados cuyo registro nadie cerró. <strong>Advertencia importante:</strong>{' '}
-            el campo de pago está muy incompleto en SECOP — incluso entre contratos en estado
-            "Cerrado", <strong>uno de cada tres reporta $0 pagado</strong>, lo cual es imposible
-            en la práctica. Por eso el tercer grupo se llama <em>"sin registro de
-            pago"</em> y no <em>"no pagado"</em>: la ausencia de dato no es evidencia
-            de que no hubo desembolso. Los contratos con el pago completo no aparecen:
-            ya terminaron, y por eso no cuentan como vencidos.
+            terminados cuyo registro nadie cerró. «Ya facturó todo» es el 99% o más del valor.{' '}
+            <strong>Advertencia importante:</strong> no es avance de obra, porque puede incluir
+            anticipos, y muchas entidades no registran las facturas. Por eso el tercer grupo se
+            llama <em>"sin facturas registradas"</em>: la ausencia de dato no prueba que no se
+            facturó, y no sirve para comparar ciudades. Los contratos con el pago completo no
+            aparecen: ya terminaron, y por eso no cuentan como vencidos.
           </>
         }
       >
@@ -561,18 +560,25 @@ export function Dashboard() {
             <ListaBarra
               items={[
                 {
+                  clave: 'completa',
+                  label: 'Ya facturó todo',
+                  valor: data.completa,
+                  color: 'rgb(var(--c-success))',
+                  nota: 'Lo más probable es que solo falte cerrar el registro',
+                },
+                {
                   clave: 'parcial',
-                  label: 'Con pago parcial registrado',
+                  label: 'Facturó una parte',
                   valor: data.parcial,
                   color: 'rgb(var(--c-warning))',
-                  nota: 'Quedó dinero sin desembolsar: obra o servicio a medias',
+                  nota: 'Puede ser un retraso, o un contrato que terminó costando menos',
                 },
                 {
                   clave: 'sinDato',
-                  label: 'Sin registro de pago',
+                  label: 'Sin facturas registradas',
                   valor: data.sinDato,
                   color: 'rgb(var(--c-text-soft))',
-                  nota: 'La entidad no reportó pagos. No significa que no se pagó',
+                  nota: 'No significa que no se facturó: muchas entidades no lo registran',
                 },
               ]}
             />
@@ -954,7 +960,7 @@ function PanoramaPorPreguntas({
           pregunta="¿Se cumplen los plazos?"
           tono="danger"
           icono="reloj"
-          pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se pagó')}</>}
+          pie={<>{enlace('vencidos', 'Cuánto llevan vencidos')}{enlace('riesgo', 'Cuánto se facturó')}</>}
         >
           {aqui.recientes != null ? (
             <>
@@ -965,9 +971,14 @@ function PanoramaPorPreguntas({
                 etiqueta={<FrenteAlPais valor={aqui.recientes} pais={nacional?.recientes} />}
               />
               <DiezCuadros valor={aqui.recientes} />
-              {mora.data?.riesgoRecientes != null && (
+              {mora.data?.sinFacturarRecientes != null && (
                 <p className="mt-3 text-cuerpo [&_b]:font-bold">
-                  <b className="text-danger text-[1.375rem] tracking-[-0.02em]">{formatCOPCorto(mora.data.riesgoRecientes)}</b> sin ejecutar en esos contratos.
+                  <b className="text-danger text-[1.375rem] tracking-[-0.02em]">{formatCOPCorto(mora.data.sinFacturarRecientes)}</b> sin facturar en esos contratos.
+                </p>
+              )}
+              {mora.data?.facturaronTodo && (
+                <p className="mt-1 text-cuerpo [&_b]:font-bold">
+                  <b className="tabular-nums">{mora.data.facturaronTodo.recientes.toLocaleString('es-CO')}</b> de los {mora.data.recientes.toLocaleString('es-CO')} ya facturaron todo: quizá solo falta cerrarlos.
                 </p>
               )}
               {mora.data && <AntiguedadVencidos d={mora.data} />}

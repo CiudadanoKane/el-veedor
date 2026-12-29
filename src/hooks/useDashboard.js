@@ -6,6 +6,8 @@ import {
 } from '../lib/soql'
 import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1, MODALIDADES_SIN_COMPETENCIA, NO_ES_CREDITO } from '../lib/dashboardQueries'
 import { repetidosDelAmbito } from '../lib/repetidosSecop1'
+import { FACTURO_TODO, FALTA_FACTURAR, FACTURADO_SOQL } from '../lib/facturado'
+import { leerFacturaronTodo } from './useMora'
 import { useCategorias } from './useCategorias'
 import { useRepetidosSecop1 } from './useSectorNacional'
 
@@ -213,34 +215,28 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
     return { lista, enEjecucion }
   })
 
-  // Ejecución financiera de los contratos con plazo vencido. Es la evidencia
-  // más dura disponible... pero el campo valor_pagado está muy incompleto:
-  // incluso contratos "Cerrado" reportan $0 en un 34% de los casos. Por eso
-  // separamos "sin registro de pago" de "no se pagó": no son lo mismo.
+  // Cuánto han facturado los vencidos hace poco, en una sola consulta. Lo
+  // facturado y no lo pagado: ver facturado.js. "Sin facturas registradas" va
+  // aparte porque la ausencia del dato no prueba que no se facturó.
   const ejecucionVencidos = useQuery({
     queryKey: ['dash', 'ejecucion', filters],
     enabled: abiertas.has('riesgo'),
-    queryFn: async () => {
-      const contar = async (extra) => {
-        const where = buildWhere(
-          whereFromFilters(filters, [
-            ...moraConditions(),
-            // Los mismos de la tarjeta: vencidos en los últimos 6 meses.
-            ...RANGOS_VENCIMIENTO.recientes,
-            'valor_del_contrato > 0',
-            ...extra,
-          ]),
-        )
-        const rows = await socrataQuery(DS, `SELECT count(id_contrato) as n ${where} LIMIT 1`)
-        return parseInt(rows[0]?.n ?? 0, 10)
-      }
-      // No hay fila de "pago completo": moraConditions() ya los excluye, porque
-      // quien recibió el pago total ya terminó.
-      const [parcial, sinDato] = await Promise.all([
-        contar(['valor_pagado > 0', 'valor_pagado < valor_del_contrato']),
-        contar(['valor_pagado = 0']),
-      ])
-      return { parcial, sinDato }
+    queryFn: () => {
+      const where = buildWhere(
+        whereFromFilters(filters, [
+          ...moraConditions(),
+          // Los mismos de la tarjeta: vencidos en los últimos 6 meses.
+          ...RANGOS_VENCIMIENTO.recientes,
+          'valor_del_contrato > 0',
+        ]),
+      )
+      return socrataQuery(DS, `SELECT count(id_contrato) as total,
+        sum(case(${FACTURO_TODO}, 1, true, 0)) as completa,
+        sum(case(valor_facturado > 0 AND ${FALTA_FACTURAR}, 1, true, 0)) as parcial ${where} LIMIT 1`)
+    },
+    select: ([r = {}]) => {
+      const [total, completa, parcial] = [r.total, r.completa, r.parcial].map((x) => Number(x) || 0)
+      return { completa, parcial, sinDato: total - completa - parcial }
     },
   })
 
@@ -257,10 +253,12 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
     const recientesSecop1 = n(g1.venc_recientes)
     return {
       total: n(r.total),
-      riesgo: parseFloat(r.riesgo ?? 0),
       // null y no 0 si la respuesta es de antes de estos campos (el Panorama
-      // nacional guardado): un 0 se leería como «nada en riesgo».
-      riesgoRecientes: r.riesgo_recientes != null ? parseFloat(r.riesgo_recientes) : null,
+      // nacional guardado): un 0 se leería como «nada por facturar».
+      sinFacturarRecientes: r.f_recientes != null
+        ? Math.max(0, parseFloat(r.v_recientes ?? 0) - parseFloat(r.f_recientes))
+        : null,
+      facturaronTodo: leerFacturaronTodo(r),
       valorRecientes: r.v_recientes != null ? parseFloat(r.v_recientes) : null,
       recientes: n(r.recientes),
       medios: n(r.medios),
@@ -281,14 +279,14 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
       const where = buildWhere(whereFromFilters(filters, moraConditions()))
       return socrataQuery(
         DS,
-        `SELECT nombre_entidad, count(id_contrato) as n, sum(valor_pendiente_de_ejecucion) as riesgo ${where} GROUP BY nombre_entidad ORDER BY n DESC LIMIT 10`,
+        `SELECT nombre_entidad, count(id_contrato) as n, sum(valor_del_contrato) as v, sum(${FACTURADO_SOQL}) as f ${where} GROUP BY nombre_entidad ORDER BY n DESC LIMIT 10`,
       )
     },
     select: (rows) =>
       rows.map((r) => ({
         entidad: r.nombre_entidad,
         n: parseInt(r.n, 10),
-        riesgo: parseFloat(r.riesgo ?? 0),
+        sinFacturar: Math.max(0, parseFloat(r.v ?? 0) - parseFloat(r.f ?? 0)),
       })),
   })
 

@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { SecopLink } from './SecopLink'
 import { NoticiasContrato } from './NoticiasContrato'
 import { PeticionContrato } from './Peticion'
+import { facturacion } from '../../lib/facturado'
 import { DOCUMENTOS_SIN_IDENTIDAD } from '../../lib/identidad'
 import { ModificationHistory } from './ModificationHistory'
 import { TerminoConAyuda } from './Ayuda'
@@ -172,9 +173,9 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
 }
 
 // Barra de la plata del contrato, autocontenida: el valor completo partido en
-// pagado, facturado sin pagar y sin facturar. Debajo, dos rieles finos: el
-// anticipo (desde la izquierda) y lo que SECOP reporta pendiente por ejecutar
-// (desde la derecha). Cada tramo dice su cifra en la leyenda.
+// con pago registrado, facturado sin pago registrado y sin facturar. Debajo, un
+// riel fino para el anticipo. El «pendiente de ejecución» de SECOP no va: es
+// valor menos pagado. Cada tramo dice su cifra en la leyenda.
 function BarraPlata({ c }) {
   const v = c.contractValue
   if (!(v > 0)) return null
@@ -183,11 +184,10 @@ function BarraPlata({ c }) {
   const facturadoSinPagar = Math.max(0, facturado - pagado)
   const sinFacturar = Math.max(0, v - pagado - facturadoSinPagar)
   const anticipo = Math.min(v, Math.max(0, c.valueAdvance || 0))
-  const pendiente = Math.min(v, Math.max(0, c.valuePending || 0))
   const w = (x) => `${(x / v) * 100}%`
   const tramos = [
-    { k: 'Pagado', x: pagado, clase: 'bg-primary' },
-    { k: 'Facturado sin pagar', x: facturadoSinPagar, clase: 'bg-primary/45' },
+    { k: 'Con pago registrado', x: pagado, clase: 'bg-primary' },
+    { k: 'Facturado, sin pago registrado', x: facturadoSinPagar, clase: 'bg-primary/45' },
     { k: 'Sin facturar', x: sinFacturar, clase: 'bg-primary/20' },
   ]
   return (
@@ -197,17 +197,15 @@ function BarraPlata({ c }) {
           <div key={s.k} className={`crecer h-full ${s.clase}`} style={{ width: w(s.x) }} />
         ))}
       </div>
-      {(anticipo > 0 || pendiente > 0) && (
+      {anticipo > 0 && (
         <div className="relative h-2 mt-1" aria-hidden="true">
-          {anticipo > 0 && <div className="absolute left-0 top-0 h-1.5 rounded-full bg-warning" style={{ width: w(anticipo) }} />}
-          {pendiente > 0 && <div className="absolute right-0 top-0 h-1.5 rounded-full bg-danger/70" style={{ width: `max(${w(pendiente)}, 6px)` }} />}
+          <div className="absolute left-0 top-0 h-1.5 rounded-full bg-warning" style={{ width: w(anticipo) }} />
         </div>
       )}
       <dl className="mt-2 grid grid-cols-1 gap-y-1 text-nota">
         {[
           ...tramos.map((s) => ({ ...s, pct: (s.x / v) * 100 })),
           ...(anticipo > 0 ? [{ k: 'Anticipo', x: anticipo, clase: 'bg-warning', pct: (anticipo / v) * 100 }] : []),
-          ...(pendiente > 0 ? [{ k: 'Pendiente por ejecutar', x: pendiente, clase: 'bg-danger/70', pct: (pendiente / v) * 100 }] : []),
         ].map((s) => (
           <div key={s.k} className="flex items-center justify-between gap-3">
             <dt className="inline-flex items-center gap-1.5 text-textSecondary">
@@ -310,6 +308,7 @@ export function ContractDetail({ contract: c }) {
   // el contrato crudo: si no, seguiría diciendo "el plazo se amplió 30 días"
   // mientras la ficha de al lado muestra 1.076.
   const diasAnadidos = hayHistorial ? diasAcumulados : c.daysAdded
+  const fac = facturacion(c)
   const resumen = [
     (c.signDate || c.endDate) && {
       icono: 'calendario',
@@ -339,14 +338,21 @@ export function ContractDetail({ contract: c }) {
         </>
       ),
     },
-    c.source !== 'SECOP I' && c.contractValue > 0 && c.valuePaid != null && {
+    // Primero lo facturado: «Pagado 0%» a secas engaña cuando la entidad ya
+    // aprobó las facturas y solo falta registrar el pago (ver facturado.js).
+    fac && {
       icono: 'billete',
       texto: 'pagos',
-      contenido: <>Se ha pagado <b>{formatPct(Math.min(100, (c.valuePaid / c.contractValue) * 100), 0)}</b> del valor ({formatCOP(c.valuePaid)}).{
-        // «Pagado 0%» a secas engaña si ya está facturado: suele ser que falta
-        // registrar el pago, no que no se haya cobrado.
-        c.valueInvoiced > c.valuePaid && <> El contratista ya facturó <b>{formatPct(Math.min(100, (c.valueInvoiced / c.contractValue) * 100), 0)}</b>; SECOP no registra el pago de esa diferencia.</>
-      }</>,
+      contenido: fac.facturado > 0 ? (
+        <>
+          Se ha facturado <b>{formatPct(fac.pct, 0)}</b> del valor ({formatCOP(fac.facturado)}).{' '}
+          {fac.pagado >= fac.facturado * 0.99
+            ? 'Todo tiene pago registrado.'
+            : fac.pagado > 0
+              ? <>SECOP registra pagos por <b>{formatCOP(fac.pagado)}</b>.</>
+              : 'SECOP aún no registra ningún pago.'}
+        </>
+      ) : 'SECOP no registra facturas ni pagos.',
     },
   ].filter(Boolean)
 

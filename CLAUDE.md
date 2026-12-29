@@ -154,6 +154,11 @@ Aprende enseña con casos: cinco contratos reales en `src/lib/casosAprende.js`, 
 decide y después se explica. Son datos copiados a mano: revisarlos cada cierto tiempo y cambiar
 `FECHA_CASOS`. En los casos que dejan dudas no se nombra al contratista privado.
 
+**Facturado, no pagado** (`src/lib/facturado.js`): `valor_facturado` incluye lo pagado y muchas
+entidades aprueban facturas sin registrar el pago. `valor_pendiente_de_ejecucion` es valor menos
+PAGADO: no llamarlo «sin ejecutar». Decir «facturado», nunca «avance de obra», y no usarlo para
+comparar ciudades (algunas casi no registran facturas). En Rankings solo es una columna de contexto.
+
 La petición de información (`src/lib/peticion.js`, `Peticion.jsx`) está en Aprende y en la ficha de
 cada contrato. Se arma en el navegador y no envía ni guarda nada; pide documentos, no afirma
 irregularidades y no nombra al contratista.

@@ -1,6 +1,8 @@
 import { Icon } from '../ui/Icon'
 import { grupoTipo } from '../../lib/tipoContrato'
 import { etiquetaEstado, etiquetaModalidad } from '../../lib/catalogos'
+import { facturacion } from '../../lib/facturado'
+import { formatPct } from '../../lib/formatters'
 
 // Cómo se escogió y en qué estado va, con el color de su tema: ámbar si fue
 // contratación directa; en el estado, un punto (azul en curso, verde cerrado,
@@ -24,6 +26,19 @@ export function Estado({ valor }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-nota text-textSecondary">
       <span className={`h-2 w-2 shrink-0 rounded-full ${c}`} aria-hidden="true" />{t}
+    </span>
+  )
+}
+
+// Solo cuando hay algo facturado: un 0% en la lista se leería como «no ha hecho
+// nada», y muchas veces es una factura sin registrar. La ficha sí lo explica.
+export function Facturado({ fila, corto }) {
+  const f = facturacion(fila)
+  if (!f || f.facturado <= 0) return null
+  return (
+    <span className="text-nota font-normal text-textSecondary tabular-nums tracking-normal">
+      Facturado <b className="font-bold text-textPrimary">{formatPct(f.pct, 0)}</b>
+      {!corto && f.pagado <= 0 && ' · sin pago registrado'}
     </span>
   )
 }

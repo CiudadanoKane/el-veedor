@@ -299,8 +299,8 @@ export function Transparencia() {
               Es la misma en el Panorama, el mapa y las ciudades.
             </p>
             <p>
-              El <strong>valor en riesgo</strong> es lo que falta por ejecutar en esos vencidos
-              recientes, y su porcentaje se mide sobre el valor de la misma base: los
+              Lo que está <strong>sin facturar</strong> es el valor de esos vencidos recientes menos lo
+              que ya tiene facturas aprobadas, y su porcentaje se mide sobre el valor de la misma base: los
               contratos con plazo vigente más los recién vencidos.
             </p>
           </Regla>

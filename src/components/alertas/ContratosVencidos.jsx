@@ -15,6 +15,7 @@ import { useFilters } from '../../context/FiltersContext'
 import { useMora, useMoraDeTipo } from '../../hooks/useMora'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
+import { facturacion } from '../../lib/facturado'
 
 // Antes era una pestaña propia del menú. Es una alerta como las demás — un
 // plazo vencido es exactamente el tipo de patrón que esta sección reúne — así
@@ -55,9 +56,20 @@ export function ContratosVencidos() {
     })
   }
 
+  // Los que ya facturaron todo, aparte: casi seguro solo falta cerrarlos.
+  const factura = ['completa', 'falta'].includes(params.get('factura')) ? params.get('factura') : 'todos'
+  const cambiarFactura = (valor) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (valor === 'todos') next.delete('factura')
+      else next.set('factura', valor)
+      return next
+    })
+  }
+
   const [fuente, setFuente] = useState('secop2')
   const esSecop1 = fuente === 'secop1'
-  const query = useMora(filters, 100, orden, rango, fuente, tipo)
+  const query = useMora(filters, 100, orden, rango, fuente, tipo, factura === 'todos' ? '' : factura)
   // El resumen sale de la misma consulta del Panorama (y de su caché si se
   // viene de allí): cuántos vencidos hay en cada tramo de antigüedad.
   const { mora: moraTodos } = useDashboardStats(filters)
@@ -70,12 +82,17 @@ export function ContratosVencidos() {
     medios: 'hace 6 a 12 meses',
     antiguos: 'hace más de 1 año',
   }
-  const cifraTramo = m ? (rango === 'todos' ? m.total : m[rango]) : null
+  const totalTramo = m ? (rango === 'todos' ? m.total : m[rango]) : null
+  const completas = m?.facturaronTodo?.[rango] ?? null
+  const cifraTramo = factura === 'todos' || completas == null
+    ? totalTramo
+    : factura === 'completa' ? completas : totalTramo - completas
 
   // En el teléfono, la cifra grande de cada contrato es cuánto hace que
   // venció; el valor de arriba repetía "Pendiente" en la mayoría.
   const tarjeta = (r) => {
     const d = daysSince(r.endDate)
+    const fac = facturacion(r)
     return (
       <div>
         <CifraAlerta resto={d != null ? `vencido · fin: ${formatFechaCorta(r.endDate)}` : null}>
@@ -86,9 +103,12 @@ export function ContratosVencidos() {
             <>Valor <b className="font-semibold text-textPrimary">{formatCOPCorto(r.contractValue)}</b></>
           ) : (
             <>
-              <b className="font-semibold text-textPrimary">{formatCOPCorto(r.valuePending)}</b> sin ejecutar
-              {r.contractValue > 0 && r.valuePending !== r.contractValue && <> de {formatCOPCorto(r.contractValue)}</>}
-              {r.contractValue > 0 && r.valuePending === r.contractValue && <> (todo el valor)</>}
+              Valor <b className="font-semibold text-textPrimary">{formatCOPCorto(r.contractValue)}</b>
+              {fac && (fac.completa
+                ? <> · <b className="font-semibold text-success">ya facturó todo</b></>
+                : fac.facturado > 0
+                  ? <> · <b className="font-semibold text-textPrimary">{formatCOPCorto(fac.sinFacturar)}</b> sin facturar</>
+                  : <> · sin facturas registradas</>)}
             </>
           )}
         </p>
@@ -120,14 +140,18 @@ export function ContratosVencidos() {
       render: (r) => formatCOP(r.contractValue),
     },
     // SECOP I no reporta ejecución financiera (ver ROADMAP.md sección 8): la
-    // columna "Pendiente" no existe para esa fuente y se oculta.
+    // columna "Sin facturar" no existe para esa fuente y se oculta.
     ...(esSecop1
       ? []
       : [{
-          key: 'valuePending',
-          header: 'Pendiente',
+          key: 'sinFacturar',
+          header: 'Sin facturar',
           className: 'text-right tabular-nums',
-          render: (r) => formatCOP(r.valuePending),
+          render: (r) => {
+            const fac = facturacion(r)
+            if (!fac) return '—'
+            return fac.completa ? <span className="font-semibold text-success">Ya facturó todo</span> : formatCOP(fac.sinFacturar)
+          },
         }]),
     { key: 'endDate', header: 'Fecha fin', render: (r) => formatFechaCorta(r.endDate) },
     {
@@ -158,8 +182,10 @@ export function ContratosVencidos() {
               <Cifra tono="danger">{(cifraTramo ?? 0).toLocaleString('es-CO')}</Cifra>
               <p className="m-0 mt-2 text-cuerpo">
                 {tipo ? 'obras con el plazo vencido' : 'contratos vencidos'} {rango === 'todos' ? 'en total' : TRAMOS[rango]}
-                {rango === 'recientes' && m.riesgoRecientes != null && (
-                  <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(m.riesgoRecientes)}</b> sin ejecutar</>
+                {factura === 'completa' ? ' que ya facturaron todo: lo más probable es que solo falte cerrarlos'
+                  : factura === 'falta' ? ' que aún no facturan todo' : ''}
+                {rango === 'recientes' && factura !== 'completa' && m.sinFacturarRecientes != null && (
+                  <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(m.sinFacturarRecientes)}</b> sin facturar</>
                 )}
                 .
               </p>
@@ -173,6 +199,21 @@ export function ContratosVencidos() {
                   { k: 'antiguos', label: 'Más de 1 año', v: m.antiguos, color: 'bg-textSecondary/40' },
                 ]}
               />
+              {completas != null && (
+                <div className="mt-5">
+                  <p className="m-0 text-cuerpo font-bold">¿Ya facturaron todo?</p>
+                  <div className="-mt-2">
+                    <BarraFiltro
+                      valor={factura}
+                      onChange={cambiarFactura}
+                      partes={[
+                        { k: 'falta', label: 'Aún no: conviene mirarlos', v: totalTramo - completas, color: 'bg-danger' },
+                        { k: 'completa', label: 'Sí: quizá solo falta cerrarlos', v: completas, color: 'bg-success' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
               {rango !== 'recientes' && (
                 <p className="m-0 mt-2 text-nota text-textSecondary">
                   Los vencidos hace más de un año casi siempre son contratos terminados que nadie cerró en SECOP, no retrasos.
@@ -222,6 +263,13 @@ export function ContratosVencidos() {
         solo en el tramo reciente. El razonamiento es asimétrico a propósito: un pago
         completo sí prueba que terminó, pero la <em>ausencia</em> de datos de pago no
         prueba lo contrario, porque ese campo está muy incompleto.
+        <br />
+        <br />
+        <strong>«Ya facturaron todo»</strong> son los que tienen facturado al menos el 99% de su
+        valor, según el campo <code>valor_facturado</code>, que incluye lo pagado. Es mejor pista que
+        el pago, porque muchas entidades aprueban las facturas y no registran cuándo las pagan. No
+        es avance de obra: puede incluir anticipos. Y no sirve para comparar ciudades, porque
+        algunas casi no registran facturas.
         <br />
         <br />
         Aun así, <strong>"vencido" no equivale a "retrasado"</strong>: dos de cada tres

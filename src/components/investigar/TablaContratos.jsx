@@ -2,7 +2,7 @@ import { useEsMovil } from '../../hooks/useEsMovil'
 import { ContractDetail } from '../ui/ContractDetail'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { TipoContrato } from '../ui/TipoContrato'
-import { Modalidad } from './PiezasContrato'
+import { Facturado, Modalidad } from './PiezasContrato'
 import { formatCOPCorto, formatFechaCorta } from '../../lib/formatters'
 import { limpiarTexto } from '../../lib/textoVisible'
 import { TarjetasContratos } from './TarjetasContratos'
@@ -92,7 +92,7 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
                   <span className="mt-1 block"><Modalidad valor={r.modality} tipo={r.contractType} /></span>
                   {nota?.(r) && <span className="block mt-0.5 text-micro text-primary truncate">{nota(r)}</span>}
                 </td>
-                <td className="py-2.5 pl-2 pr-4 text-right text-cuerpo xl:text-lectura font-extrabold tabular-nums whitespace-nowrap text-primary">{formatCOPCorto(r.contractValue)}</td>
+                <td className="py-2.5 pl-2 pr-4 text-right text-cuerpo xl:text-lectura font-extrabold tabular-nums whitespace-nowrap text-primary">{formatCOPCorto(r.contractValue)}<span className="block"><Facturado fila={r} corto /></span></td>
               </tr>,
               abiertoAqui && (
                 <tr key={`${r.id}-detalle`}>

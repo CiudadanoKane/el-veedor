@@ -9,6 +9,8 @@ import { adaptList } from '../adapters/secop2Adapter.js'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter.js'
 import { TIPO_A_SECOP1 } from '../lib/catalogosSecop1.js'
 import { fetchOwnApi } from '../lib/apiClient.js'
+import { POR_FACTURA, FACTURADO_SOQL } from '../lib/facturado.js'
+import { soqlFacturaronTodo } from '../lib/dashboardQueries.js'
 
 const DS = DATASETS.CONTRATOS
 const DS1 = DATASETS.PROCESOS_SECOP1
@@ -26,10 +28,10 @@ const ORDEN_MORA_SECOP1 = {
 
 const soloTipo = (tipo) => (tipo ? [`tipo_de_contrato = '${esc(tipo)}'`] : [])
 
-export function soqlMoraLista(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', tipo = '') {
+export function soqlMoraLista(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', tipo = '', factura = '') {
   const orderBy = ORDEN_MORA[orden] || ORDEN_MORA.fecha
   const extraRango = RANGOS_VENCIMIENTO[rango] || []
-  const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...extraRango, ...soloTipo(tipo)]))
+  const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...extraRango, ...soloTipo(tipo), ...(POR_FACTURA[factura] || [])]))
   return `SELECT ${CONTRACT_FIELDS} ${where} ORDER BY ${orderBy} LIMIT ${limit}`
 }
 
@@ -56,20 +58,27 @@ function esCombinacionPorDefecto(limit, orden, rango) {
 // SECOP II: en ejecución + vencido + sin evidencia de pago total; solo su tramo
 // por defecto usa el endpoint cacheado. SECOP I: Celebrado + vencido (ver
 // moraConditionsSecop1), rápido en todos los rangos (~1s), va directo.
-export function useMora(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', fuente = 'secop2', tipo = '') {
+export function useMora(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', fuente = 'secop2', tipo = '', factura = '') {
   const esSecop1 = fuente === 'secop1'
-  const usarCache = !import.meta.env.DEV && !esSecop1 && !tipo && esCombinacionPorDefecto(limit, orden, rango)
+  const usarCache = !import.meta.env.DEV && !esSecop1 && !tipo && !factura && esCombinacionPorDefecto(limit, orden, rango)
 
   return useQuery({
-    queryKey: ['mora', 'lista', fuente, filters, limit, orden, rango, tipo],
+    queryKey: ['mora', 'lista', fuente, filters, limit, orden, rango, tipo, factura],
     queryFn: () => {
       if (esSecop1) return socrataQuery(DS1, soqlMoraListaSecop1(filters, limit, orden, rango, tipo))
       return usarCache
         ? fetchOwnApi('/api/alertas-vencidos', filters)
-        : socrataQuery(DS, soqlMoraLista(filters, limit, orden, rango, tipo))
+        : socrataQuery(DS, soqlMoraLista(filters, limit, orden, rango, tipo, factura))
     },
     select: esSecop1 ? adaptListSecop1 : adaptList,
   })
+}
+
+// null si la respuesta es de antes de estos campos (el Panorama guardado).
+export function leerFacturaronTodo(r) {
+  if (r.fact_recientes == null) return null
+  const [recientes, medios, antiguos] = [r.fact_recientes, r.fact_medios, r.fact_antiguos].map((x) => Number(x) || 0)
+  return { recientes, medios, antiguos, todos: recientes + medios + antiguos }
 }
 
 // Los tramos de vencidos de un solo tipo de contrato (SECOP II), con las mismas
@@ -83,14 +92,17 @@ export function useMoraDeTipo(filters, tipo) {
       const where = buildWhere(whereFromFilters(filters, [...moraConditions(), ...soloTipo(tipo)]))
       return socrataQuery(DS, `SELECT count(*) as total, ${['recientes', 'medios', 'antiguos']
         .map((r) => `sum(case(${es(r)}, 1, true, 0)) as ${r}`).join(', ')},
-        sum(case(${es('recientes')}, valor_pendiente_de_ejecucion, true, 0)) as riesgo ${where} LIMIT 1`)
+        ${soqlFacturaronTodo()},
+        sum(case(${es('recientes')}, valor_del_contrato, true, 0)) as v_recientes,
+        sum(case(${es('recientes')} AND valor_facturado > 0, ${FACTURADO_SOQL}, true, 0)) as f_recientes ${where} LIMIT 1`)
     },
     select: ([r = {}]) => ({
       total: Number(r.total) || 0,
       recientes: Number(r.recientes) || 0,
       medios: Number(r.medios) || 0,
       antiguos: Number(r.antiguos) || 0,
-      riesgoRecientes: Number(r.riesgo) || 0,
+      sinFacturarRecientes: Math.max(0, (Number(r.v_recientes) || 0) - (Number(r.f_recientes) || 0)),
+      facturaronTodo: leerFacturaronTodo(r),
     }),
   })
 }

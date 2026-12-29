@@ -1,3 +1,4 @@
+import { FACTURADO_SOQL } from './facturado.js'
 import { socrataQuery } from './socrataClient.js'
 import { DATASETS, HOY, CONTRACT_FIELDS } from './constants.js'
 import { secop2Adapter } from '../adapters/secop2Adapter.js'
@@ -113,7 +114,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
   const activa = METRICAS[metrica] || METRICAS.prorroga
 
   return {
-    queryKey: ['ejecucion', 'contratistas', 'v2', filters, extremo, metrica],
+    queryKey: ['ejecucion', 'contratistas', 'v3', filters, extremo, metrica],
     queryFn: async () => {
       const where = buildWhere(whereFromFilters(filters, condicionesEvaluables()))
       const sinFiltro = buildWhere(condicionesEvaluables())
@@ -137,7 +138,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_EXCESIVAS} as excesivas,
                   ${SUMA_VALOR_PRORROGADO} as valor_prorrogado,
                   ${SUMA_VALOR} as valor_total,
-                  sum(valor_pendiente_de_ejecucion) as sin_ejecutar,
+                  sum(${FACTURADO_SOQL}) as facturado,
                   sum(dias_adicionados) as dias_anadidos,
                   max(dias_adicionados) as max_anadidos,
                   sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales
@@ -153,8 +154,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
                   ${SUMA_PRORROGADOS} as prorrogados,
                   ${SUMA_EXCESIVAS} as excesivas,
                   ${SUMA_VALOR_PRORROGADO} as valor_prorrogado,
-                  ${SUMA_VALOR} as valor_total,
-                  sum(valor_pendiente_de_ejecucion) as sin_ejecutar
+                  ${SUMA_VALOR} as valor_total
                   ${conDias ? `, sum(dias_adicionados) as dias_anadidos,
                   sum(date_diff_d(fecha_de_fin_del_contrato, fecha_de_inicio_del_contrato)) as dias_totales` : ''}
            ${sinFiltro}`,
@@ -214,7 +214,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
             valorTotal,
             valorProrrogado: numero(r.valor_prorrogado),
             tasaCuantia: tasa(numero(r.valor_prorrogado), valorTotal),
-            tasaSinEjecutar: tasa(numero(r.sin_ejecutar), valorTotal),
+            tasaSinFacturar: tasa(Math.max(0, valorTotal - numero(r.facturado)), valorTotal),
             // Para el detalle de la tarjeta: días añadidos en total y la
             // prórroga más larga de un solo contrato.
             diasAnadidos: anadidos,
@@ -228,7 +228,6 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
           tasaProrroga: tasa(entero(g.prorrogados), totalPais),
           tasaExcesiva: tasa(entero(g.excesivas), totalPais),
           tasaCuantia: tasa(numero(g.valor_prorrogado), numero(g.valor_total)),
-          tasaSinEjecutar: tasa(numero(g.sin_ejecutar), numero(g.valor_total)),
           // Días añadidos por cada 100 pactados, en todo el país.
           intensidad: (() => {
             if (g.dias_totales == null) return null

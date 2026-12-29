@@ -232,13 +232,14 @@ export function IndiceEjecucion() {
       ),
     },
     {
-      key: 'tasaSinEjecutar',
-      header: 'Valor sin ejecutar',
-      corto: 'Sin ejecutar',
+      key: 'tasaSinFacturar',
+      header: 'Valor sin facturar',
+      corto: 'Sin facturar',
       className: 'text-right tabular-nums',
       render: (r) => (
-        <span className={r.tasaSinEjecutar >= 50 ? 'text-warning font-medium' : 'text-textPrimary'}>
-          {formatPct(r.tasaSinEjecutar, 1)}
+        <span className={r.tasaSinFacturar >= 50 ? 'text-warning font-medium' : 'text-textPrimary'}>
+          {/* El precálculo de antes de este campo no lo trae: raya, no 0. */}
+          {r.tasaSinFacturar == null ? '—' : formatPct(r.tasaSinFacturar, 1)}
         </span>
       ),
     },
@@ -352,10 +353,10 @@ export function IndiceEjecucion() {
         tasa por número deja en mitad de tabla.
         <br />
         <br />
-        <strong>"Valor sin ejecutar"</strong> es la proporción del dinero contratado que
-        SECOP reporta como pendiente de ejecución al terminar el plazo. Es el indicador
+        <strong>"Valor sin facturar"</strong> es la proporción del dinero contratado que no
+        tiene facturas aprobadas en SECOP después de terminar el plazo. Es el indicador
         más frágil de la tabla y hay que leerlo con cautela: recoge tanto trabajo que no
-        se hizo como registros que la entidad no actualizó, y no distinguimos entre los
+        se hizo como facturas que la entidad no registró, y no distinguimos entre los
         dos. Se muestra como contexto, no como cargo.
       </Methodology>
 
