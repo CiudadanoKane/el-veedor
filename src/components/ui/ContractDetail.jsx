@@ -8,6 +8,7 @@ import { useModificaciones, useValorOriginalProceso } from '../../hooks/useModif
 import { Link } from 'react-router-dom'
 import { SecopLink } from './SecopLink'
 import { NoticiasContrato } from './NoticiasContrato'
+import { PeticionContrato } from './Peticion'
 import { DOCUMENTOS_SIN_IDENTIDAD } from '../../lib/identidad'
 import { ModificationHistory } from './ModificationHistory'
 import { TerminoConAyuda } from './Ayuda'
@@ -538,6 +539,7 @@ export function ContractDetail({ contract: c }) {
       </div>
 
       <NoticiasContrato contrato={c} />
+      <PeticionContrato contrato={c} />
 
       {/* A dónde seguir desde un contrato: el perfil de quien lo firmó y el de
           quien lo recibe, además de la fuente. El detalle terminaba en "Ver en

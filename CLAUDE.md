@@ -150,6 +150,14 @@ Siguen, en orden:
    prorroga. Considerar el CSV con nombres de columna legibles.
 3. Tutoriales de uso sobre la página real, en Aprende.
 
+Aprende enseña con casos: cinco contratos reales en `src/lib/casosAprende.js`, donde primero se
+decide y después se explica. Son datos copiados a mano: revisarlos cada cierto tiempo y cambiar
+`FECHA_CASOS`. En los casos que dejan dudas no se nombra al contratista privado.
+
+La petición de información (`src/lib/peticion.js`, `Peticion.jsx`) está en Aprende y en la ficha de
+cada contrato. Se arma en el navegador y no envía ni guarda nada; pide documentos, no afirma
+irregularidades y no nombra al contratista.
+
 Aprende, Metodología y Escríbenos ya siguen el estilo de tarjetas (dic 2026): una pregunta
 por tarjeta y los textos largos en `Plegable` (`<details>`). El panel izquierdo se abre en el
 teléfono deslizando desde el borde (`src/hooks/useDeslizarMenu.js`; franja de 56 px porque

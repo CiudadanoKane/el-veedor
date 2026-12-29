@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/layout/Layout'
 import { Proceso } from '../components/ui/Proceso'
-import { LineaTiempo } from '../components/ui/LineaTiempo'
 import { Glosario } from '../components/ui/Glosario'
 import { MODALIDADES_GLOSARIO, TIPOS_GLOSARIO } from '../lib/glosario'
-import { ListaBarra } from '../components/ui/ListaBarra'
 import { Seccion } from '../components/ui/Seccion'
 import { Segmented } from '../components/ui/Segmented'
-import { Etiqueta, Titular } from '../components/ui/Tarjetas'
+import { Etiqueta } from '../components/ui/Tarjetas'
+import { Peticion } from '../components/ui/Peticion'
+import { Casos } from '../components/aprende/Casos'
+import { Palabras } from '../components/aprende/Palabras'
+import { PARA_PREGUNTAR } from '../lib/casosAprende'
 import { PESTANAS_RANKINGS } from '../lib/pestanas'
 
 /* ---------------------------------------------------------------------------
@@ -150,33 +152,6 @@ const DICCIONARIO = {
   tipos: { label: 'Tipos de contrato', terminos: deGlosario(TIPOS_GLOSARIO), explica: 'Qué se contrata: una obra, un servicio, un suministro.' },
 }
 
-// Proporciones redondeadas y no conteos, a propósito: SECOP suma contratos
-// todos los días y una cifra al detalle envejece en semanas. Las vivas están en
-// el Panorama.
-const FORMAS = [
-  {
-    clave: 'directa',
-    label: 'Contratación directa: la entidad escoge',
-    valor: 78,
-    color: 'rgb(var(--c-warning))',
-    nota: 'Legal en los casos que define la ley: servicios profesionales, urgencias, un único proveedor posible o convenios entre entidades públicas.',
-  },
-  {
-    clave: 'especial',
-    label: 'Régimen especial: con sus propias reglas',
-    valor: 14,
-    color: 'rgb(var(--c-text-soft))',
-    nota: 'Hospitales, universidades y empresas del Estado, que contratan con manuales propios, con o sin competencia.',
-  },
-  {
-    clave: 'concurso',
-    label: 'Concurso abierto: varios compiten',
-    valor: 8,
-    color: 'rgb(var(--c-success))',
-    nota: 'Licitación, concurso de méritos, selección abreviada y mínima cuantía.',
-  },
-].map((f) => ({ ...f, valorTexto: `${f.valor} de cada 100` }))
-
 const Lista = ({ etiqueta, color, children }) => (
   <div>
     <Etiqueta color={color}>{etiqueta}</Etiqueta>
@@ -188,17 +163,47 @@ const Lista = ({ etiqueta, color, children }) => (
 
 const BOTON = 'inline-flex min-h-11 items-center rounded-full px-5 text-cuerpo font-semibold'
 
+const TITULO = 'text-balance font-display text-titulo-2 font-extrabold leading-tight tracking-[-0.02em]'
+const BAJADA = 'mt-2 max-w-2xl text-cuerpo leading-relaxed text-textSecondary'
+
 export function Aprender() {
   const [lista, setLista] = useState('palabras')
+  const [contrato, setContrato] = useState(PARA_PREGUNTAR[0].id)
 
   return (
     <div>
       <PageHeader
-        title="Aprende a leer la contratación"
-        subtitle="No se puede reconocer algo raro sin saber cómo se ve lo normal. Con eso claro, cualquiera puede hacer veeduría."
+        title="Aprende a leer un contrato leyendo contratos"
+        subtitle="Cinco casos reales. En cada uno decides tú primero y después ves qué se puede afirmar y qué no."
       />
 
-      <div className="mt-4 sm:mt-0">
+      <Casos />
+
+      <section id="preguntar" className="mt-12 scroll-mt-24">
+        <h2 className={TITULO}>¿Te quedó una duda? Pregúntale a la entidad</h2>
+        <p className={BAJADA}>
+          Cualquiera puede pedir documentos públicos. Elige qué quieres saber y la carta se arma sola. También la
+          encuentras en la ficha de cada contrato.
+        </p>
+        <p className="mb-2.5 mt-5 text-cuerpo font-bold">¿Sobre qué contrato?</p>
+        <div className="mb-5">
+          <Segmented
+            options={PARA_PREGUNTAR.map((c) => ({ value: c.id, label: c.nombre }))}
+            value={contrato}
+            onChange={setContrato}
+          />
+        </div>
+        <Peticion key={contrato} contrato={PARA_PREGUNTAR.find((c) => c.id === contrato)} />
+      </section>
+
+      <section className="mt-12">
+        <h2 className={TITULO}>Seis palabras que lo cambian todo</h2>
+        <p className={BAJADA}>Trata de explicarlas antes de tocarlas.</p>
+        <Palabras />
+      </section>
+
+      <div className="mt-12">
+        <h2 className={`${TITULO} mb-4`}>Para consultar cuando quieras</h2>
         <Seccion
           id="recorrido"
           titulo="¿Por dónde pasa un contrato?"
@@ -207,60 +212,6 @@ export function Aprender() {
           intro="Todos recorren las mismas seis etapas. Toca una para ver qué debería pasar, dónde falla y qué página del sitio lo mide."
         >
           <Proceso etapas={ETAPAS} />
-        </Seccion>
-
-        <Seccion id="seleccion" titulo="¿Cómo se escoge al contratista?" tono="warning" icono="manos">
-          <Titular
-            tono="warning"
-            cifra="78 de cada 100"
-            frase={<>contratos se asignan <b>directamente</b>, sin concurso.</>}
-          />
-          <ListaBarra sinPorcentaje total={100} items={FORMAS} />
-          <p className="mt-4 max-w-3xl text-cuerpo leading-relaxed text-textSecondary">
-            <strong className="text-textPrimary">Eso no los hace irregulares.</strong> La mayoría son contratos de
-            prestación de servicios, y la ley lo permite. Lo que vale la pena preguntarse es por qué va directo algo que
-            sí podía competir, como una obra: sin concurso, nada disciplina el precio.
-          </p>
-          <p className="mt-3 text-nota text-textSecondary">
-            Proporciones redondeadas de SECOP II.{' '}
-            <Link to="/" className="font-semibold text-primary enlace-sutil">El Panorama</Link> tiene las actuales.
-          </p>
-        </Seccion>
-
-        <Seccion
-          id="desenlaces"
-          titulo="¿Cómo termina un contrato?"
-          tono="danger"
-          icono="reloj"
-          intro="Tres finales posibles. El tercero es el más común del país y el que peor se interpreta."
-        >
-          <LineaTiempo />
-          <p className="mt-5 max-w-3xl text-cuerpo leading-relaxed text-textPrimary">
-            <strong>Que la barra se corte no significa que la obra se abandonó.</strong> Significa que dejó de haber
-            información: la mayoría de las veces el trabajo se hizo y nadie cerró el registro.
-          </p>
-        </Seccion>
-
-        <Seccion
-          id="leer"
-          titulo="¿Cómo leer una señal?"
-          tono="success"
-          icono="lupa"
-          intro="Encontrar algo llamativo no es encontrar corrupción. La diferencia está en las preguntas que uno se hace después."
-        >
-          <div className="grid gap-6 md:grid-cols-2">
-            <Lista etiqueta="Lo que una cifra no dice" color="danger">
-              <li>Un contrato vencido <strong>no es</strong> una obra abandonada: casi siempre nadie cerró el registro.</li>
-              <li>Que no aparezca un pago <strong>no es</strong> que no se pagó: falta en más de un tercio de los contratos cerrados.</li>
-              <li>Muchos contratos con una entidad <strong>no son</strong> favorecimiento: puede ser el único proveedor de algo muy específico.</li>
-            </Lista>
-            <Lista etiqueta="Qué preguntarse" color="success">
-              <li><strong>¿Se repite?</strong> Un contrato prorrogado no dice nada; cien dicen algo.</li>
-              <li><strong>¿Con quién?</strong> Si alguien se atrasa con veinte entidades, apunta a él. Si solo con una, a esa relación.</li>
-              <li><strong>¿Cómo está el resto del país?</strong> Una cifra sin comparación no es una señal.</li>
-              <li><strong>¿Hay una explicación legítima?</strong> Casi siempre la hay. Buscarla primero separa una veeduría seria de un señalamiento.</li>
-            </Lista>
-          </div>
         </Seccion>
 
         <Seccion
