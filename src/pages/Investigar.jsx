@@ -100,9 +100,21 @@ export function Investigar() {
   const literal = useMemo(() => ({ ...pedido, terminos: [] }), [pedido])
   const conAlternativas = pedido.terminos.length > 0 && !!geo.department
   const exacta = useTablaInvestigar(useMemo(() => ({ ...literal, pagina: 1 }), [literal]), geo, conAlternativas)
-  const probando = conAlternativas && (exacta.isLoading || exacta.isPlaceholderData)
-  const ampliada = conAlternativas && !probando && !exacta.isError && exacta.data?.length < 5
-  const f = ampliada ? pedido : literal
+  const probandoFrase = conAlternativas && (exacta.isLoading || exacta.isPlaceholderData)
+  const ampliada = conAlternativas && !probandoFrase && !exacta.isError && exacta.data?.length < 5
+  const base = ampliada ? pedido : literal
+  // «contratos de EDUBAR»: la IA la toma por la entidad que contrata y en SECOP
+  // es quien recibe. Si como entidad no hay nada, se prueba como contratista, y
+  // solo se cambia (y se avisa) si así sí hay.
+  const conEntidad = !!base.entidad && !base.contratista && !probandoFrase
+  const deEntidad = useTablaInvestigar(useMemo(() => ({ ...base, pagina: 1 }), [base]), geo, conEntidad)
+  const sinNada = conEntidad && deEntidad.isSuccess && !deEntidad.isPlaceholderData && !deEntidad.data.length
+  const alReves = useMemo(() => ({ ...base, entidad: '', contratista: base.entidad }), [base])
+  const deContratista = useTablaInvestigar(useMemo(() => ({ ...alReves, pagina: 1 }), [alReves]), geo, sinNada)
+  const comoContratista = sinNada && deContratista.isSuccess && !deContratista.isPlaceholderData && deContratista.data.length > 0
+  const probando = probandoFrase || (conEntidad && (deEntidad.isLoading || deEntidad.isPlaceholderData)) ||
+    (sinNada && (deContratista.isLoading || deContratista.isPlaceholderData))
+  const f = comoContratista ? alReves : base
   const vista = params.get('vista') === 'grafica' ? 'grafica' : 'tabla'
   // Sin elección propia, la gráfica se agrupa según lo ya filtrado.
   const fijas = agrupacionesFijas(f)
@@ -228,7 +240,7 @@ export function Investigar() {
     f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '', terminos: '', sector: '', tema: '' } },
     ampliada && { k: 'terminos', t: `O también: ${f.terminos.join(', ')}`, quitar: { terminos: '' } },
     f.entidad && { k: 'entidad', t: `Entidad: ${limpiarNombre(f.entidad)}`, quitar: { entidad: '' } },
-    f.contratista && { k: 'contratista', t: `Contratista: ${limpiarNombre(f.contratista)}`, quitar: { contratista: '' } },
+    f.contratista && { k: 'contratista', t: `Contratista: ${limpiarNombre(f.contratista)}`, quitar: { contratista: '', ...(comoContratista && { entidad: '' }) } },
     f.modalidad && { k: 'modalidad', t: etiquetaModalidad(f.modalidad), quitar: { modalidad: '' } },
     f.tipo && { k: 'tipo', t: etiquetaTipo(f.tipo), quitar: { tipo: '' } },
     f.estados.length > 0 && { k: 'estado', t: f.estados.map(etiquetaEstado).join(' o '), quitar: { estado: '' } },
@@ -418,6 +430,12 @@ export function Investigar() {
         <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
           {exacta.data.length ? `Solo ${exacta.data.length === 1 ? 'un contrato dice' : `${exacta.data.length} contratos dicen`}` : 'Ningún contrato dice'} «{f.q}» tal cual,
           así que sumamos otras formas de nombrarlo. Quita la etiqueta «O también» si no te sirven.
+        </p>
+      )}
+
+      {comoContratista && (
+        <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
+          «{limpiarNombre(base.entidad)}» no aparece como entidad que contrata con estos filtros. Aquí ves los contratos que <b>recibe</b>.
         </p>
       )}
 

@@ -8,6 +8,7 @@ import {
 } from '../lib/soql'
 import { SENALES, condicionesSenales } from '../lib/senalesInvestigar'
 import { variantesDeFrase } from '../lib/acentos'
+import { condicionEntidad, condicionContratista } from '../lib/nombresEntidad'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
 import { MODALIDAD_A_SECOP1, TIPO_A_SECOP1, ESTADO_A_SECOP1 } from '../lib/catalogosSecop1'
@@ -99,11 +100,11 @@ export function armarWhere(f, geo) {
   partes.push(...condicionesSenales(f))
   // Contiene, no igual: llega escrito a mano o por la IA («Gobernación del
   // Atlántico»), y también exacto desde un perfil o una gráfica.
-  if (f.entidad) partes.push(`caseless_contains(${c.entidad}, '${esc(f.entidad)}')`)
+  if (f.entidad) partes.push(condicionEntidad(c.entidad, f.entidad))
   if (f.contratista) {
     partes.push(/^\d[\d.-]*$/.test(f.contratista)
       ? `${c.documento} = '${esc(f.contratista.replace(/[.-]/g, ''))}'`
-      : `caseless_contains(${c.contratista}, '${esc(f.contratista)}')`)
+      : condicionContratista(c.contratista, f.contratista))
   }
   if (f.q) {
     const t = condicionTexto(f.q, c, f.terminos)
