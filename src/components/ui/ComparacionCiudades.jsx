@@ -504,7 +504,7 @@ export function ComparacionCiudades() {
         menos {MIN_MUESTRA} contratos para ser representativas.
         <br />
         <br />
-        <strong>Plazo vencido:</strong> contratos en ejecución que vencieron en los últimos 6
+        <strong>Plazo vencido:</strong> contratos abiertos (en ejecución, modificados o cedidos) que vencieron en los últimos 6
         meses sin pago completo, sobre esos mismos más los que tienen el plazo vigente.
         <br />
         <br />

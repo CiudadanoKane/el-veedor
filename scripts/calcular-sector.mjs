@@ -39,7 +39,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DATASETS } from '../src/lib/constants.js'
+import { DATASETS, ESTADOS_ABIERTOS } from '../src/lib/constants.js'
 import {
   esc, buildWhere, soloContratosValidos,
   soloContratosValidosSecop1, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
@@ -81,13 +81,12 @@ async function consultar(dataset, soql) {
 // al lado la condición SoQL equivalente para que no se desincronicen sin que se
 // note (ver constructorQueries.js → soqlConstructor).
 const MODALIDADES_DIRECTAS = new Set(['Contratación directa', 'Contratación Directa (con ofertas)'])
-const ESTADO_ACTIVO = 'En ejecución'
 
-// Ventana de "plazo vencido": en ejecución, con fin entre hace 180 días y hoy,
+// Ventana de "plazo vencido": abierto, con fin entre hace 180 días y hoy,
 // fin no anterior al inicio (descarta fechas imposibles) y sin pago completo.
 // Idéntica a condicionVencido() en panoramaGeoQueries.js.
 function esVencido(f, desde, hoy) {
-  if (f.estado_contrato !== ESTADO_ACTIVO) return false
+  if (!ESTADOS_ABIERTOS.includes(f.estado_contrato)) return false
   const fin = f.fecha_de_fin_del_contrato
   const inicio = f.fecha_de_inicio_del_contrato
   if (!fin || !inicio) return false
@@ -97,7 +96,7 @@ function esVencido(f, desde, hoy) {
 }
 
 function esVigente(f, hoy) {
-  return f.estado_contrato === ESTADO_ACTIVO && f.fecha_de_fin_del_contrato >= hoy
+  return ESTADOS_ABIERTOS.includes(f.estado_contrato) && f.fecha_de_fin_del_contrato >= hoy
 }
 
 function filaCero() {
@@ -148,7 +147,7 @@ async function escanear() {
       if (MODALIDADES_DIRECTAS.has(f.modalidad_de_contratacion)) a.directa++
       const dias = Number(f.dias_adicionados) || 0
       if (dias > 0 && dias <= 3650) a.prorroga++
-      if (f.estado_contrato === ESTADO_ACTIVO) a.en_ejecucion++
+      if (ESTADOS_ABIERTOS.includes(f.estado_contrato)) a.en_ejecucion++
       if (esVigente(f, hoy)) a.vigentes++
       if (esVencido(f, desde, hoy)) a.vencidos++
     }

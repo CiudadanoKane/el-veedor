@@ -1,4 +1,4 @@
-import { ESTADO_ACTIVO, HOY, CUANTIA_IMPOSIBLE } from './constants.js'
+import { ABIERTO_SOQL, HOY, CUANTIA_IMPOSIBLE } from './constants.js'
 import { departamentoSecop1, municipiosSecop1 } from './lugaresSecop1.js'
 import { TODOS_LOS_CEROS_DE_MAS } from './cerosDeMas.js'
 
@@ -74,7 +74,7 @@ export function rangoFecha(campo, desde, hasta) {
   return cond
 }
 
-// Condición de "en mora": en ejecución y fecha fin ya pasó.
+// Condición de "en mora": sigue abierto (ver ESTADOS_ABIERTOS) y su fecha fin ya pasó.
 // Cota inferior 2000-01-01 descarta fechas basura de SECOP (año 205, 25, etc.)
 // que generan "días en mora" absurdos y contaminan el ranking.
 // fin >= inicio descarta ~645 contratos con fechas invertidas (error de
@@ -91,7 +91,7 @@ export function rangoFecha(campo, desde, hasta) {
 // (moraConditionsSecop1) ya lo tenía.
 export function moraConditions() {
   return [
-    `estado_contrato = '${ESTADO_ACTIVO}'`,
+    ABIERTO_SOQL,
     `fecha_de_fin_del_contrato >= '2000-01-01T00:00:00'`,
     `fecha_de_fin_del_contrato < '${HOY()}T00:00:00'`,
     `fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato`,
@@ -101,7 +101,7 @@ export function moraConditions() {
 }
 
 // Un contrato pagado al 100% casi con certeza ya se ejecutó, aunque su estado
-// siga en "En ejecución" porque nadie lo actualizó. Excluirlo deja una cifra
+// siga abierto porque nadie lo actualizó. Excluirlo deja una cifra
 // más limpia: contratos vencidos SIN evidencia de haber terminado.
 //
 // El razonamiento es asimétrico a propósito: un pago completo SÍ es evidencia

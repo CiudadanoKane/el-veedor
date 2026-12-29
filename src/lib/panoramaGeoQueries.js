@@ -1,4 +1,4 @@
-import { ESTADO_ACTIVO, HOY } from './constants.js'
+import { ABIERTO_SOQL, HOY } from './constants.js'
 import { haceDias, soloContratosValidos, SIN_EVIDENCIA_DE_TERMINADO } from './soql.js'
 import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 
@@ -21,7 +21,7 @@ import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 // digitado ponía a Medellín con 7,7 × 10²⁰ pesos encabezando el ranking por
 // encima de Bogotá. Ver la nota en esa función.
 
-// Contratos en ejecución cuyo plazo venció en los últimos 6 meses. Se exige que
+// Contratos abiertos cuyo plazo venció en los últimos 6 meses. Se exige que
 // la fecha de fin no sea anterior a la de inicio para descartar registros con
 // fechas imposibles, que existen y falsearían el conteo. Quien tiene el pago
 // completo ya terminó, aunque nadie cambiara el estado: es la misma definición de
@@ -36,7 +36,7 @@ export function condicionVencido(ejec) {
   )
 }
 
-// Contratos en ejecución con el plazo corriendo.
+// Contratos abiertos con el plazo corriendo.
 export function condicionVigente(ejec) {
   return `${ejec} AND fecha_de_fin_del_contrato >= '${HOY()}T00:00:00'`
 }
@@ -57,7 +57,7 @@ export function tasaVencidos({ vencidos, vigentes }, minimo = 0) {
 // tienen sede en Bogotá y sus obras de todo el país se le atribuyen. Separar
 // `Territorial` permite al mapa mostrar la contratación bien ubicada.
 export function soqlMapaMetricas() {
-  const ejec = `estado_contrato = '${ESTADO_ACTIVO}'`
+  const ejec = ABIERTO_SOQL
   return `SELECT departamento, orden,
                 count(id_contrato) as n,
                 sum(valor_del_contrato) as valor,
@@ -87,7 +87,7 @@ export function soqlMapaMetricas() {
 // ranking sabe a qué municipio llevar, cosa que antes era imposible para un
 // nombre repetido.
 export function soqlComparacionCiudades() {
-  const ejec = `estado_contrato = '${ESTADO_ACTIVO}'`
+  const ejec = ABIERTO_SOQL
   return `SELECT departamento, ciudad, orden,
                 count(id_contrato) as n,
                 sum(valor_del_contrato) as valor,

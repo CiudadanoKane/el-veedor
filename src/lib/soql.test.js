@@ -122,3 +122,11 @@ describe('valorCoherenteConElPresupuestoSecop1', () => {
     expect(c).toContain('abs(cuantia_contrato / cuantia_proceso - 1000) < 0.001')
   })
 })
+
+describe('contratos abiertos', () => {
+  it('un contrato modificado o cedido también puede estar vencido; uno suspendido no', () => {
+    const estado = moraConditions().find((c) => c.includes('estado_contrato'))
+    for (const e of ['En ejecución', 'Modificado', 'cedido']) expect(estado).toContain(`'${e}'`)
+    expect(estado).not.toContain('Suspendido')
+  })
+})

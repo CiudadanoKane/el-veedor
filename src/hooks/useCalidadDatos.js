@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { socrataQuery } from '../lib/socrataClient.js'
-import { DATASETS, ESTADO_ACTIVO, CUANTIA_IMPOSIBLE } from '../lib/constants.js'
+import { DATASETS, ABIERTO_SOQL, CUANTIA_IMPOSIBLE } from '../lib/constants.js'
 import { whereFromFilters, buildWhere, soloEstadosVigentes, haceDias, esc } from '../lib/soql.js'
 import { documentoIdentifica } from '../lib/identidad.js'
 import { fetchOwnApi } from '../lib/apiClient.js'
@@ -131,10 +131,10 @@ export const INCOMPLETOS = {
     condicion: `(estado_contrato = 'Cerrado' AND valor_del_contrato > 0 AND (valor_pagado IS NULL OR valor_pagado <= 0))`,
   },
   vencidoSinCerrar: {
-    label: 'Vencido hace más de un año y sigue "en ejecución"',
+    label: 'Vencido hace más de un año y sigue abierto',
     corto: 'Vencido sin cerrar',
     campo: 'vencido_sin_cerrar',
-    condicion: `(estado_contrato = '${ESTADO_ACTIVO}' AND fecha_de_fin_del_contrato >= '2000-01-01T00:00:00' AND fecha_de_fin_del_contrato < '${haceDias(365)}')`,
+    condicion: `(${ABIERTO_SOQL} AND fecha_de_fin_del_contrato >= '2000-01-01T00:00:00' AND fecha_de_fin_del_contrato < '${haceDias(365)}')`,
   },
 }
 

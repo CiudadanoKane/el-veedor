@@ -55,7 +55,7 @@ function esCombinacionPorDefecto(limit, orden, rango) {
 // Lista de contratos en mora, por fuente (no se mezclan: cada una tiene su
 // propia definición de "vencido" y SECOP I no reporta pagos, así que sumarlas
 // daría una lista con dos criterios distintos y ordenamientos que se pisan).
-// SECOP II: en ejecución + vencido + sin evidencia de pago total; solo su tramo
+// SECOP II: abierto + vencido + sin evidencia de pago total; solo su tramo
 // por defecto usa el endpoint cacheado. SECOP I: Celebrado + vencido (ver
 // moraConditionsSecop1), rápido en todos los rangos (~1s), va directo.
 export function useMora(filters = {}, limit = 100, orden = 'fecha', rango = 'todos', fuente = 'secop2', tipo = '', factura = '') {

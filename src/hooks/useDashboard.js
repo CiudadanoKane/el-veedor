@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { socrataQuery } from '../lib/socrataClient'
-import { DATASETS, ESTADO_ACTIVO } from '../lib/constants'
+import { DATASETS, ESTADOS_ABIERTOS } from '../lib/constants'
 import {
   whereFromFilters, buildWhere, moraConditions, soloContratosValidos, RANGOS_VENCIMIENTO,
 } from '../lib/soql'
@@ -204,15 +204,17 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
   })
 
   // Desglose por estado: da el panorama completo y aporta el denominador
-  // correcto para la mora (solo los que realmente están en ejecución).
+  // correcto para la mora (solo los que siguen abiertos).
   const porEstado = usarPedazo(panorama, 'porEstado', (rows) => {
     const lista = rows.map((r) => ({
       estado: r.estado_contrato,
       n: parseInt(r.n ?? 0, 10),
       valor: parseFloat(r.valor ?? 0),
     }))
-    const enEjecucion = lista.find((x) => x.estado === ESTADO_ACTIVO)?.n ?? 0
-    return { lista, enEjecucion }
+    const abiertos = lista
+      .filter((x) => ESTADOS_ABIERTOS.includes(x.estado))
+      .reduce((a, x) => a + x.n, 0)
+    return { lista, abiertos }
   })
 
   // Cuánto han facturado los vencidos hace poco, en una sola consulta. Lo

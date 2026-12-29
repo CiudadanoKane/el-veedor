@@ -16,7 +16,7 @@ import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
 import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
-import { ESTADO_ACTIVO } from '../lib/constants'
+import { ESTADO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
 import { Subseccion } from '../components/ui/Seccion'
@@ -160,13 +160,13 @@ export function Dashboard() {
   const lugar = nombreCiudad(filters.city, filters.department) || filters.department
   const hayLugar = !!lugar
 
-  // Solo los contratos En ejecución pueden tener el plazo vencido.
-  const enEjecucion = porEstado.data?.enEjecucion
+  // Solo los contratos abiertos (ESTADOS_ABIERTOS) pueden tener el plazo vencido.
+  const abiertos = porEstado.data?.abiertos
   // El total de vencidos sí se lee contra "En ejecución": dice cuánto de lo que
   // figura activo ya pasó su plazo.
-  const pctVencidosNum = pct(mora.data?.total, enEjecucion)
+  const pctVencidosNum = pct(mora.data?.total, abiertos)
   const pctVencidos = pctVencidosNum != null ? formatPct(pctVencidosNum) : null
-  const pctSinPlazoNum = pct(enEjecucion - (ejecucion.data?.nVigenteSecop2 ?? 0), enEjecucion)
+  const pctSinPlazoNum = pct(abiertos - (ejecucion.data?.nVigenteSecop2 ?? 0), abiertos)
   const pctSinPlazo = ejecucion.data && pctSinPlazoNum != null ? formatPct(pctSinPlazoNum) : null
 
   // "No se pudo medir", en sus dos formas: la fuente contestó mal (isError) o
@@ -245,7 +245,7 @@ export function Dashboard() {
                 },
                 {
                   clave: 'sinCerrar',
-                  label: 'Sigue figurando "en ejecución"',
+                  label: 'Sigue figurando abierto',
                   valor: d.sinCerrar,
                   color: 'rgb(var(--c-text-soft))',
                   nota: 'El plazo venció y nadie actualizó el registro',
@@ -267,7 +267,7 @@ export function Dashboard() {
     contratos: (
       <Detalle
         titulo="¿En qué estado están esos contratos?"
-        intro="El total agrupa contratos en etapas distintas. Solo los que están en ejecución pueden tener el plazo vencido. SECOP I va en una sola fila porque su vocabulario de estados es otro."
+        intro="El total agrupa contratos en etapas distintas. Solo los que siguen abiertos (en ejecución, modificados o cedidos) pueden tener el plazo vencido. SECOP I va en una sola fila porque su vocabulario de estados es otro."
         metodologia={
           <>
             Quedan excluidos de todas las cifras los <strong>borradores</strong>,{' '}
@@ -301,8 +301,8 @@ export function Dashboard() {
                 label: e.estado,
                 n: e.n,
                 valor: e.valor,
-                nota: e.estado === ESTADO_ACTIVO && pctSinPlazo
-                  ? `${pctSinPlazo} ya pasó su plazo y sigue así porque nadie cerró el registro`
+                nota: e.estado === ESTADO.EN_EJECUCION && pctSinPlazo
+                  ? `Con los modificados y cedidos, ${pctSinPlazo} ya pasó su plazo y nadie cerró el registro`
                   : undefined,
               })),
               ...filaSecop1Estado,
@@ -467,8 +467,8 @@ export function Dashboard() {
       <Detalle
         titulo="¿Cuántos están realmente retrasados?"
         intro={
-          mora.data?.total && enEjecucion
-            ? `${mora.data.total.toLocaleString('es-CO')} contratos (${pctVencidos} de los que figuran en ejecución) tienen el plazo vencido — pero no todos son retrasos reales.`
+          mora.data?.total && abiertos
+            ? `${mora.data.total.toLocaleString('es-CO')} contratos (${pctVencidos} de los que siguen abiertos) tienen el plazo vencido — pero no todos son retrasos reales.`
             : 'Distribución de los contratos con plazo vencido según su antigüedad.'
         }
         metodologia={
@@ -805,7 +805,7 @@ function AntiguedadVencidos({ d }) {
     { k: 'recientes', label: 'Menos de 6 meses', v: d.recientes, color: 'bg-danger' },
     { k: 'medios', label: '6 a 12 meses', v: d.medios, color: 'bg-danger/50' },
     { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
-  ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k }) }))
+  ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k, factura: 'todos' }) }))
   return (
     <div className="mt-5">
       <p className="text-nota text-textSecondary mb-1.5">
@@ -1028,16 +1028,16 @@ function PanoramaPorPreguntas({
 function BarraCierre({ d, pais }) {
   const ruta = useRutaLista()
   // Solo dos tramos tienen una lista detrás: los cerrados sin pago (Errores) y
-  // los que siguen "en ejecución" pasada su fecha (Alertas, todos los vencidos).
+  // los que siguen abiertos pasada su fecha (Alertas, todos los vencidos).
   const destino = {
     sinPago: ruta('/errores', { t: 'cerradosinpago' }),
-    sinCerrar: ruta('/alertas', { t: 'vencidos', rango: 'todos' }),
+    sinCerrar: ruta('/alertas', { t: 'vencidos', rango: 'todos', factura: 'todos' }),
   }
   const partes = [
     { k: 'completo', t: 'Cierre completo', v: d.completo, c: 'bg-success' },
     { k: 'parcial', t: 'Pago parcial', v: d.parcial, c: 'bg-success/55' },
     { k: 'sinPago', t: 'Sin pago registrado', v: d.sinPago, c: 'bg-success/25' },
-    { k: 'sinCerrar', t: 'Sigue "en ejecución"', v: d.sinCerrar, c: 'bg-warning' },
+    { k: 'sinCerrar', t: 'Sigue abierto', v: d.sinCerrar, c: 'bg-warning' },
     { k: 'otros', t: 'Otros', v: d.otros, c: 'bg-border' },
   ]
   return (

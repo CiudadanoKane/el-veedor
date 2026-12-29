@@ -284,7 +284,7 @@ function Perfil({ perfil, refNacional, pais }) {
                   cifra={formatPct(perfil.calidad.tasaIncompletos, 1)}
                   tono="danger"
                   etiqueta={<FrenteAlPais valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} />}
-                  frase={<>de sus contratos en SECOP II tienen <b>información incompleta</b>: cerrados sin ningún pago, o vencidos hace más de un año y aún «en ejecución».</>}
+                  frase={<>de sus contratos en SECOP II tienen <b>información incompleta</b>: cerrados sin ningún pago, o vencidos hace más de un año y aún abiertos.</>}
                 />
                 <FilaPais etiqueta="Información incompleta" valor={perfil.calidad.tasaIncompletos} pais={refNacional?.tasaIncompletos} tono="danger" />
                 {/* Los errores son tasas mínimas (0,1%, el país 0,36%): una barra

@@ -48,7 +48,7 @@ const METRICAS = {
     detalle: (f) => `${N(f.vencidos)} vencidos y ${N(f.vigentes)} con plazo vigente`,
     metodologia: (
       <>
-        Contratos <strong>en ejecución</strong> sin pago completo cuyo plazo venció en los{' '}
+        Contratos <strong>abiertos</strong> (en ejecución, modificados o cedidos) sin pago completo cuyo plazo venció en los{' '}
         <strong>últimos 6 meses</strong>, sobre esos mismos más los que tienen el plazo
         vigente. Se usa ese tramo porque es el que con más probabilidad es un retraso real y
         no un registro que la entidad nunca cerró. Un plazo vencido en el registro no prueba

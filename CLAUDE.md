@@ -154,6 +154,10 @@ Aprende enseña con casos: cinco contratos reales en `src/lib/casosAprende.js`, 
 decide y después se explica. Son datos copiados a mano: revisarlos cada cierto tiempo y cambiar
 `FECHA_CASOS`. En los casos que dejan dudas no se nombra al contratista privado.
 
+**Contrato abierto** = `ESTADOS_ABIERTOS` (`constants.js`): En ejecución, Modificado, Prorrogado y
+cedido. Vencidos, plazo vigente, mapa, ciudades, categorías y Errores usan `ABIERTO_SOQL`; no
+escribir `estado_contrato = 'En ejecución'` a mano. Suspendido va aparte.
+
 **Facturado, no pagado** (`src/lib/facturado.js`): `valor_facturado` incluye lo pagado y muchas
 entidades aprueban facturas sin registrar el pago. `valor_pendiente_de_ejecucion` es valor menos
 PAGADO: no llamarlo «sin ejecutar». Decir «facturado», nunca «avance de obra», y no usarlo para

@@ -73,7 +73,7 @@ const ETAPAS = [
       'Se verifica que se entregó lo pactado, se pagan los saldos y el contrato se cierra formalmente. Es el paso que deja constancia de que la plata pública se convirtió en algo.',
     bien: 'El contrato queda cerrado y el pago registrado coincide con lo contratado.',
     falla:
-      'Contratos cerrados sin ningún pago reportado, o que siguen figurando "en ejecución" años después de vencidos. En ambos casos el rastro del dinero se pierde.',
+      'Contratos cerrados sin ningún pago reportado, o que siguen figurando abiertos años después de vencidos. En ambos casos el rastro del dinero se pierde.',
     enlace: { to: '/errores?t=cerradosinpago', texto: 'Ver contratos cerrados sin pago registrado' },
   },
 ]

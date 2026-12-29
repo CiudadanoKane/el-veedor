@@ -14,9 +14,9 @@ import { normalizarDepto, SIN_GEOGRAFIA } from '../lib/departamentos'
 //   valor       — valor contratado
 //   directa     — contratos sin competencia (contratación directa)
 //   prorroga    — contratos con adición de tiempo (dias_adicionados > 0)
-//   enEjecucion — contratos en ejecución
-//   vigentes    — en ejecución con el plazo corriendo
-//   vencidos    — en ejecución, sin pago completo, cuyo plazo venció en los
+//   enEjecucion — contratos abiertos (ESTADOS_ABIERTOS)
+//   vigentes    — abiertos con el plazo corriendo
+//   vencidos    — abiertos, sin pago completo, cuyo plazo venció en los
 //                 últimos 6 meses (el tramo con mayor probabilidad de ser retraso
 //                 real, no registro sin cerrar). Deliberadamente NO se llama
 //                 "mora": esa palabra da por hecho un incumplimiento que el dato

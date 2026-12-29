@@ -274,9 +274,15 @@ export function Transparencia() {
         <div>
           <Regla titulo="Contratos vencidos — y por qué no los llamamos &quot;en mora&quot;">
             <p>
-              Un contrato figura como vencido si cumple tres condiciones: su estado es "En
-              ejecución", su fecha de fin ya pasó, y{' '}
+              Un contrato figura como vencido si cumple tres condiciones: sigue abierto
+              ("En ejecución", "Modificado" o "cedido"), su fecha de fin ya pasó, y{' '}
               <strong>no hay evidencia de que haya terminado</strong>.
+            </p>
+            <p>
+              Hasta diciembre de 2026 solo contábamos los que estaban "En ejecución". Faltaban
+              muchos: cuando a un contrato le cambian el plazo o el valor, SECOP lo pasa a
+              "Modificado", y son sobre todo las obras grandes. Los suspendidos van aparte,
+              porque su plazo está detenido.
             </p>
             <p>
               Esa última condición excluye los contratos con pago registrado del 100%: si
@@ -287,8 +293,8 @@ export function Transparencia() {
             </p>
             <p>
               Aun así evitamos la palabra "mora", que sugiere incumplimiento. Con la
-              definición amplia, cerca de cuatro de cada cinco contratos que figuran "En
-              ejecución" ya pasaron su plazo — pero dos de cada tres vencidos lo están desde
+              definición amplia, cerca de cuatro de cada cinco contratos que figuran
+              abiertos ya pasaron su plazo — pero dos de cada tres vencidos lo están desde
               hace más de un año, y en su mayoría son contratos terminados cuyo registro
               nadie cerró. Por eso destacamos solo el tramo de los últimos 6 meses y
               mostramos los tres por separado.

@@ -6,7 +6,7 @@
 //
 // Solo SECOP II por ahora, en vivo (sin Edge Config): igual que casi toda la
 // plataforma antes de sumar SECOP I y cachear, si hiciera falta.
-import { ESTADO_ACTIVO, DATASETS } from './constants.js'
+import { ABIERTO_SOQL, DATASETS } from './constants.js'
 import { whereFromFilters, buildWhere, soloContratosValidos } from './soql.js'
 import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 import { condicionVencido, condicionVigente, tasaVencidos } from './panoramaGeoQueries.js'
@@ -160,7 +160,7 @@ export function tipoGraficoPorDefecto(dimensionKey) {
 // que se resuelve client-side sobre esta misma respuesta).
 export function soqlConstructor(dimensionKey, filters = {}) {
   const dim = DIMENSIONES[dimensionKey]
-  const ejec = `estado_contrato = '${ESTADO_ACTIVO}'`
+  const ejec = ABIERTO_SOQL
   const condiciones = [soloContratosValidos(), ...(dim.extraWhere || [])]
   if (dim.esPeriodo) {
     const { desde, hasta } = rangoPeriodo(dim.grano)

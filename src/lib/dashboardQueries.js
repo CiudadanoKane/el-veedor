@@ -4,7 +4,7 @@
 // (producción, cacheado en el edge de Vercel). Un solo lugar donde corregir
 // si cambia una regla — ver ROADMAP.md sobre por qué el Panorama tardaba
 // 10+ segundos.
-import { ESTADO_ACTIVO, HOY } from './constants.js'
+import { ABIERTO_SOQL, HOY } from './constants.js'
 import {
   whereFromFilters, buildWhere, moraConditions, soloContratosValidos, RANGOS_VENCIMIENTO,
   esc, soloContratosValidosSecop1, whereFromFiltrosSecop1, VALOR_SECOP1_SOQL, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
@@ -97,13 +97,13 @@ export function soqlCierre(filters) {
                  sum(case(${cerrado} AND ${conValor} AND valor_pagado >= valor_del_contrato, 1, true, 0)) as completo,
                  sum(case(${cerrado} AND ${conValor} AND valor_pagado > 0 AND valor_pagado < valor_del_contrato, 1, true, 0)) as parcial,
                  sum(case(${cerrado} AND ${conValor} AND (valor_pagado IS NULL OR valor_pagado <= 0), 1, true, 0)) as sin_pago,
-                 sum(case(estado_contrato = '${ESTADO_ACTIVO}', 1, true, 0)) as sin_cerrar
+                 sum(case(${ABIERTO_SOQL}, 1, true, 0)) as sin_cerrar
           ${where}`
 }
 
 export function soqlEjecucion(filters) {
   const hoy = `${HOY()}T00:00:00`
-  const vivo = `estado_contrato = '${ESTADO_ACTIVO}'`
+  const vivo = ABIERTO_SOQL
   const vigente = `${vivo} AND fecha_de_fin_del_contrato >= '${hoy}'`
   const where = buildWhere(whereFromFilters(filters, [soloContratosValidos()]))
   return `SELECT sum(case(${vivo}, 1, true, 0)) as n_ejec,

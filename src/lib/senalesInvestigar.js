@@ -1,7 +1,7 @@
 // Los filtros de Investigar que no son un campo tal cual, sino una regla sobre
 // uno o varios: quién recibe, plazo, prórroga, competencia y nivel de la
 // entidad. Cada uno con su versión en SECOP II y SECOP I.
-import { HOY } from './constants.js'
+import { HOY, ABIERTO_SOQL } from './constants.js'
 import { haceDias, moraConditions, moraConditionsSecop1, esc } from './soql.js'
 import { DIRECTA_SIN_CREDITOS } from './dashboardQueries.js'
 import { MODALIDAD_SIN_COMPETENCIA_SECOP1 } from './catalogosSecop1.js'
@@ -47,7 +47,7 @@ const REGLAS = {
     // La misma definición de «Contratos vencidos», para que cuadren.
     vencido: (s) => (s === '2' ? moraConditions() : moraConditionsSecop1()),
     pronto: (s) => (s === '2'
-      ? ["estado_contrato IN ('En ejecución', 'Modificado', 'Prorrogado')", ...terminaPronto('fecha_de_fin_del_contrato')]
+      ? [ABIERTO_SOQL, ...terminaPronto('fecha_de_fin_del_contrato')]
       : ["estado_del_proceso = 'Celebrado'", ...terminaPronto('fecha_fin_ejec_contrato')]),
   },
   prorroga: {

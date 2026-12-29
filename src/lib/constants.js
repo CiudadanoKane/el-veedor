@@ -51,8 +51,13 @@ export const ESTADO = {
   SUSPENDIDO: 'Suspendido',
 }
 
-// Estado que cuenta como "activo / vigente"
-export const ESTADO_ACTIVO = ESTADO.EN_EJECUCION
+// Los estados de un contrato firmado que sigue abierto. No basta con «En
+// ejecución»: cuando a un contrato le cambian el plazo o el valor, SECOP lo pasa
+// a «Modificado», y al traspasarlo, a «cedido». Contando solo el primero se
+// perdían las obras grandes (Barranquilla, dic 2026: 41 obras vencidas en vez de
+// 188). «Suspendido» va aparte: su plazo está detenido con acta de por medio.
+export const ESTADOS_ABIERTOS = [ESTADO.EN_EJECUCION, ESTADO.MODIFICADO, 'Prorrogado', 'cedido']
+export const ABIERTO_SOQL = `estado_contrato IN (${ESTADOS_ABIERTOS.map((e) => `'${e}'`).join(', ')})`
 
 // Semáforo de mora (días)
 export const SEMAFORO = {

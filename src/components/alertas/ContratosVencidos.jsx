@@ -56,12 +56,13 @@ export function ContratosVencidos() {
     })
   }
 
-  // Los que ya facturaron todo, aparte: casi seguro solo falta cerrarlos.
-  const factura = ['completa', 'falta'].includes(params.get('factura')) ? params.get('factura') : 'todos'
+  // Abre en los que aún no facturan todo; a los demás casi seguro solo les falta
+  // el cierre. El Panorama enlaza con factura=todos para que su cifra coincida.
+  const factura = ['completa', 'todos'].includes(params.get('factura')) ? params.get('factura') : 'falta'
   const cambiarFactura = (valor) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev)
-      if (valor === 'todos') next.delete('factura')
+      if (valor === 'falta') next.delete('factura')
       else next.set('factura', valor)
       return next
     })
@@ -183,7 +184,7 @@ export function ContratosVencidos() {
               <p className="m-0 mt-2 text-cuerpo">
                 {tipo ? 'obras con el plazo vencido' : 'contratos vencidos'} {rango === 'todos' ? 'en total' : TRAMOS[rango]}
                 {factura === 'completa' ? ' que ya facturaron todo: lo más probable es que solo falte cerrarlos'
-                  : factura === 'falta' ? ' que aún no facturan todo' : ''}
+                  : factura === 'falta' && completas != null ? ' que aún no facturan todo' : ''}
                 {rango === 'recientes' && factura !== 'completa' && m.sinFacturarRecientes != null && (
                   <>, con <b className="font-extrabold text-danger whitespace-nowrap">{formatCOPCorto(m.sinFacturarRecientes)}</b> sin facturar</>
                 )}
@@ -212,6 +213,16 @@ export function ContratosVencidos() {
                       ]}
                     />
                   </div>
+                  <p className="m-0 mt-1.5 text-nota text-textSecondary">
+                    {factura === 'todos' ? 'Estás viendo todos los vencidos.' : (
+                      <>
+                        Son {totalTramo.toLocaleString('es-CO')} vencidos en total ·{' '}
+                        <button type="button" onClick={() => cambiarFactura('todos')} className="font-semibold text-primary enlace-visible">
+                          ver todos
+                        </button>
+                      </>
+                    )}
+                  </p>
                 </div>
               )}
               {rango !== 'recientes' && (
@@ -256,7 +267,7 @@ export function ContratosVencidos() {
 
       <Methodology>
         Un contrato aparece aquí si cumple tres condiciones: su <code>estado</code> es
-        "En ejecución", su <code>fecha de fin</code> ya pasó, y{' '}
+        "En ejecución", "Modificado" o "cedido", su <code>fecha de fin</code> ya pasó, y{' '}
         <strong>no hay evidencia de que haya terminado</strong>. Ese último filtro
         excluye los contratos con pago registrado del 100%: si ya se pagó todo, casi con
         certeza se ejecutó, aunque nadie actualizara el estado. Son más de 30 mil casos menos
