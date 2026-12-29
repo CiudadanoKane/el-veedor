@@ -41,6 +41,19 @@ export function usePuentePrensa(consulta, { departamento = '', ciudad = '' } = {
   })
 }
 
+// Las noticias de un contrato (ficha): solo cuando la persona las pide.
+export const claveNoticias = (consulta) => ['noticias-contrato', consulta]
+export function useNoticiasContrato(consulta, activo) {
+  return useQuery({
+    queryKey: claveNoticias(consulta),
+    enabled: !!activo && !!consulta,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+    retry: false,
+    queryFn: () => pedir(new URLSearchParams({ web: '1', ficha: '1', v: '1', q: consulta })),
+  })
+}
+
 async function pedir(params) {
   const res = await fetch(`/api/buscar-ia?${params}`)
   if (!res.ok) throw Object.assign(new Error(`búsqueda web: ${res.status}`), { estado: res.status })

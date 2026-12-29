@@ -154,7 +154,6 @@ export function Layout() {
             plataforma queda en un solo tono y el contenido, en el blanco. */}
         <div
           ref={cabeceraRef}
-          data-tour="barra"
           className={`sticky top-0 z-20 bg-side transition-transform duration-200 ease-out ${
             cabeceraOculta && !menuAbierto ? '-translate-y-full' : ''
           }`}
@@ -163,11 +162,6 @@ export function Layout() {
             <div className="flex items-center gap-2 sm:gap-3 py-2.5 lg:flex-1 lg:min-w-0 lg:max-w-2xl lg:order-2">
               <button
                 onClick={() => setMenuAbierto(true)}
-                /* El último paso de la guía lo usa como objetivo en móvil: el
-                   botón para reabrirla vive dentro de este menú, así que en
-                   pantallas pequeñas hay que señalar la puerta, no lo que hay
-                   detrás (ver Tour.jsx). */
-                data-tour="menu"
                 className={`toque lg:hidden shrink-0 text-sideActive p-1 -ml-1 ${apartar}`}
                 aria-label="Abrir menú"
               >

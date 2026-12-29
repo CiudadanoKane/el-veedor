@@ -56,33 +56,40 @@ export function ResultadosWeb({ consulta }) {
       )}
 
       {resultados.length > 0 && (
-        <ul className="divide-y divide-border/70">
-          {resultados.map((r) => (
-            <li key={r.url} className="py-4 first:pt-0 last:pb-0">
-              {/* "Fuente oficial": lo que publica una alcaldía de su propia
-                  obra es su versión, no la de la prensa. */}
-              <div className="text-nota text-textSecondary">
-                {esFuenteOficial(r.dominio) ? 'Fuente oficial' : 'Noticia'} · <span className="font-semibold text-textPrimary">{r.fuente}</span>
-                {r.fecha && <> · {formatDate(r.fecha)}</>}
-              </div>
-              <a
-                href={r.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-block text-lectura font-semibold leading-snug enlace-perfil enlace-visible"
-              >
-                {r.titulo} <span aria-hidden>↗</span>
-              </a>
-              {r.resumen && (
-                <p className="mt-1.5 text-cuerpo text-textSecondary leading-snug">{r.resumen}</p>
-              )}
-              <Proceso r={r} />
-            </li>
-          ))}
-        </ul>
+        <ListaFuentes resultados={resultados} />
       )}
      </div>
     </Seccion>
+  )
+}
+
+// La lista de fuentes, igual aquí y en la ficha de un contrato.
+export function ListaFuentes({ resultados }) {
+  return (
+    <ul className="divide-y divide-border/70">
+      {resultados.map((r) => (
+        <li key={r.url} className="py-4 first:pt-0 last:pb-0">
+          {/* "Fuente oficial": lo que publica una alcaldía de su propia
+              obra es su versión, no la de la prensa. */}
+          <div className="text-nota text-textSecondary">
+            {esFuenteOficial(r.dominio) ? 'Fuente oficial' : 'Noticia'} · <span className="font-semibold text-textPrimary">{r.fuente}</span>
+            {r.fecha && <> · {formatDate(r.fecha)}</>}
+          </div>
+          <a
+            href={r.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-block text-lectura font-semibold leading-snug enlace-perfil enlace-visible"
+          >
+            {r.titulo} <span aria-hidden>↗</span>
+          </a>
+          {r.resumen && (
+            <p className="mt-1.5 text-cuerpo text-textSecondary leading-snug">{r.resumen}</p>
+          )}
+          <Proceso r={r} />
+        </li>
+      ))}
+    </ul>
   )
 }
 

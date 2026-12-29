@@ -4,8 +4,9 @@ import { mencionaTipo, mencionaModalidad } from '../src/lib/mencionesIA.js'
 import { excedeLimite } from '../src/lib/limiteTasa.js'
 import { socrataQuery, socrataBusqueda } from '../src/lib/socrataClient.js'
 import { condicionProcesosPorReferencia } from '../src/lib/busquedaId.js'
+import { MAX_CONSULTA_CONTRATO } from '../src/lib/noticiasContrato.js'
 import {
-  MODELO_WEB, DOMINIOS_WEB, promptWeb, extraerArreglo, resultadosReales,
+  MODELO_WEB, DOMINIOS_WEB, promptWeb, promptContrato, extraerArreglo, resultadosReales,
   limpiarResultados, separarResumen, variantesProceso, coincideEntidad, promptPuente, extraerObjeto, pistasDelPuente, recortesDeObra, busquedaFallida,
   consultasPorPista, busquedasDelPuente, consultasConteo,
 } from '../src/lib/busquedaWeb.js'
@@ -334,7 +335,8 @@ function consultaWeb(req, res) {
     res.status(400).json({ error: 'consulta demasiado corta' })
     return null
   }
-  if (consulta.length > 200) {
+  // La ficha manda los datos del contrato, no una frase.
+  if (consulta.length > (req.query.ficha === '1' ? MAX_CONSULTA_CONTRATO : 200)) {
     res.status(400).json({ error: 'consulta demasiado larga' })
     return null
   }
@@ -372,7 +374,7 @@ async function buscarEnLaWeb(req, res) {
       {
         model: MODELO_WEB,
         max_tokens: 3200,
-        system: promptWeb(),
+        system: req.query.ficha === '1' ? promptContrato() : promptWeb(),
         thinking: { type: 'disabled' },
         output_config: { effort: 'low' },
         messages: [{ role: 'user', content: consulta }],

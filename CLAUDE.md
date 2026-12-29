@@ -131,6 +131,8 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
   con texto suma bajo la tabla los documentos anexos, las palabras no juntas y lo que nombra
   la prensa (estas dos si hay menos de 5), lo adjudicado sin contrato y las noticias.
   `/investigar/ampliada` y `/buscar` redirigen a Investigar (dic 2026; `Buscar.jsx` se borró).
+- «Buscar noticias» en la ficha (`NoticiasContrato.jsx`, `lib/noticiasContrato.js`): solo al tocarlo,
+  separa «este contrato» de «contexto» y **nunca envía el nombre de una persona natural**.
 - Por debajo de 1024 px, una tarjeta por contrato (`TarjetasContratos.jsx`) y el orden en un
   selector. Se probó una tabla que se deslizaba de lado, con columnas a elección, y el dueño
   la descartó (23 dic 2026): no se veía la información de un vistazo. Nada se desliza de lado.

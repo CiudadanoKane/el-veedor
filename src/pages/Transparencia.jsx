@@ -429,8 +429,10 @@ export function Transparencia() {
         <p>
           Sí la usamos en dos partes de la <strong>búsqueda</strong>. Una convierte lo que
           escribes en filtros, que quedan a la vista y puedes quitar. La otra busca en la prensa
-          y en páginas oficiales, y resume cada fuente con su enlace. En ambos casos lo que
-          escribes se envía a Claude, así que no pongas datos personales. Una IA se puede
+          y en páginas oficiales, y resume cada fuente con su enlace; también lo hace en la ficha
+          de un contrato, si tocas «Buscar noticias» (ahí se envían los datos del contrato, sin el
+          nombre del contratista si es una persona). Lo que escribes al buscar se envía a Claude,
+          así que no pongas datos personales. Una IA se puede
           equivocar: revisa los filtros y abre la fuente.
         </p>
         <p>

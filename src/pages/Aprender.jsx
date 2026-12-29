@@ -9,7 +9,6 @@ import { ListaBarra } from '../components/ui/ListaBarra'
 import { Seccion } from '../components/ui/Seccion'
 import { Segmented } from '../components/ui/Segmented'
 import { Etiqueta, Titular } from '../components/ui/Tarjetas'
-import { useTour } from '../components/ui/Tour'
 import { PESTANAS_RANKINGS } from '../lib/pestanas'
 
 /* ---------------------------------------------------------------------------
@@ -190,7 +189,6 @@ const Lista = ({ etiqueta, color, children }) => (
 const BOTON = 'inline-flex min-h-11 items-center rounded-full px-5 text-cuerpo font-semibold'
 
 export function Aprender() {
-  const { iniciar } = useTour()
   const [lista, setLista] = useState('palabras')
 
   return (
@@ -299,7 +297,6 @@ export function Aprender() {
           </div>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/investigar" className={`${BOTON} bg-primary text-bg hover:bg-primary/90`}>Empezar a investigar</Link>
-            <button type="button" onClick={iniciar} className={`${BOTON} text-primary ring-1 ring-primary hover:bg-primary/5`}>Ver la guía rápida</button>
             <Link to="/transparencia" className={`${BOTON} text-primary ring-1 ring-primary hover:bg-primary/5`}>Leer la metodología</Link>
           </div>
         </Seccion>

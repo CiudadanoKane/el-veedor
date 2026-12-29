@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { useTour } from '../ui/Tour'
 import { useFilters } from '../../context/FiltersContext'
 import { SelectorTema } from './SelectorTema'
 import { useDeslizarMenu } from '../../hooks/useDeslizarMenu'
@@ -36,7 +35,6 @@ export function Sidebar({ abierto, onAbrir, onCerrar }) {
   const panel = useRef(null)
   const velo = useRef(null)
   useDeslizarMenu({ abierto, abrir: onAbrir, cerrar: onCerrar, panel, velo })
-  const { iniciar } = useTour()
   // El ámbito geográfico viaja con el usuario entre secciones: si eligió
   // Atlántico, Alertas y Rankings deben abrirse en Atlántico.
   const { rutaConAmbito } = useFilters()
@@ -102,7 +100,7 @@ export function Sidebar({ abierto, onAbrir, onCerrar }) {
           </button>
         </div>
 
-        <nav data-tour="nav" className="lg:flex-1 lg:overflow-y-auto px-7 py-1 lg:py-2">
+        <nav className="lg:flex-1 lg:overflow-y-auto px-7 py-1 lg:py-2">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -153,19 +151,6 @@ export function Sidebar({ abierto, onAbrir, onCerrar }) {
               {etiqueta}
             </NavLink>
           ))}
-
-          <button
-            data-tour="guia"
-            onClick={() => { onCerrar(); iniciar() }}
-            className="flex items-center gap-2 -ml-7 pl-7 pr-3 py-2 mt-1 w-full text-left text-cuerpo
-                       text-sideSoft hover:text-white border-l-2 border-transparent hover:border-sideSoft
-                       hover:translate-x-1 transition-all"
-          >
-            <span className="grid place-items-center h-4 w-4 rounded-full border border-current text-micro font-bold shrink-0">
-              ?
-            </span>
-            Guía rápida
-          </button>
 
           <SelectorTema />
 

@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { FiltersProvider } from './context/FiltersContext'
-import { TourProvider } from './components/ui/Tour'
 import { Layout } from './components/layout/Layout'
 import { lazy } from 'react'
 
@@ -62,7 +61,6 @@ function App() {
   return (
     <BrowserRouter>
       <FiltersProvider>
-        <TourProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
@@ -98,7 +96,6 @@ function App() {
             <Route path="constructor" element={<Redirigir a="/investigar" />} />
           </Route>
         </Routes>
-        </TourProvider>
       </FiltersProvider>
     </BrowserRouter>
   )
