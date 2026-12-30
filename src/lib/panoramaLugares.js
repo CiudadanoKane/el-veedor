@@ -14,6 +14,15 @@ export const archivoPanorama = ({ department, city }) =>
 // Las cifras de SECOP I de TODOS los lugares. Es la consulta que tumbaba el
 // resumen: por lugar pasa de un minuto cuando SECOP está lento, mientras las
 // siete de SECOP II responden en 3 segundos. Agrupada, es una sola al día.
+// De cuándo es un resumen. El archivo de un lugar trae `generadoEn`; el
+// nacional, una fecha por cifra (`actualizado`): vale la más vieja. Buscar solo
+// la primera hacía que el aviso de cifras viejas nunca saliera en la portada.
+export function fechaDelResumen(payload) {
+  if (payload?.generadoEn) return payload.generadoEn
+  const fechas = Object.values(payload?.actualizado ?? {}).filter((f) => !Number.isNaN(Date.parse(f)))
+  return fechas.sort()[0] ?? null
+}
+
 export const ARCHIVO_SECOP1 = '_secop1-lugares.json'
 
 export const soqlSecop1PorLugar = () => soqlGeneralesSecop1({})

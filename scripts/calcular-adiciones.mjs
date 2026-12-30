@@ -24,6 +24,7 @@
 //   node scripts/calcular-adiciones.mjs --paginas 2     # prueba corta
 //   node scripts/calcular-adiciones.mjs --depto Amazonas
 
+import { crearConsultar } from './consultar.mjs'
 import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -77,20 +78,7 @@ const SIN_GUARDAS = args.includes('--sin-guardas') || MAX_PAGINAS !== Infinity |
 
 const esc = (v) => String(v).replace(/'/g, "''")
 
-async function consultar(dataset, soql) {
-  const url = `${BASE}/${dataset}.json?${new URLSearchParams({ $query: soql })}`
-  for (let intento = 1; intento <= 4; intento++) {
-    try {
-      const res = await fetch(url, { headers: TOKEN ? { 'X-App-Token': TOKEN } : {} })
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
-      return await res.json()
-    } catch (e) {
-      if (intento === 4) throw e
-      // La API se degrada de a ratos; reintento con espera creciente.
-      await new Promise((r) => setTimeout(r, intento * 3000))
-    }
-  }
-}
+const consultar = crearConsultar(BASE, TOKEN)
 
 // Los ids de proceso son "CO1.BDOS.<dígitos>". Guardar solo el número como
 // llave numérica reduce el mapa de ~1,1 GB a ~400 MB, que es la diferencia

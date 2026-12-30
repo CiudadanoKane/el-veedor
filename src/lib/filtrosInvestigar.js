@@ -20,3 +20,8 @@ export function agrupacionSegun(f, hoy = new Date()) {
 // Agrupar por algo que ya está fijo daría una sola barra. Entidad y contratista
 // no se fijan: su filtro es "contiene" y puede abarcar varios.
 export const agrupacionesFijas = (f) => ['modalidad', 'tipo'].filter((k) => f[k])
+
+// La fecha de hace un año, en la hora de quien mira («2025-12-30»).
+export function haceUnAnio(hoy = new Date()) {
+  return new Date(hoy.getFullYear() - 1, hoy.getMonth(), hoy.getDate()).toLocaleDateString('sv-SE')
+}

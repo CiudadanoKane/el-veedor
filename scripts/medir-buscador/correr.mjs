@@ -31,7 +31,7 @@ const hoy = new Date().toISOString().slice(0, 10)
 // el mismo archivo y la segunda no se pudo guardar (oct 2026: una prueba de 2
 // casos y la corrida completa, lanzadas seguidas).
 const SALIDA = process.env.SALIDA || join(AQUI, 'resultados', `${hoy}-ci-${process.env.GITHUB_RUN_ID || Date.now()}.json`)
-const OCUPADO = /Interpretando…|Buscando|Cargando|Revisando también/
+const OCUPADO = /Interpretando…|Contando…|Buscando|Cargando|Revisando también/
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -67,7 +67,7 @@ async function medirCaso(navegador, caso) {
   })
   const t0 = Date.now()
   try {
-    await pagina.goto(`${SITIO}/buscar?${new URLSearchParams({ q: caso.consulta, ia: '1' })}`, { timeout: 60_000 })
+    await pagina.goto(`${SITIO}/investigar?${new URLSearchParams({ q: caso.consulta, ia: '1' })}`, { timeout: 60_000 })
     let primeraVez = null
     let estable = 0
     let largo = -1
@@ -81,7 +81,7 @@ async function medirCaso(navegador, caso) {
         girando: !!document.querySelector('.animate-spin, [class*="animate-pulse"]'),
         hayContrato: contratos.some((c) => document.querySelector(`[data-fila="${c}"]`)),
       }), caso.contratos)
-      if (estado.ruta !== '/buscar' || !/Contratos en SECOP|Ningún contrato|Interpretando|Cargando/.test(estado.texto)) continue
+      if (estado.ruta !== '/investigar' || !(estado.filas.length || /\d\s+contratos?\b|Ningún contrato|Interpretando/.test(estado.texto))) continue
       cargo = true
       if (primeraVez === null && estado.hayContrato) primeraVez = Date.now() - t0
       const ocupado = OCUPADO.test(estado.texto) || estado.girando
@@ -91,14 +91,13 @@ async function medirCaso(navegador, caso) {
     }
     if (!cargo) return { id: caso.id, error: 'la página no cargó' }
 
-    // Lo que se ve sin pulsar nada (la lista va de a 5) y, después de
-    // desplegarla, el puesto en la lista entera.
+    // El puesto en la página: la lista (50), y debajo lo que suman los anexos,
+    // las palabras sueltas y la prensa. «A la vista» son los 5 primeros.
     const r = await pagina.evaluate(async (contratos) => {
       const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
       const ids = () => [...new Set([...document.querySelectorAll('[data-fila]')].map((e) => e.dataset.fila))]
-      const visibles = ids()
       for (let i = 0; i < 25; i++) {
-        const b = [...document.querySelectorAll('button')].find((x) => /^Ver \d+ más/.test(x.textContent.trim()))
+        const b = [...document.querySelectorAll('button')].find((x) => /^Ver los \d+$/.test(x.textContent.trim()))
         if (!b) break
         b.click()
         await espera(300)
@@ -108,11 +107,11 @@ async function medirCaso(navegador, caso) {
       return {
         posicion: puestos.length ? Math.min(...puestos) + 1 : null,
         total: todas.length,
-        aLaVista: contratos.some((c) => visibles.includes(c)),
+        aLaVista: puestos.some((i) => i < 5),
         porPrensa: contratos.some((c) =>
-          [...document.querySelectorAll(`[data-fila="${c}"]`)].some((e) => /Lo nombra la prensa/.test(e.innerText))),
-        incompleta: /no respondieron/.test(document.body.innerText),
-        limite: /Demasiadas búsquedas seguidas/.test(document.body.innerText),
+          [...document.querySelectorAll(`[data-fila="${c}"]`)].some((e) => /Los que nombra la prensa/.test(e.closest('section')?.innerText.slice(0, 80) ?? ''))),
+        incompleta: /no respond/.test(document.body.innerText),
+        limite: /varias búsquedas seguidas/.test(document.body.innerText),
         interpretacion: Object.fromEntries(new URLSearchParams(location.search)),
       }
     }, caso.contratos)
@@ -134,7 +133,7 @@ async function medirCaso(navegador, caso) {
 }
 
 function resumen(hechos) {
-  const filas = ['| Tipo | Casos | En la lista | En los 5 que se ven | Nada |', '|---|---|---|---|---|']
+  const filas = ['| Tipo | Casos | En la lista | En los 5 primeros | Nada |', '|---|---|---|---|---|']
   const tipos = [...new Set(casos.map((c) => c.tipo))]
   const sumar = (lista) => [
     lista.length,
@@ -153,11 +152,21 @@ mkdirSync(dirname(SALIDA), { recursive: true })
 const guardar = () => writeFileSync(SALIDA, `${JSON.stringify(estado, null, 2)}\n`)
 
 const cola = [...casos]
+let sinCargar = 0
 const repetidos = new Set()
 while (cola.length) {
   const caso = cola.shift()
   const t = Date.now()
   const r = await medirCaso(navegador, caso)
+  // Tres seguidos sin cargar: cambió la página o está caída. Se para, porque
+  // cada caso gasta IA (el 21 y el 28 dic 2026 corrió 5 horas sin medir nada).
+  sinCargar = r.error ? sinCargar + 1 : 0
+  if (sinCargar === 3) {
+    console.error(`Tres casos seguidos con error (${r.error}): se detiene la medición.`)
+    process.exitCode = 1
+    estado.hechos.push(r)
+    break
+  }
   // Un tope de la IA o un error se repite una vez, al final.
   if ((r.limite || r.error) && !repetidos.has(caso.id)) {
     repetidos.add(caso.id)

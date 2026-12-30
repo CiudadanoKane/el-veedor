@@ -20,6 +20,9 @@ import {
   useAdicionesPrecalculadas, useAdicionesPorAmbito, claveAmbitoAdiciones,
 } from '../hooks/useAdicionesPrecalculadas'
 import { useCategorias } from '../hooks/useCategorias'
+import { useFechaSector } from '../hooks/useSectorNacional'
+import { useRankingsContratistasPrecalculados } from '../hooks/useRankingsContratistasPrecalculados'
+import { FechaCalculo } from '../components/ui/FechaCalculo'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
 import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { FilaPais } from '../components/ui/Tarjetas'
@@ -97,6 +100,14 @@ function AvisoSecop1() {
 const n = (v) => (v ?? 0).toLocaleString('es-CO')
 const negrita = (x) => <b className="font-semibold text-textPrimary tabular-nums">{x}</b>
 const SIN_ABIERTAS = new Set()
+
+// Sin lugar elegido, el ranking sale del cálculo diario y lleva su fecha; con
+// uno, se consulta en vivo.
+const esNacional = (filters) => !filters.department && !filters.city && !filters.entity
+function FechaRanking({ filters }) {
+  const fecha = useRankingsContratistasPrecalculados().data?.generadoEn
+  return esNacional(filters) ? <FechaCalculo fecha={fecha} className="mt-3" /> : null
+}
 
 function DetalleContratista({ r, filters }) {
   return (
@@ -317,6 +328,7 @@ function RankingContratistas({ filters }) {
               keyField="_rank"
               cuerpoTarjeta={esSecop1 ? undefined : tarjeta}
             />
+            <FechaRanking filters={filters} />
             </>
           )}
         </QueryState>
@@ -524,6 +536,7 @@ function RankingEntidades({ filters }) {
               keyField="_rank"
               cuerpoTarjeta={esSecop1 ? undefined : tarjetaE}
             />
+            <FechaRanking filters={filters} />
             </>
           )}
         </QueryState>
@@ -743,6 +756,7 @@ function RankingAdiciones({ filters }) {
 // tenía muy poca información para justificar una sección propia en el menú.
 function RankingCategorias({ filters }) {
   const query = useCategorias(filters)
+  const fechaSector = useFechaSector(esNacional(filters))
   const [metric, setMetric] = useState('valor') // 'valor' | 'contratos'
   const [todas, setTodas] = useState(false)
   const esMovil = useEsMovil()
@@ -929,6 +943,7 @@ function RankingCategorias({ filters }) {
             </>
           )}
         </QueryState>
+        {esNacional(filters) && data && <FechaCalculo fecha={fechaSector} className="mt-3" />}
       </div>
     </>
   )

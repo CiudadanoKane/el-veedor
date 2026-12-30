@@ -91,13 +91,13 @@ export function PanelFiltros({ f, cambiar, cerrar, aplicar, total }) {
   const alternar = (k, v) => cambiar({ [k]: f[k] === v ? '' : v })
   const estado = f.estados.length === 1 ? f.estados[0] : ''
 
-  // ¿Qué período está puesto? El año en curso no lleva fecha de fin.
-  const anio = f.porDefecto ? ANIO
+  // ¿Qué período está puesto? Sin fechas en la dirección, los últimos 12 meses.
+  const anio = f.porDefecto ? 0
     : [ANIO, ANIO - 1, ANIO - 2].find((a) => f.desde === `${a}-01-01` && (f.hasta === `${a}-12-31` || (a === ANIO && !f.hasta)))
-  const [fechas, setFechas] = useState(!!(f.desde || f.hasta) && !anio)
+  const [fechas, setFechas] = useState(!!(f.desde || f.hasta) && anio == null)
   const ponerAnio = (a) => {
     setFechas(false)
-    cambiar(a === ANIO ? { desde: '', hasta: '', periodo: '' } : { desde: `${a}-01-01`, hasta: `${a}-12-31`, periodo: '' })
+    cambiar(!a ? { desde: '', hasta: '', periodo: '' } : { desde: `${a}-01-01`, hasta: `${a}-12-31`, periodo: '' })
   }
 
   const masPuestos = [f.segmento, f.nivel, f.prorroga].filter(Boolean).length
@@ -130,6 +130,7 @@ export function PanelFiltros({ f, cambiar, cerrar, aplicar, total }) {
     cuando: (
       <Pregunta titulo="¿Cuándo se firmó?" icono="calendario" tono="success">
         <Opciones>
+          <Opcion puesta={anio === 0 && !fechas} onClick={() => ponerAnio(0)}>Últimos 12 meses</Opcion>
           {[ANIO, ANIO - 1, ANIO - 2].map((a) => <Opcion key={a} puesta={anio === a && !fechas} onClick={() => ponerAnio(a)}>{a}</Opcion>)}
           <Opcion puesta={!f.desde && !f.hasta && !fechas} onClick={() => { setFechas(false); cambiar({ desde: '', hasta: '', periodo: 'todo' }) }}>Todos los años</Opcion>
           <Opcion puesta={fechas} onClick={() => setFechas(true)}>Otras fechas</Opcion>

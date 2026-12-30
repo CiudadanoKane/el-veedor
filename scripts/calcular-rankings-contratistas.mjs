@@ -26,6 +26,7 @@
 //   node scripts/calcular-rankings-contratistas.mjs
 //   node scripts/calcular-rankings-contratistas.mjs --paginas 2   # prueba corta
 
+import { crearConsultar, conReintentos, errorHttp } from './consultar.mjs'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { leerAnterior, exigirCordura } from './guardas.mjs'
 import { dirname, resolve } from 'node:path'
@@ -59,24 +60,13 @@ const opcion = (nombre) => {
 }
 const MAX_PAGINAS = opcion('paginas') ? parseInt(opcion('paginas'), 10) : Infinity
 
-async function consultar(dataset, soql) {
-  const url = `${BASE}/${dataset}.json?${new URLSearchParams({ $query: soql })}`
-  for (let intento = 1; intento <= 4; intento++) {
-    try {
-      const res = await fetch(url, { headers: TOKEN ? { 'X-App-Token': TOKEN } : {} })
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
-      return await res.json()
-    } catch (e) {
-      if (intento === 4) throw e
-      await new Promise((r) => setTimeout(r, intento * 3000))
-    }
-  }
-}
+const consultar = crearConsultar(BASE, TOKEN)
 
 // Para consultas que tardan más de 5 minutos: fetch de Node corta a los 300 s
 // esperando la cabecera (UND_ERR_HEADERS_TIMEOUT), y el GROUP BY nacional de
 // entidades tardó 237 s un día lento (30 nov 2026). Aquí se espera hasta 20.
-function consultarSinApuro(dataset, soql) {
+const consultarSinApuro = (dataset, soql) => conReintentos(() => pedirSinApuro(dataset, soql))
+function pedirSinApuro(dataset, soql) {
   const url = `${BASE}/${dataset}.json?${new URLSearchParams({ $query: soql })}`
   return new Promise((resolver, rechazar) => {
     const req = https.get(url, { headers: TOKEN ? { 'X-App-Token': TOKEN } : {} }, (res) => {
@@ -84,7 +74,7 @@ function consultarSinApuro(dataset, soql) {
       res.setEncoding('utf8')
       res.on('data', (c) => { cuerpo += c })
       res.on('end', () => {
-        if (res.statusCode !== 200) return rechazar(new Error(`HTTP ${res.statusCode}: ${cuerpo.slice(0, 200)}`))
+        if (res.statusCode !== 200) return rechazar(errorHttp(res.statusCode, cuerpo))
         try { resolver(JSON.parse(cuerpo)) } catch (e) { rechazar(e) }
       })
     })

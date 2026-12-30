@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { agrupacionSegun, agrupacionesFijas } from './filtrosInvestigar'
+import { agrupacionSegun, agrupacionesFijas, haceUnAnio } from './filtrosInvestigar'
 
 const hoy = new Date('2026-12-23')
 
@@ -18,5 +18,11 @@ describe('agrupacionSegun', () => {
   })
   it('lo ya filtrado con un valor exacto no se ofrece para agrupar', () => {
     expect(agrupacionesFijas({ tipo: 'Obra', modalidad: '', entidad: 'ICBF' })).toEqual(['tipo'])
+  })
+})
+
+describe('haceUnAnio', () => {
+  it('el 2 de enero mira todo el año anterior, no dos días', () => {
+    expect(haceUnAnio(new Date(2027, 0, 2))).toBe('2026-01-02')
   })
 })

@@ -1,3 +1,5 @@
+// OJO: abre la dirección vieja (/buscar) y ya no sirve tal cual. La medición
+// que está al día es correr.mjs.
 // Medición del Buscador con búsquedas reales (ver casos.json y README.md).
 //
 // Corre EN EL NAVEGADOR, sobre el sitio en producción: el Buscador completo

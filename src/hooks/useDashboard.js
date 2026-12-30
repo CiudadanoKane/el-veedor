@@ -8,7 +8,7 @@ import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1, MODALIDADES_SIN_COMPETENCIA, NO_ES
 import { repetidosDelAmbito } from '../lib/repetidosSecop1'
 import { FACTURO_TODO, FALTA_FACTURAR, FACTURADO_SOQL } from '../lib/facturado'
 import { leerFacturaronTodo } from './useMora'
-import { archivoPanorama } from '../lib/panoramaLugares'
+import { archivoPanorama, fechaDelResumen } from '../lib/panoramaLugares'
 import { useCategorias } from './useCategorias'
 import { useRepetidosSecop1 } from './useSectorNacional'
 
@@ -360,6 +360,6 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
     repetidos,
     // Fecha del resumen guardado, solo si tiene más de dos días: entonces el
     // recálculo diario viene fallando y hay que decirlo.
-    resumenViejo: Date.now() - Date.parse(panorama.data?.generadoEn) > 2 * 86_400_000 ? panorama.data.generadoEn : null,
+    resumenViejo: Date.now() - Date.parse(fechaDelResumen(panorama.data)) > 2 * 86_400_000 ? fechaDelResumen(panorama.data) : null,
   }
 }

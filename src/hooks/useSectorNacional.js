@@ -46,6 +46,11 @@ export function useTiposNacional(enabled = true) {
   })
 }
 
+// Cuándo se calculó. Hasta dic 2026 el campo se llamaba `generado`.
+export function useFechaSector(enabled = true) {
+  return useQuery({ ...opciones(enabled), select: (payload) => payload.generadoEn ?? payload.generado ?? null }).data
+}
+
 // Lo que el barrido encontró repetido en SECOP I. Ver repetidosSecop1.js.
 export function useRepetidosSecop1() {
   return useQuery({ ...opciones(true), select: (payload) => payload.repetidosSecop1 })

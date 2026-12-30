@@ -208,6 +208,13 @@ export function Reportar() {
               </div>
             )}
 
+            <p className="m-0 rounded-lg bg-warning/10 p-4 text-cuerpo leading-relaxed">
+              <b className="font-semibold">El Veedor no recibe denuncias formales.</b> Para eso están la{' '}
+              <a href="https://www.contraloria.gov.co" target="_blank" rel="noreferrer" className="font-semibold text-primary enlace-visible">Contraloría</a> y la{' '}
+              <a href="https://www.procuraduria.gov.co" target="_blank" rel="noreferrer" className="font-semibold text-primary enlace-visible">Procuraduría</a>.
+              No escribas datos que te pongan en riesgo ni datos privados de otras personas.
+            </p>
+
             <div className="pt-1">
               <button
                 type="submit"

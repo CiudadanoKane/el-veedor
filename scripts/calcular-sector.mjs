@@ -36,6 +36,7 @@
 //   node scripts/calcular-sector.mjs
 //   node scripts/calcular-sector.mjs --paginas 2   # prueba corta
 
+import { crearConsultar } from './consultar.mjs'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,19 +63,7 @@ const opcion = (nombre) => {
 }
 const MAX_PAGINAS = opcion('paginas') ? parseInt(opcion('paginas'), 10) : Infinity
 
-async function consultar(dataset, soql) {
-  const url = `${BASE}/${dataset}.json?${new URLSearchParams({ $query: soql })}`
-  for (let intento = 1; intento <= 4; intento++) {
-    try {
-      const res = await fetch(url, { headers: TOKEN ? { 'X-App-Token': TOKEN } : {} })
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
-      return await res.json()
-    } catch (e) {
-      if (intento === 4) throw e
-      await new Promise((r) => setTimeout(r, intento * 3000))
-    }
-  }
-}
+const consultar = crearConsultar(BASE, TOKEN)
 
 // Las mismas reglas que aplicaba el SoQL, ahora fila por fila. Se replican aquí
 // —y no se importan— porque en SoQL son expresiones de agregación
@@ -269,7 +258,7 @@ const secop1 = [...mapaSecop1.entries()]
   .sort((a, b) => b.n - a.n)
 
 const salida = {
-  generado: new Date().toISOString(),
+  generadoEn: new Date().toISOString(),
   contratos: vistos,
   sector,
   contratosSecop1: vistosSecop1,

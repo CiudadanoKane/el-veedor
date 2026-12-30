@@ -22,7 +22,7 @@ import { MODALIDAD_A_SECOP1, TIPO_A_SECOP1, ESTADO_A_SECOP1 } from '../lib/catal
 // Medido (dic 2026, todo el país, firmados en 2026): página de 50 en 0,5 s
 // (también la 101), total en 1,8 s, gráfica agrupada en ~2 s, texto en el
 // objeto en 2,3 s. Sin el filtro de año todo es más lento; por eso la página
-// arranca con el año en curso.
+// arranca con los últimos 12 meses.
 
 export const POR_PAGINA = 50
 

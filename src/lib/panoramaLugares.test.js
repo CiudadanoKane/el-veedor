@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { archivoPanorama, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De } from './panoramaLugares.js'
+import { archivoPanorama, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De, fechaDelResumen } from './panoramaLugares.js'
 
 const fila = (departamento_entidad, municipio_entidad, n, valor) => ({ departamento_entidad, municipio_entidad, n, valor })
 
@@ -23,5 +23,13 @@ describe('resúmenes por lugar', () => {
     expect(generalesSecop1De(l, { department: 'Antioquia' })[0]).toMatchObject({ n: 5, valor: 50 })
     expect(generalesSecop1De(l, { department: 'Antioquia', city: 'Itagui' })[0].n).toBe(3)
     expect(generalesSecop1De(l, { department: 'Antioquia', city: 'No existe' })[0].n).toBe(0)
+  })
+})
+
+describe('fechaDelResumen', () => {
+  it('la del archivo, o la cifra más vieja del resumen nacional', () => {
+    expect(fechaDelResumen({ generadoEn: '2026-12-30T10:00:00Z' })).toBe('2026-12-30T10:00:00Z')
+    expect(fechaDelResumen({ actualizado: { mora: '2026-12-30', generales: '2026-12-27', cierre: 'antes' } })).toBe('2026-12-27')
+    expect(fechaDelResumen(undefined)).toBeNull()
   })
 })

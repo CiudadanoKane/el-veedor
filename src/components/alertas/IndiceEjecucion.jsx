@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { limpiarNombre } from '../../lib/textoVisible'
+import { FechaCalculo } from '../ui/FechaCalculo'
 import { QueryState } from '../ui/QueryState'
 import { DataTable } from '../ui/DataTable'
 import { Methodology } from '../ui/Methodology'
@@ -130,15 +131,17 @@ export function IndiceEjecucion() {
   const referencia = query.data?.referencia
   // Días añadidos por 100 pactados en el país: con un lugar elegido no se
   // calcula en vivo (ver ejecucionContratistas.js); se lee del precálculo.
-  const paisPrecalculado = useQuery({
-    queryKey: ['ejecucion', 'intensidad-pais'],
+  // Y su fecha, cuando la tabla sale de él (sin lugar elegido).
+  const esNacional = !filters.department && !filters.city && !filters.entity
+  const precalculo = useQuery({
+    queryKey: ['ejecucion', 'precalculo'],
     queryFn: () =>
       fetch('/ejecucion-contratistas.json')
         .then((res) => (res.ok ? res.json() : null))
-        .then((d) => d?.tablas?.peor?.prorroga?.referencia?.intensidad ?? null)
+        .then((d) => ({ intensidad: d?.tablas?.peor?.prorroga?.referencia?.intensidad ?? null, fecha: d?.generadoEn ?? null }))
         .catch(() => null),
     staleTime: Infinity,
-    enabled: referencia != null && referencia.intensidad == null,
+    enabled: esNacional || (referencia != null && referencia.intensidad == null),
   })
 
   const columnaTasa = (clave, conteo, encabezado, refValor, destacada, corto) => ({
@@ -189,7 +192,7 @@ export function IndiceEjecucion() {
     ),
   })
 
-  const intensidadPais = referencia?.intensidad ?? paisPrecalculado.data
+  const intensidadPais = referencia?.intensidad ?? precalculo.data?.intensidad
   const tarjeta = (r) => (
     <TarjetaProrroga r={r} metrica={metrica} referencia={referencia} intensidadPais={intensidadPais} filters={filters} />
   )
@@ -382,6 +385,7 @@ export function IndiceEjecucion() {
             )
           }
         </QueryState>
+        {esNacional && query.data && <FechaCalculo fecha={precalculo.data?.fecha} className="mt-3" />}
       </div>
     </div>
   )

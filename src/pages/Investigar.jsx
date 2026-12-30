@@ -6,7 +6,7 @@ import { TablaContratos } from '../components/investigar/TablaContratos'
 import { useEsMovil } from '../hooks/useEsMovil'
 import { SENALES, ROTULOS_SENALES, leerSenales } from '../lib/senalesInvestigar'
 import { nombreSegmento } from '../lib/unspsc'
-import { agrupacionSegun, agrupacionesFijas } from '../lib/filtrosInvestigar'
+import { agrupacionSegun, agrupacionesFijas, haceUnAnio } from '../lib/filtrosInvestigar'
 import { PanelFiltros } from '../components/investigar/PanelFiltros'
 import { SelectorLugar } from '../components/investigar/SelectorLugar'
 import { AvisoTema, ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
@@ -32,7 +32,7 @@ import { limpiarNombre } from '../lib/textoVisible'
 // Investigar: la herramienta central. Una tabla con todos los contratos de
 // SECOP, la caja de búsqueda encima (una IA convierte la frase en filtros) y
 // la opción de graficar lo filtrado. Todo vive en la URL: cualquier vista se
-// comparte o se enlaza desde otra página. Arranca con el año en curso para
+// comparte o se enlaza desde otra página. Arranca con los últimos 12 meses para
 // que la primera carga sea rápida; quitarlo consulta todo el historial.
 //
 // La búsqueda completa ocurre aquí mismo (components/investigar/BusquedaCompleta):
@@ -41,7 +41,9 @@ import { limpiarNombre } from '../lib/textoVisible'
 // prensa y las noticias. Hasta dic 2026 eso era otra página, /investigar/ampliada,
 // que hoy redirige aquí.
 
-const ANIO = new Date().getFullYear()
+// Sin fecha elegida, los últimos 12 meses y no el año en curso: en enero la
+// página se abriría casi vacía.
+const HACE_UN_ANIO = haceUnAnio()
 
 function leerFiltros(params) {
   const desde = params.get('desde') || ''
@@ -51,7 +53,7 @@ function leerFiltros(params) {
     fuente: params.get('fuente') === '1' ? '1' : '2',
     q: params.get('q') || '',
     terminos: params.get('q') ? (params.get('terminos') || '').split('|').map((t) => t.trim()).filter(Boolean).slice(0, 6) : [],
-    desde: desde || hasta || todo ? desde : `${ANIO}-01-01`,
+    desde: desde || hasta || todo ? desde : HACE_UN_ANIO,
     hasta,
     porDefecto: !desde && !hasta && !todo,
     entidad: params.get('entidad') || '',
@@ -195,7 +197,7 @@ export function Investigar() {
         const next = new URLSearchParams()
         for (const k of ['fuente', 'vista', 'medida', 'departamento', 'ciudad']) if (prev.get(k)) next.set(k, prev.get(k))
         for (const [k, v] of Object.entries(filtros)) if (v) next.set(k, v)
-        // Sin fecha en la frase, todos los años: con el año en curso, «túnel
+        // Sin fecha en la frase, todos los años: con el filtro inicial, «túnel
         // peatonal en Caribe Verde» daba 0 (es de 2025).
         if (!filtros.desde && !filtros.hasta) next.set('periodo', 'todo')
         if (lugar?.department) {
@@ -247,7 +249,7 @@ export function Investigar() {
 
   // ---- Filtros aplicados como etiquetas ----
   const etiquetas = [
-    f.porDefecto && { k: 'periodo', t: `Firmados en ${ANIO}`, quitar: { periodo: 'todo' } },
+    f.porDefecto && { k: 'periodo', t: 'Firmados en los últimos 12 meses', quitar: { periodo: 'todo' } },
     !f.porDefecto && (f.desde || f.hasta) && {
       k: 'fechas',
       t: f.desde && f.hasta ? `Del ${formatFechaCorta(f.desde)} al ${formatFechaCorta(f.hasta)}`

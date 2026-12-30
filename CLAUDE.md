@@ -140,7 +140,7 @@ tema), barra superior de un renglón en el teléfono, «Volver» flotante. Se **
 
 **Investigar** (`/investigar`, `src/pages/Investigar.jsx` + `src/hooks/useInvestigar.js`)
 es la herramienta central: al entrar muestra una tabla de contratos como base de datos.
-- Filtros iniciales: el lugar de la barra de arriba y el año en curso (`desde`); todo
+- Filtros iniciales: el lugar de la barra de arriba y los últimos 12 meses (`desde`); todo
   vive en la URL (q, fuente, periodo=todo, desde, hasta, entidad, contratista,
   modalidad, tipo, estado, valorMin, valorMax, segmento, orden, dir, p, vista,
   agrupar, medida, abierto, ia, numero, sector, tema, quien, plazo, prorroga, competencia,
@@ -148,7 +148,7 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Caja de búsqueda con IA (`/api/buscar-ia?interpretar=1`, solo en producción) que llena
   los filtros. Un n.º de proceso (`numero`) muestra sus contratos de SECOP II, SECOP I y
   procesos en lugar de la tabla, en la misma página.
-- El año en curso es solo para la tabla inicial: una frase sin fecha busca en todos los
+- Los últimos 12 meses son solo para la tabla inicial: una frase sin fecha busca en todos los
   años (`periodo=todo`).
 - SECOP II por defecto, SECOP I en pestaña. Páginas de 50 (`$offset`), orden por firma o
   valor, la fila abre la ficha.
