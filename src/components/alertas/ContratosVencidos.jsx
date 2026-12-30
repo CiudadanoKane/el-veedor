@@ -191,6 +191,7 @@ export function ContratosVencidos() {
                 )}
                 .
               </p>
+              <p className="m-0 mt-5 text-cuerpo font-bold">¿Hace cuánto vencieron?</p>
               <BarraFiltro
                 valor={rango}
                 onChange={cambiarRango}
@@ -204,7 +205,7 @@ export function ContratosVencidos() {
               {completas != null && (
                 <div className="mt-5">
                   <p className="m-0 text-cuerpo font-bold">¿Ya facturaron todo?</p>
-                  <div className="-mt-2">
+                  <div>
                     <BarraFiltro
                       valor={factura}
                       onChange={cambiarFactura}
