@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { palabrasClave, raiz, consultasAproximadas, consultasRelajadas } from './busquedaAproximada'
+import { palabrasClave, raiz, consultasAproximadas, consultasRelajadas, consultasPalabras, singular } from './busquedaAproximada'
 
 describe('palabrasClave', () => {
   it('quita lo que no dice nada de la obra y deja números y nombres', () => {
@@ -60,7 +60,7 @@ describe('sinónimos de la obra pública', () => {
   })
   it('si todas tienen sinónimos, el índice prueba cada forma', () => {
     const qs = consultasAproximadas('pavimentación calles', '').map((c) => c.q)
-    expect(qs).toEqual(expect.arrayContaining(['calles', 'vías urbanas']))
+    expect(qs).toEqual(expect.arrayContaining(['calle', 'vías urbanas']))
   })
 })
 
@@ -76,5 +76,23 @@ describe('con texto de la IA', () => {
     const qs = consultasAproximadas('construcción hospital Monguí', '', {}, { confiable: true }).map((c) => c.q)
     expect(qs).toEqual(['hospital'])
     expect(consultasAproximadas('construcción hospital Monguí', '').length).toBeGreaterThan(1)
+  })
+})
+
+describe('consultasPalabras', () => {
+  it('encuentra el singular y los equivalentes, y no repite contratos entre consultas', () => {
+    expect(['colegios', 'hospitales', 'calles', 'vías', 'parque'].map(singular)).toEqual(['colegio', 'hospital', 'calle', 'vías', 'parque'])
+    const { consultas, todas } = consultasPalabras('construcción de colegios', ['objeto'], { confiable: true })
+    expect(consultas.map((c) => c.q)).toContain('colegio')
+    expect(consultas.map((c) => c.q)).toContain('escuela')
+    expect(consultas[0].where).toContain("caseless_contains(objeto, 'construc')")
+    expect(consultas[1].where).toContain("NOT (caseless_contains(coalesce(objeto, ''), 'colegio')")
+    expect(todas).toContain('escuela')
+  })
+  it('un plural en -es va en sus dos formas, primero el plural', () => {
+    expect(consultasPalabras('dotación de hospitales', ['objeto'], { confiable: true }).consultas.map((c) => c.q)).toEqual(['hospitales', 'hospital'])
+  })
+  it('con una sola palabra no aplica', () => {
+    expect(consultasPalabras('hospital', ['objeto']).consultas).toEqual([])
   })
 })

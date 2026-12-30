@@ -94,7 +94,15 @@ const SINONIMOS = {
   andenes: ['aceras', 'espacio público'],
   puente: ['viaducto', 'pontón'],
 }
-const sinonimosDe = (palabra) => SINONIMOS[sinTildes(palabra)] ?? []
+// «colegios» → «colegio», «hospitales» → «hospital», «calles» → «calle». Como
+// lo que se exige es que el texto contenga la palabra, el singular encuentra
+// también el plural. Menos de 4 letras no: «vías» → «vía» trae «viabilidad».
+export function singular(palabra) {
+  const s = /[aeiouáéíóú][lrnd]es$/.test(palabra) && palabra.length >= 6 ? palabra.slice(0, -2)
+    : /[aeiouáéíóú]s$/.test(palabra) ? palabra.slice(0, -1) : palabra
+  return s.length >= 4 ? s : palabra
+}
+const sinonimosDe = (palabra) => SINONIMOS[sinTildes(palabra)] ?? SINONIMOS[sinTildes(singular(palabra))] ?? []
 
 const CAMPOS = ['objeto_del_contrato', 'descripcion_del_proceso']
 // Las escrituras de una palabra: la raíz tal cual y sin tildes, o la palabra
@@ -107,8 +115,13 @@ const CAMPOS = ['objeto_del_contrato', 'descripcion_del_proceso']
 function escrituras(palabra, confiable = false) {
   const r = raiz(palabra)
   if (r) return [...new Set([r, sinTildes(r)])]
-  if (confiable) return [...new Set([palabra, sinTildes(palabra)])]
-  return [...new Set([palabra, ...variantesConTilde(palabra)])]
+  const p = singular(palabra)
+  // El índice iguala «calle» y «calles», pero no «hospital» y «hospitales»
+  // (67.360 y 156 en 2026): esos plurales van también, y primero, para que
+  // excluir lo ya encontrado no se lleve lo que solo dice el plural.
+  const plural = palabra.length - p.length === 2 ? [palabra, sinTildes(palabra)] : []
+  if (confiable) return [...new Set([...plural, p, sinTildes(p)])]
+  return [...new Set([...plural, p, ...variantesConTilde(p)])]
 }
 // Y con sus sinónimos, con y sin tildes.
 function escriturasConSinonimos(palabra, confiable) {
@@ -143,6 +156,33 @@ const confiables = (texto, confiable) => {
 
 export function consultasAproximadas(texto, where, opciones = {}, { confiable = false } = {}) {
   return consultasPara(palabrasClave(texto), where, opciones, confiables(texto, confiable))
+}
+
+// Las mismas palabras sueltas, para la lista principal de Investigar cuando la
+// frase exacta da cero («construcción de colegios» en 2026: 0 contratos, y 37
+// con las dos palabras). Aquí la palabra clave se exige también en el texto —el
+// índice mira todas las columnas, y «colegio» en el nombre de la entidad no
+// dice qué se contrata— y cada consulta excluye a las anteriores, para que los
+// totales se puedan sumar. `todas` es la misma condición sin índice (el CSV).
+export function consultasPalabras(texto, campos, { confiable = false } = {}) {
+  const palabras = palabrasClave(texto)
+  const enteras = palabras.filter((p) => !raiz(p))
+  if (palabras.length < 2 || !enteras.length) return { consultas: [], todas: null }
+  const fiable = confiables(texto, confiable)
+  const sinSin = enteras.filter((p) => !sinonimosDe(p).length)
+  const clave = (sinSin.length ? sinSin : enteras).reduce((a, b) => (b.length > a.length ? b : a))
+  const dice = (vs, campo = (c) => c) => `(${vs.flatMap((v) => campos.map((c) => `caseless_contains(${campo(c)}, '${esc(v)}')`)).join(' OR ')})`
+  const formas = escriturasConSinonimos(clave, fiable(clave)).slice(0, 10)
+  // Fuera del índice, las siglas cortas no: «ied» está dentro de «propiedad».
+  const resto = palabras.filter((p) => p !== clave)
+    .map((p) => dice(escriturasConSinonimos(p, fiable(p)).filter((v) => v.length > 3 || !sinonimosDe(p).includes(v))))
+  return {
+    consultas: formas.map((q, i) => ({
+      q,
+      where: [...resto, dice([q]), ...(i ? [`NOT ${dice(formas.slice(0, i), (c) => `coalesce(${c}, '')`)}`] : [])].join(' AND '),
+    })),
+    todas: [...resto, dice(formas)].join(' AND '),
+  }
 }
 
 // Si con todas no sale nada: todas menos una, por turnos. "colegio normal

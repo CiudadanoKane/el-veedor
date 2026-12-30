@@ -19,6 +19,7 @@ import { useGeo, esperarCatalogoGeo } from '../hooks/useGeoOptions'
 import {
   useTablaInvestigar, useTotalInvestigar, useGraficaInvestigar, armarWhere, enlaceCsv, AGRUPACIONES, POR_PAGINA,
 } from '../hooks/useInvestigar'
+import { consultasPalabras } from '../lib/busquedaAproximada'
 import { esIdentificador } from '../hooks/useBusqueda'
 import { extraerIdentificador } from '../lib/busquedaId'
 import { mensajeDeError } from '../lib/errores'
@@ -95,16 +96,31 @@ export function Investigar() {
   const geoCat = useGeo()
   const pedido = useMemo(() => leerFiltros(params), [params])
   const geo = useMemo(() => ({ department: filters.department || '', city: filters.city || '' }), [filters.department, filters.city])
+  // Mientras la IA lee la frase no se consulta nada: antes se buscaba dos veces,
+  // la frase cruda y la interpretada, y la segunda esperaba a la primera.
+  const [interpretando, setInterpretando] = useState(false)
+  const leyendo = interpretando || params.get('ia') === '1'
   // Otras formas de decir lo mismo, que propuso la IA («arreglo de calles» →
   // «pavimentación»): solo si la frase tal cual trajo menos de cinco, para no
   // mezclar cuando ya hay respuesta. Y solo con un lugar: en todo el país cada
   // frase de más alarga una consulta que ya tarda casi un minuto.
   const literal = useMemo(() => ({ ...pedido, terminos: [] }), [pedido])
   const conAlternativas = pedido.terminos.length > 0 && !!geo.department
-  const exacta = useTablaInvestigar(useMemo(() => ({ ...literal, pagina: 1 }), [literal]), geo, conAlternativas)
-  const probandoFrase = conAlternativas && (exacta.isLoading || exacta.isPlaceholderData)
-  const ampliada = conAlternativas && !probandoFrase && !exacta.isError && exacta.data?.length < 5
-  const base = ampliada ? pedido : literal
+  // Y si la frase exacta no está en ninguno, los que tienen todas sus palabras
+  // en cualquier orden: nadie escribe «construcción de colegios» en un contrato.
+  const conSueltas = consultasPalabras(pedido.q, ['x'], { confiable: true }).consultas.length > 0
+  const exacta = useTablaInvestigar(useMemo(() => ({ ...literal, pagina: 1 }), [literal]), geo, (conAlternativas || conSueltas) && !leyendo)
+  const probandoExacta = (conAlternativas || conSueltas) && (exacta.isLoading || exacta.isPlaceholderData)
+  const enSueltas = useMemo(() => ({ ...literal, sueltas: true }), [literal])
+  const pideSueltas = params.get('sueltas') === '1'
+  const buscarSueltas = conSueltas && !probandoExacta && exacta.isSuccess && (pideSueltas || !exacta.data.length)
+  const deSueltas = useTablaInvestigar(useMemo(() => ({ ...enSueltas, pagina: 1 }), [enSueltas]), geo, buscarSueltas)
+  const probandoSueltas = buscarSueltas && (deSueltas.isLoading || deSueltas.isPlaceholderData)
+  const probandoFrase = probandoExacta || probandoSueltas
+  // Pocas y con otras formas de decirlo a la mano: mejor esas.
+  const sueltas = buscarSueltas && !probandoSueltas && deSueltas.data?.length >= (conAlternativas && !pideSueltas ? 5 : 1)
+  const ampliada = conAlternativas && !sueltas && !probandoFrase && !exacta.isError && exacta.data?.length < 5
+  const base = sueltas ? enSueltas : ampliada ? pedido : literal
   // «contratos de EDUBAR»: la IA la toma por la entidad que contrata y en SECOP
   // es quien recibe. Si como entidad no hay nada, se prueba como contratista, y
   // solo se cambia (y se avisa) si así sí hay.
@@ -136,10 +152,6 @@ export function Investigar() {
     return next
   })
 
-  // Mientras la IA lee la frase no se consulta nada: antes se buscaba dos veces,
-  // la frase cruda y la interpretada, y la segunda esperaba a la primera.
-  const [interpretando, setInterpretando] = useState(false)
-  const leyendo = interpretando || params.get('ia') === '1'
   const tabla = useTablaInvestigar(f, geo, !probando && !leyendo)
   const total = useTotalInvestigar(f, geo, !probando && !leyendo)
   const grafica = useGraficaInvestigar(f, geo, agrupar, medida, vista === 'grafica' && !probando)
@@ -242,7 +254,7 @@ export function Investigar() {
         : f.desde ? `Desde el ${formatFechaCorta(f.desde)}` : `Hasta el ${formatFechaCorta(f.hasta)}`,
       quitar: { desde: '', hasta: '', periodo: 'todo' },
     },
-    f.q && { k: 'q', t: `Dice «${f.q}»`, quitar: { q: '', terminos: '', sector: '', tema: '' } },
+    f.q && { k: 'q', t: sueltas ? `Con las palabras de «${f.q}»` : `Dice «${f.q}»`, quitar: { q: '', terminos: '', sector: '', tema: '', sueltas: '' } },
     ampliada && { k: 'terminos', t: `O también: ${f.terminos.join(', ')}`, quitar: { terminos: '' } },
     f.entidad && { k: 'entidad', t: `Entidad: ${limpiarNombre(f.entidad)}`, quitar: { entidad: '' } },
     f.contratista && { k: 'contratista', t: `Contratista: ${limpiarNombre(f.contratista)}`, quitar: { contratista: '', ...(comoContratista && { entidad: '' }) } },
@@ -436,6 +448,22 @@ export function Investigar() {
         <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
           {exacta.data.length ? `Solo ${exacta.data.length === 1 ? 'un contrato dice' : `${exacta.data.length} contratos dicen`}` : 'Ningún contrato dice'} «{f.q}» tal cual,
           así que sumamos otras formas de nombrarlo. Quita la etiqueta «O también» si no te sirven.
+        </p>
+      )}
+
+      {conSueltas && !sueltas && !ampliada && !probando && total.data?.total > 0 && total.data.total < POR_PAGINA && (
+        <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
+          Aquí solo están los que dicen «{f.q}» tal cual.{' '}
+          <button type="button" onClick={() => cambiar({ sueltas: '1' })} className="font-semibold text-primary enlace-visible">Ver los que tienen esas palabras en otro orden</button>
+        </p>
+      )}
+
+      {sueltas && (
+        <p className="m-0 max-w-3xl border-l-2 border-primary pl-3 text-cuerpo leading-snug">
+          {exacta.data?.length ? 'Estos tienen' : `Ningún contrato dice «${f.q}» tal cual. Estos tienen`} todas esas palabras, o equivalentes, en cualquier orden.
+          {pideSueltas && exacta.data?.length > 0 && (
+            <>{' '}<button type="button" onClick={() => cambiar({ sueltas: '' })} className="font-semibold text-primary enlace-visible">Ver solo la frase exacta</button></>
+          )}
         </p>
       )}
 

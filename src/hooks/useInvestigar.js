@@ -8,6 +8,7 @@ import {
 } from '../lib/soql'
 import { SENALES, condicionesSenales } from '../lib/senalesInvestigar'
 import { variantesDeFrase } from '../lib/acentos'
+import { consultasPalabras } from '../lib/busquedaAproximada'
 import { condicionEntidad, condicionContratista } from '../lib/nombresEntidad'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
@@ -110,7 +111,7 @@ export function armarWhere(f, geo) {
       : condicionContratista(c.contratista, f.contratista))
   }
   if (f.q) {
-    const t = condicionTexto(f.q, c, f.terminos)
+    const t = f.sueltas ? consultasPalabras(f.q, c.texto, { confiable: true }).todas : condicionTexto(f.q, c, f.terminos)
     if (t) partes.push(t)
   }
   const where = (f.fuente === '2' ? whereFromFilters(geo, partes) : whereFromFiltrosSecop1(geo, partes)).join(' AND ')
@@ -123,7 +124,13 @@ export function armarWhere(f, geo) {
 // totales siguen siendo exactos. Medido (30 dic 2026): «alumbrado público» en
 // Cali, de más de 50 s a 0,5 s; mismos resultados salvo palabras a medias
 // («hospital» ya no trae «hospitalario»: 1.956 de 1.969 en Malambo).
+// Con `sueltas`, las que tienen todas las palabras en cualquier orden.
 export function consultasDeTexto(f, geo) {
+  if (f.q && f.sueltas) {
+    const sin = armarWhere({ ...f, q: '' }, geo).where
+    return consultasPalabras(f.q, CAMPOS[f.fuente].texto, { confiable: true }).consultas
+      .map((k) => ({ q: k.q, where: [sin, k.where].filter(Boolean).join(' AND ') }))
+  }
   const variantes = f.q && !f.terminos?.length ? variantesDeFrase(f.q).slice(0, 4) : []
   if (!variantes.length) return [{ where: armarWhere(f, geo).where }]
   const c = CAMPOS[f.fuente]
@@ -151,7 +158,7 @@ export function unirOrdenadas(listas, campo, id, dir) {
   })
 }
 
-const llave = (f, geo) => [f.fuente, f.q, (f.terminos || []).join('|'), f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
+const llave = (f, geo) => [f.fuente, f.q, f.sueltas ? 'sueltas' : '', (f.terminos || []).join('|'), f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
   (f.estados || []).join(','), f.valorMin, f.valorMax, f.segmento, ...SENALES.map((k) => f[k]), geo.department || '', geo.city || '']
 
 export function useTablaInvestigar(f, geo, activa = true) {

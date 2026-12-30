@@ -207,3 +207,6 @@ Aprende, Metodología y Escríbenos ya siguen el estilo de tarjetas (dic 2026): 
 por tarjeta y los textos largos en `Plegable` (`<details>`). El panel izquierdo se abre en el
 teléfono deslizando desde el borde (`src/hooks/useDeslizarMenu.js`; franja de 56 px porque
 los primeros ~25 se los queda el gesto «atrás» del teléfono).
+
+## Investigar: cuando la frase exacta no está
+La lista busca la frase tal cual. Si da cero, muestra los contratos con todas sus palabras (o equivalentes) en cualquier orden y lo avisa; si da menos de 50, ofrece verlos con un enlace (`sueltas=1`). La regla está en `consultasPalabras` (busquedaAproximada.js).
