@@ -14,7 +14,7 @@ import { VideoTutorial } from '../components/ui/VideoTutorial'
 import { ElegirLugar } from '../components/ui/ElegirLugar'
 import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
-import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
+import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos, formatFechaCorta } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
@@ -143,7 +143,7 @@ export function Dashboard() {
 
   const {
     generales, entidadesActoras, contratistasActores, porEstado, mora,
-    ejecucionVencidos, queSeContrata, entidadesMora, porModalidad, cierre, ejecucion, repetidos,
+    ejecucionVencidos, queSeContrata, entidadesMora, porModalidad, cierre, ejecucion, repetidos, resumenViejo,
   } = useDashboardStats(filters, abiertas)
 
   // Referencia nacional: solo se consulta con un lugar elegido (ver indicadores).
@@ -605,6 +605,11 @@ export function Dashboard() {
       <h1 className="font-display font-extrabold text-textPrimary tracking-[-0.04em] leading-[1.05] text-titulo-1 sm:text-[2.75rem] mb-5">
         {hayLugar ? lugar : 'Panorama nacional'}
       </h1>
+      {resumenViejo && (
+        <p className="text-sm text-textSecondary -mt-3 mb-5">
+          SECOP no ha respondido bien estos días: estas cifras son del {formatFechaCorta(resumenViejo)}.
+        </p>
+      )}
 
       {/* Las ocho cifras salen de una sola consulta (ver useDashboardStats), así
           que basta un aviso para todas —y un solo Reintentar—. Va arriba del

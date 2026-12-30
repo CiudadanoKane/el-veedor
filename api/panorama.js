@@ -3,6 +3,7 @@ import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1 } from '../src/lib/dashboardQueries
 import { socrataQuery } from '../src/lib/socrataClient.js'
 import { leerEdgeConfig, escribirEdgeConfig } from '../src/lib/edgeConfig.js'
 import { refrescoBloqueado } from '../src/lib/limiteTasa.js'
+import { ARCHIVO_SECOP1, generalesSecop1De } from '../src/lib/panoramaLugares.js'
 
 const CLAVE = 'panorama'
 
@@ -23,6 +24,21 @@ const totalDe = (payload) => Number(payload?.generales?.[0]?.total) || 0
 // leer y escribir Edge Config.
 const TOPE_CONSULTA_NACIONAL_MS = 250_000
 const hoy = () => new Date().toISOString().slice(0, 10)
+
+// SECOP I de un lugar, del archivo diario del sitio. En vivo es la consulta que
+// tumbaba el resumen entero (más de un minuto, contra 3 s de las otras siete).
+// null si el archivo no está: se consulta en vivo, como antes.
+async function secop1Guardado(filters) {
+  if (filters.entity || !filters.department) return null
+  try {
+    const r = await fetch(`https://elveedor.co/adiciones-ambitos/${ARCHIVO_SECOP1}`, { signal: AbortSignal.timeout(5000) })
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null
+    const { lugares } = await r.json()
+    return lugares ? generalesSecop1De(lugares, filters) : null
+  } catch {
+    return null
+  }
+}
 
 // Cifras del Panorama (la home). El caso por defecto —sin filtros geográficos,
 // el que ve todo el mundo al entrar— se sirve desde Edge Config: un almacén
@@ -72,12 +88,13 @@ export default async function handler(req, res) {
     // como antes.
     const anterior = sinFiltros ? await leerEdgeConfig(CLAVE) : null
     const opciones = sinFiltros ? { tiempoMaximo: TOPE_CONSULTA_NACIONAL_MS } : {}
+    const guardado1 = await secop1Guardado(filters)
     const consultas = [
       ...Object.entries(PANORAMA_SOQL).map(([clave, soql]) => [clave, datasetId, soql]),
       ...Object.entries(PANORAMA_SOQL_SECOP1).map(([clave, soql]) => [clave, DATASETS.PROCESOS_SECOP1, soql]),
     ]
     const resultados = await Promise.allSettled(
-      consultas.map(([, ds, soql]) => socrataQuery(ds, soql(filters), opciones)),
+      consultas.map(([clave, ds, soql]) => (clave === 'generales1' && guardado1) || socrataQuery(ds, soql(filters), opciones)),
     )
     const payload = {}
     // Fecha de cálculo de cada cifra, para que una que se reaprovecha día tras

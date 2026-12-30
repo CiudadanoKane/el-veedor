@@ -74,7 +74,7 @@ export function ContratosVencidos() {
   const query = useMora(filters, 100, orden, rango, fuente, tipo, factura === 'todos' ? '' : factura)
   // El resumen sale de la misma consulta del Panorama (y de su caché si se
   // viene de allí): cuántos vencidos hay en cada tramo de antigüedad.
-  const { mora: moraTodos } = useDashboardStats(filters)
+  const { mora: moraTodos, resumenViejo } = useDashboardStats(filters)
   const moraTipo = useMoraDeTipo(filters, tipo)
   const mora = tipo ? moraTipo : moraTodos
   const m = mora.data
@@ -179,6 +179,11 @@ export function ContratosVencidos() {
       {!esSecop1 && (
         <Modulo pregunta={`¿Qué ${tipo ? 'obras' : 'contratos'} de ${lugar} pasaron su fecha de fin sin cerrarse?`} tono="danger" icono="calendario">
           <ErrorResumen q={mora} />
+          {resumenViejo && !tipo && (
+            <p className="m-0 mb-2 text-nota text-textSecondary">
+              SECOP no ha respondido bien estos días: estas cifras son del {formatFechaCorta(resumenViejo)}.
+            </p>
+          )}
         {mora.isLoading ? <div className="h-9 w-48 bg-border/60 animate-pulse rounded" /> : m && (
             <>
               <Cifra tono="danger">{(cifraTramo ?? 0).toLocaleString('es-CO')}</Cifra>

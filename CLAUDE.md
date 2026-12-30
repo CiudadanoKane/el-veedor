@@ -114,7 +114,8 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
   sola (`hooks/usePartes.js` + `<Parte>` en `Tarjetas.jsx`). No volver a un solo
   `Promise.all`: SECOP a veces se demora 17 s en una consulta y retiene toda la página.
 - **Listas nacionales de Alertas** (adiciones de costo, de plazo y las dos a la vez) salen de
-  `public/adiciones-ambitos/_*-nacional.json`, que escribe `scripts/calcular-adiciones.mjs`
+  `public/adiciones-ambitos/_*-nacional.json` y los resúmenes del Panorama por lugar
+  (`_panorama-*.json` y `_secop1-lugares.json`, de `scripts/panorama-lugares.mjs`), que escribe `scripts/calcular-adiciones.mjs`
   cada día; si falta el archivo, se consulta en vivo. Ese script corre sin `npm install`: lo
   que importe no puede usar React y sus rutas llevan `.js`.
 - **Reintentos:** los hace `socrataClient.js` (tres intentos en total, con espera) y React

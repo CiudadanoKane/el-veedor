@@ -417,7 +417,7 @@ async function main() {
   // Cuántos ámbitos había ayer: ahora se cuenta por archivos en la carpeta, no
   // por llaves dentro de un JSON.
   const ambitosAyer = existsSync(DIR_AMBITOS)
-    ? readdirSync(DIR_AMBITOS).filter((f) => f.endsWith('.json')).length
+    ? readdirSync(DIR_AMBITOS).filter((f) => f.endsWith('.json') && !f.startsWith('_')).length
     : undefined
   exigirCordura([
     { nombre: 'contratos recorridos', ahora: nacional.contratos, antes: previo?.nacional?.contratos, minimo: 4_000_000 },
@@ -441,8 +441,14 @@ async function main() {
   const costoAyer = existsSync(RUTA_COSTO) ? readFileSync(RUTA_COSTO, 'utf8') : null
   const RUTAS_PLAZO = ['_plazo-nacional.json', '_ambas-nacional.json'].map((f) => join(DIR_AMBITOS, f))
   const plazoAyer = RUTAS_PLAZO.map((r) => (existsSync(r) ? readFileSync(r, 'utf8') : null))
+  // Los resúmenes por lugar (ver más abajo) se conservan: el que hoy falle
+  // sigue con el de ayer, que lleva su fecha.
+  const resumenesAyer = existsSync(DIR_AMBITOS)
+    ? readdirSync(DIR_AMBITOS).filter((f) => /^_(panorama|secop1)-/.test(f)).map((f) => [f, readFileSync(join(DIR_AMBITOS, f), 'utf8')])
+    : []
   if (existsSync(DIR_AMBITOS)) rmSync(DIR_AMBITOS, { recursive: true })
   mkdirSync(DIR_AMBITOS, { recursive: true })
+  for (const [f, contenido] of resumenesAyer) writeFileSync(join(DIR_AMBITOS, f), contenido)
   for (const [slug, { clave, datos }] of porArchivo) {
     writeFileSync(
       join(DIR_AMBITOS, `${slug}.json`),
@@ -481,6 +487,15 @@ async function main() {
     } catch (e) {
       console.error(`  listas nacionales de plazo fallaron (${e.message.slice(0, 200)})`)
       RUTAS_PLAZO.forEach((r, i) => { if (plazoAyer[i]) writeFileSync(r, plazoAyer[i]) })
+    }
+    // El Panorama de departamentos y ciudades. Va de último y con tope: el
+    // workflow muere a los 60 minutos y entonces no publicaría nada.
+    try {
+      const { calcularPanoramaLugares } = await import('./panorama-lugares.mjs')
+      const usados = (Date.now() - t0) / 60_000
+      if (usados < 40) await calcularPanoramaLugares({ minutos: Math.min(20, 50 - usados) })
+    } catch (e) {
+      console.error(`  resúmenes por lugar fallaron (${e.message.slice(0, 200)})`)
     }
   }
 

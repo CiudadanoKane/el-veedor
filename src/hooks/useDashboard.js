@@ -8,6 +8,7 @@ import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1, MODALIDADES_SIN_COMPETENCIA, NO_ES
 import { repetidosDelAmbito } from '../lib/repetidosSecop1'
 import { FACTURO_TODO, FALTA_FACTURAR, FACTURADO_SOQL } from '../lib/facturado'
 import { leerFacturaronTodo } from './useMora'
+import { archivoPanorama } from '../lib/panoramaLugares'
 import { useCategorias } from './useCategorias'
 import { useRepetidosSecop1 } from './useSectorNacional'
 
@@ -21,7 +22,19 @@ const PANORAMA_KEYS_SECOP1 = Object.keys(PANORAMA_SOQL_SECOP1)
 // en dashboardQueries.js, que también usa /api/panorama.js.
 export { MODALIDADES_SIN_COMPETENCIA }
 
+// Los departamentos y las ciudades con más contratos tienen su resumen diario
+// como archivo del sitio: abre al instante y no se borra al publicar. Un lugar
+// sin archivo recibe el index.html (ver vercel.json), por eso se mira el tipo.
+async function resumenGuardado({ department, city, entity }) {
+  if (!department || entity) return null
+  const res = await fetch(`/adiciones-ambitos/${archivoPanorama({ department, city })}`).catch(() => null)
+  if (!res?.ok || !(res.headers.get('content-type') || '').includes('json')) return null
+  return res.json().catch(() => null)
+}
+
 async function fetchPanoramaApi(filters) {
+  const guardado = await resumenGuardado(filters)
+  if (guardado) return guardado
   const params = new URLSearchParams()
   if (filters.department) params.set('department', filters.department)
   if (filters.city) params.set('city', filters.city)
@@ -345,5 +358,8 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
     generales, entidadesActoras, contratistasActores, porEstado, mora,
     ejecucionVencidos, queSeContrata, entidadesMora, porModalidad, cierre, ejecucion,
     repetidos,
+    // Fecha del resumen guardado, solo si tiene más de dos días: entonces el
+    // recálculo diario viene fallando y hay que decirlo.
+    resumenViejo: Date.now() - Date.parse(panorama.data?.generadoEn) > 2 * 86_400_000 ? panorama.data.generadoEn : null,
   }
 }
