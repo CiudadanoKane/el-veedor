@@ -133,7 +133,7 @@ const TERMINOS = [
   {
     termino: 'Actores',
     definicion:
-      'Las dos partes que firman un contrato: la entidad que contrata y el contratista que recibe. En esta plataforma la palabra separa dos formas de mirar lo mismo: Rankings (actores) compara a quienes contratan y reciben, mientras Alertas (contratos) lista contratos concretos, uno por uno.',
+      'Las dos partes que firman un contrato: la entidad que contrata y el contratista que recibe. En esta plataforma la palabra separa dos formas de mirar lo mismo: Rankings compara a quienes contratan y reciben, mientras Alertas lista contratos concretos, uno por uno.',
     ojo: 'un mismo hecho aparece en las dos, con lentes distintos. Las prórrogas, por ejemplo: en Rankings ves qué contratista prorroga más seguido; en Alertas, cuáles son los contratos que más se alargaron. Ninguna repite a la otra.',
   },
 ]

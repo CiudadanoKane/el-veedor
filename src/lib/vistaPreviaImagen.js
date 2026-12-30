@@ -99,7 +99,7 @@ export function arbolImagen({ etiqueta = '', principal = '', detalle = '' }, { l
         },
         [
           h('div', { display: 'flex' }, 'Datos abiertos de SECOP · Señala patrones, no acusa'),
-          h('div', { display: 'flex' }, 'el-veedor.vercel.app'),
+          h('div', { display: 'flex' }, 'elveedor.co'),
         ],
       ),
     ],

@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Icon } from './Icon'
 import { TONO } from '../../lib/tonos'
-import { formatPct, formatCOPCorto } from '../../lib/formatters'
+import { formatPct, unidadDeBarras } from '../../lib/formatters'
 import { useVisto, useContador } from '../../hooks/useVisto'
 
 // Piezas de las tarjetas por preguntas: las usa el Panorama y las páginas que
@@ -75,7 +76,7 @@ export function FrenteAlPais({ valor, pais, altoEsMalo = true }) {
   const malo = altoEsMalo ? d > 0 : d < 0
   return (
     <Etiqueta color={malo ? 'danger' : 'success'}>
-      {d > 0 ? 'Más' : 'Menos'} que el país ({formatPct(pais, 0)})
+      {d > 0 ? 'Más' : 'Menos'} que el país ({formatPct(pais)})
     </Etiqueta>
   )
 }
@@ -137,32 +138,21 @@ export function FilaPais({ etiqueta, detalle, valor, pais, tono = 'warning', rot
 // Barras por año sin ejes, con el valor encima: da el tiempo a una cifra total
 // sin ocupar una sección. `v1` (SECOP I) va apilada y más clara; el último año
 // va resaltado. filas: [{ anio, v2, v1 }].
-//
-// Etiqueta corta encima de cada barra: "$1,5 bill.", "$373 mil M", "$58,9 mil M".
-// Antes salía "$58.939 M" (millones con punto de miles) junto a "$373 mil M",
-// y se leía como si 58.939 fuera más que 373.
-function etiquetaBarra(v) {
-  const n = (x) => x.toLocaleString('es-CO', { maximumFractionDigits: x < 100 ? 1 : 0 })
-  if (v >= 1e12) return `$${n(v / 1e12)} bill.`
-  if (v >= 1e9) return `$${n(v / 1e9)} mil M`
-  if (v >= 1e6) return `$${n(v / 1e6)} M`
-  return formatCOPCorto(v)
-}
-
 export function BarrasAnios({ filas, nota = '', titulo = 'Firmado cada año' }) {
   if (!filas?.length) return <div className="h-24 bg-border/40 rounded-md animate-pulse" />
   const max = Math.max(...filas.map((f) => (f.v2 ?? 0) + (f.v1 ?? 0)), 1)
+  const unidad = unidadDeBarras(max)
   return (
     <div>
-      <p className="text-nota text-textSecondary mb-2">{titulo}{nota}</p>
+      <p className="text-nota text-textSecondary mb-2">{titulo}, en {unidad.nombre}{nota}</p>
       <div className="flex items-end gap-2 h-24" aria-hidden="true">
         {filas.map((f, i) => {
           const ultimo = i === filas.length - 1
           const tot = (f.v2 ?? 0) + (f.v1 ?? 0)
           return (
-            <div key={f.anio} className="flex-1 h-full flex flex-col justify-end items-center">
+            <div key={f.anio} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center">
               <span className={`text-[11px] tabular-nums mb-1 whitespace-nowrap ${ultimo ? 'font-bold text-textPrimary' : 'text-textSecondary'}`}>
-                {etiquetaBarra(tot)}
+                {unidad.cifra(tot)}
               </span>
               <div className="w-full max-w-[3rem] flex flex-col justify-end rounded-t-md overflow-hidden" style={{ height: `${(tot / max) * 100}%` }}>
                 {f.v1 > 0 && <div className="bg-primary/35" style={{ height: `${(f.v1 / tot) * 100}%` }} />}
@@ -178,5 +168,27 @@ export function BarrasAnios({ filas, nota = '', titulo = 'Firmado cada año' }) 
         ))}
       </div>
     </div>
+  )
+}
+
+// El contenido de una tarjeta que llega por su cuenta (ver usePartes): bloque
+// gris mientras carga, y un aviso con reintento si falló.
+export function Parte({ estado, alto = 'h-40', children }) {
+  const cliente = useQueryClient()
+  if (!estado) return children
+  if (estado === 'cargando') {
+    return <div className={`${alto} rounded-md bg-border/60 animate-pulse`} role="status"><span className="sr-only">Cargando…</span></div>
+  }
+  return (
+    <p className="text-cuerpo text-textSecondary" role="status">
+      SECOP no respondió esta parte.{' '}
+      <button
+        type="button"
+        onClick={() => cliente.refetchQueries({ queryKey: ['perfil'], type: 'active', predicate: (q) => q.state.status === 'error' })}
+        className="toque font-semibold text-primary enlace-visible"
+      >
+        Reintentar
+      </button>
+    </p>
   )
 }

@@ -8,7 +8,7 @@ import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { ContractDetail } from '../components/ui/ContractDetail'
-import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios } from '../components/ui/Tarjetas'
+import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios, Parte } from '../components/ui/Tarjetas'
 import { TopCinco } from '../components/ui/RetratoDeLugar'
 import { Icon } from '../components/ui/Icon'
 import { useDashboardStats } from '../hooks/useDashboard'
@@ -150,6 +150,14 @@ function Perfil({ perfil, pais }) {
         {etiquetaDocumento(perfil.tipoDocumento)} {documentoVisible(perfil.documento, perfil.tipoDocumento)}
         {empresa ? '' : ' · Persona natural'}
       </p>
+      {(perfil.secop1Pendiente || perfil.secop1Fallo) && (
+        <p className="-mt-3 flex items-center gap-2 text-nota text-textSecondary" role="status">
+          {perfil.secop1Pendiente && <span className="h-3 w-3 shrink-0 rounded-full border-2 border-primary border-t-transparent animate-spin" />}
+          {perfil.secop1Pendiente
+            ? 'Sumando su historia en SECOP I… por ahora las cifras son solo de SECOP II.'
+            : 'No se pudo consultar SECOP I: las cifras son solo de SECOP II.'}
+        </p>
+      )}
 
       {perfil.documentoCompartido && <AvisoDocumentoCompartido perfil={perfil} />}
 
@@ -163,7 +171,7 @@ function Perfil({ perfil, pais }) {
                 {desde && hasta ? (desde === hasta ? `, en ${desde}` : `, de ${desde} a ${hasta}`) : ''}
               </p>
             </div>
-            {anios.length > 1 ? <BarrasAnios filas={anios} titulo="Firmado cada año" /> : <div />}
+            <Parte estado={perfil.estado.porAnio} alto="h-32">{anios.length > 1 ? <BarrasAnios filas={anios} titulo="Firmado cada año" /> : <div />}</Parte>
             <div className="md:col-span-2 xl:col-span-1">
               {soloSecop1 ? (
                 <p className="text-nota text-textSecondary">SECOP I no reporta pagos.</p>
@@ -195,12 +203,13 @@ function Perfil({ perfil, pais }) {
             </Desplegar>
           )}
         >
+          <Parte estado={perfil.estado.entidades} alto="h-80">
           {/* La lectura de dependencia se reserva a empresas: para una persona
               natural, contratar con una sola entidad es tener un empleo. */}
           {empresa && concentracion != null ? (
             <Titular
               cifra={formatPct(concentracion)}
-              frase={<>de lo que recibe viene de su principal contratante. Le han contratado <b>{perfil.entidades.toLocaleString('es-CO')}</b> {perfil.entidades === 1 ? 'entidad' : 'entidades distintas'}.</>}
+              frase={<>de lo que recibe viene de su principal contratante. {perfil.entidades === 1 ? 'Solo le ha contratado ' : 'Le han contratado '}<b>{perfil.entidades.toLocaleString('es-CO')}</b> {perfil.entidades === 1 ? 'entidad' : 'entidades distintas'}.</>}
             />
           ) : (
             <p className="text-cuerpo mb-4 [&_b]:font-bold">
@@ -231,6 +240,7 @@ function Perfil({ perfil, pais }) {
               }))}
             />
           )}
+          </Parte>
         </Modulo>
 
         <Modulo
@@ -258,6 +268,7 @@ function Perfil({ perfil, pais }) {
           )}
           {verModalidades && (
             <div className="mt-5">
+              <Parte estado={perfil.estado.modalidades} alto="h-40">
               <ListaBarra
                 total={perfil.totalContratos}
                 items={perfil.modalidades.map((m) => ({
@@ -267,11 +278,13 @@ function Perfil({ perfil, pais }) {
                   secundario: copModalidades(m.valor),
                 }))}
               />
+              </Parte>
             </div>
           )}
         </Modulo>
 
         <Modulo className="lg:col-span-6" icono="digitos" pregunta="¿Cuáles son sus contratos más grandes?">
+          <Parte estado={perfil.estado.contratos} alto="h-96">
           <DataTable
             columns={columns}
             rows={perfil.contratos}
@@ -279,6 +292,7 @@ function Perfil({ perfil, pais }) {
             tanda={10}
             renderDetail={(row) => <ContractDetail contract={row} />}
           />
+          </Parte>
         </Modulo>
       </div>
 
@@ -308,8 +322,12 @@ export function Contratista() {
       <QueryState query={query} empty="No encontramos contratos con este documento.">
         {(perfil) =>
           perfil.totalContratos === 0 ? (
-            <p className="text-lectura text-textSecondary py-8">
-              No encontramos contratos con este documento.
+            <p className="text-lectura text-textSecondary py-8" role="status">
+              {perfil.secop1Pendiente
+                ? 'Buscando este documento en SECOP I…'
+                : perfil.secop1Fallo
+                  ? 'SECOP I no respondió, y en SECOP II no hay contratos con este documento. Inténtalo de nuevo en un momento.'
+                  : 'No encontramos contratos con este documento.'}
             </p>
           ) : (
             <Perfil perfil={perfil} pais={pais} />

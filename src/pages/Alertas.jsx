@@ -44,7 +44,7 @@ export function Alertas() {
   }
   return (
     <SeccionConPestanas
-      titulo="Alertas (contratos)"
+      titulo="Alertas"
       subtitulo="Contratos concretos que merecen revisión; cada uno se abre. Quién destaca en el conjunto está en Rankings, y los errores de registro, en Errores en SECOP. La plataforma señala, no acusa."
       // Dos deslindes, no uno. El de Errores ya estaba: separa "se ejecutó
       // mal" de "se registró mal". Faltaba el de Rankings, que es el que de

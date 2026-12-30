@@ -42,9 +42,11 @@ const DS_PROCESOS = 'p6dx-8zbt'
 export async function traerProcesos(ids) {
   const mapa = new Map()
   const CHUNK = 75
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const lote = ids.slice(i, i + CHUNK).map((x) => `'${esc(x)}'`).join(',')
-    const rows = await socrataQuery(
+  // Los lotes van a la vez (ver traerHistorial en adicionesPlazo.js).
+  const lotes = []
+  for (let i = 0; i < ids.length; i += CHUNK) lotes.push(ids.slice(i, i + CHUNK).map((x) => `'${esc(x)}'`).join(','))
+  const respuestas = await Promise.all(lotes.map((lote) =>
+    socrataQuery(
       DS_PROCESOS,
       `SELECT id_del_portafolio,
               max(valor_total_adjudicacion) as adjudicado,
@@ -52,7 +54,8 @@ export async function traerProcesos(ids) {
        WHERE id_del_portafolio IN (${lote})
        GROUP BY id_del_portafolio
        LIMIT ${CHUNK}`,
-    )
+    )))
+  for (const rows of respuestas) {
     for (const r of rows) {
       mapa.set(r.id_del_portafolio, {
         adjudicado: parseFloat(r.adjudicado ?? 0),

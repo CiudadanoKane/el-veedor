@@ -14,7 +14,7 @@ export const RUTA_IMAGEN = '/vista-previa/imagen'
 // perfil se agregan el nombre y las cifras con una consulta corta, que si no
 // responde a tiempo se omite: un lector que espera demasiado no muestra
 // ninguna vista previa, y eso es peor que una genérica.
-const ORIGEN = 'https://el-veedor.vercel.app'
+const ORIGEN = 'https://elveedor.co'
 const ESPERA_MS = 2500
 
 const escapar = (s) =>
@@ -29,9 +29,9 @@ const escapar = (s) =>
 function pesos(v) {
   const n = Number(v) || 0
   const es = (x, d = 1) => x.toLocaleString('es-CO', { maximumFractionDigits: d })
-  if (n >= 1e12) return `$${es(n / 1e12)} billones`
+  if (n >= 1e12) return `$${es(n / 1e12)} ${es(n / 1e12) === '1' ? 'billón' : 'billones'}`
   if (n >= 1e9) return `$${es(n / 1e9)} mil millones`
-  if (n >= 1e6) return `$${es(n / 1e6, 0)} millones`
+  if (n >= 1e6) return `$${es(n / 1e6, 0)} ${es(n / 1e6, 0) === '1' ? 'millón' : 'millones'}`
   return `$${es(n, 0)}`
 }
 

@@ -266,20 +266,6 @@ export function useSinContratista(filters = {}) {
   }
 }
 
-// Umbrales de "adición de tiempo excesiva", que usa usePrevalenciaAdicionTiempo
-// (useAdiciones.js) para contar qué tan extendido está el problema.
-//
-// El umbral se despeja algebraicamente para poder filtrar en el servidor:
-//   pct = días / plazo_original,  con plazo_original = (fin − inicio) − días
-//   pct > 0,5  ⟺  días × 3   > (fin − inicio)
-//   pct > 1    ⟺  días × 2   > (fin − inicio)
-//   pct > 2    ⟺  días × 1,5 > (fin − inicio)
-export const NIVELES_ADICION = {
-  media: { label: 'Más del 50%', factor: 3 },
-  alta: { label: 'Más del 100%', factor: 2 },
-  critica: { label: 'Más del 200%', factor: 1.5 },
-}
-
 // Aquí vivían adicionTiempoListaQueryOptions y conPlazoYPorcentaje, la consulta
 // y el cálculo propios con los que Noticias armaba su nota de adición de plazo.
 // Se borraron en sep 2026 (no quedaba ningún otro consumidor).

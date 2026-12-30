@@ -58,27 +58,24 @@ export async function documentosPublicos(documentos) {
   const lista = (docs) => docs.map((d) => `'${esc(d)}'`).join(', ')
   const conVariantes = lista([...new Set(unicos.flatMap(variantes))])
 
-  // Una tras otra y no en paralelo: Socrata encola las simultáneas del mismo
-  // token, y estas tres son cortas (un IN de unas decenas de documentos).
-  const secop2 = await socrataQuery(
+  // A la vez: en fila sumaban 3,6 s para un municipio (dic 2026).
+  const [secop2, secop1, recibidos] = await Promise.all([socrataQuery(
     DATASETS.CONTRATOS,
     `SELECT nit_entidad, count(id_contrato) as n
      WHERE nit_entidad IN (${conVariantes})
      GROUP BY nit_entidad`,
-  )
-  const secop1 = await socrataQuery(
+  ), socrataQuery(
     DATASETS.PROCESOS_SECOP1,
     `SELECT nit_de_la_entidad, count(*) as n
      WHERE nit_de_la_entidad IN (${conVariantes})
      GROUP BY nit_de_la_entidad`,
-  )
-  const recibidos = await socrataQuery(
+  ), socrataQuery(
     DATASETS.CONTRATOS,
     `SELECT documento_proveedor, count(id_contrato) as n,
             sum(case(justificacion_modalidad_de = '${esc(JUSTIFICACION_INTERADMINISTRATIVO)}', 1, true, 0)) as inter
      WHERE documento_proveedor IN (${lista(unicos)})
      GROUP BY documento_proveedor`,
-  )
+  )])
 
   const nitsDeEntidad = new Set([
     ...secop2.map((r) => r.nit_entidad),

@@ -7,7 +7,7 @@ import { PageHeader } from '../components/layout/Layout'
 import { QueryState } from '../components/ui/QueryState'
 import { DataTable } from '../components/ui/DataTable'
 import { ContractDetail } from '../components/ui/ContractDetail'
-import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios, VecesElPais } from '../components/ui/Tarjetas'
+import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios, VecesElPais, Parte } from '../components/ui/Tarjetas'
 import { TopCinco } from '../components/ui/RetratoDeLugar'
 import { Icon } from '../components/ui/Icon'
 import { useDashboardStats } from '../hooks/useDashboard'
@@ -166,7 +166,7 @@ function Perfil({ perfil, refNacional, pais }) {
                 {desde && hasta ? (desde === hasta ? `, en ${desde}` : `, de ${desde} a ${hasta}`) : ''}
               </p>
             </div>
-            {anios.length > 1 ? <BarrasAnios filas={anios} titulo="Firmado cada año" /> : <div />}
+            <Parte estado={perfil.estado.porAnio} alto="h-32">{anios.length > 1 ? <BarrasAnios filas={anios} titulo="Firmado cada año" /> : <div />}</Parte>
             <div className="md:col-span-2 xl:col-span-1">
               {soloSecop1 ? (
                 <p className="text-nota text-textSecondary">SECOP I no reporta pagos.</p>
@@ -204,6 +204,7 @@ function Perfil({ perfil, refNacional, pais }) {
             </Desplegar>
           )}
         >
+          <Parte estado={perfil.estado.contratistas} alto="h-80">
           {concentracion != null && (
             <Titular
               cifra={formatPct(concentracion)}
@@ -234,6 +235,7 @@ function Perfil({ perfil, refNacional, pais }) {
               }))}
             />
           )}
+          </Parte>
         </Modulo>
 
         <Modulo
@@ -257,6 +259,7 @@ function Perfil({ perfil, refNacional, pais }) {
           </div>
           {verModalidades && (
             <div className="mt-5">
+              <Parte estado={perfil.estado.modalidades} alto="h-40">
               <ListaBarra
                 total={perfil.totalContratos}
                 items={perfil.modalidades.map((m) => ({
@@ -272,12 +275,14 @@ function Perfil({ perfil, refNacional, pais }) {
                   secundario: copModalidades(m.valor),
                 }))}
               />
+              </Parte>
             </div>
           )}
         </Modulo>
 
         {!soloSecop1 && (
           <Modulo className="lg:col-span-6" icono="noticias" tono="success" pregunta="¿Registra bien lo que contrata?">
+            <Parte estado={perfil.estado.calidad} alto="h-64">
             <div className="grid gap-6 lg:grid-cols-2">
               <div>
                 <Titular
@@ -322,10 +327,12 @@ function Perfil({ perfil, refNacional, pais }) {
                 </Methodology>
               </div>
             </div>
+            </Parte>
           </Modulo>
         )}
 
         <Modulo className="lg:col-span-6" icono="digitos" pregunta="¿Cuáles son sus contratos más grandes?">
+          <Parte estado={perfil.estado.contratos} alto="h-96">
           <DataTable
             columns={columns}
             rows={perfil.contratos}
@@ -333,6 +340,7 @@ function Perfil({ perfil, refNacional, pais }) {
             tanda={10}
             renderDetail={(row) => <ContractDetail contract={row} />}
           />
+          </Parte>
         </Modulo>
       </div>
 
@@ -375,7 +383,9 @@ export function Entidad() {
             <p className="text-lectura text-textSecondary py-8" role="status">
               {perfil.secop1Pendiente
                 ? 'Buscando esta entidad en SECOP I…'
-                : 'No encontramos contratos registrados con este nombre de entidad.'}
+                : perfil.secop1Fallo
+                  ? 'SECOP I no respondió, y en SECOP II no hay contratos con este nombre. Inténtalo de nuevo en un momento.'
+                  : 'No encontramos contratos registrados con este nombre de entidad.'}
             </p>
           ) : (
             <Perfil perfil={perfil} refNacional={refNacional} pais={pais} />

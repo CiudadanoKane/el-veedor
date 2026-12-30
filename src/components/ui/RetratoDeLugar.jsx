@@ -218,8 +218,8 @@ export function SeguirRevisando({ lugar }) {
           {[
             // El texto de cada una dice su unidad, no solo su tema: son las dos
             // que se confunden entre sí, y aquí van pegadas una debajo de otra.
-            ['/alertas', 'Alertas (contratos)', 'Contratos concretos que revisar: vencidos, obras paradas y adiciones.'],
-            ['/rankings', 'Rankings (actores)', 'Quién destaca: quién recibe, quién más prorroga, quién entrega y quién más adiciona.'],
+            ['/alertas', 'Alertas', 'Contratos concretos que revisar: vencidos y adiciones.'],
+            ['/rankings', 'Rankings', 'Quién destaca: quién recibe, quién más prorroga, quién entrega y quién más adiciona.'],
             ['/errores', 'Errores en SECOP', 'Qué tan bien registran los datos las entidades de aquí.'],
           ].map(([ruta, titulo, texto]) => (
             <Link

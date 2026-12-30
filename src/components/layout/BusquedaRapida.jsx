@@ -104,7 +104,7 @@ export function BusquedaRapida({ onEnfoque }) {
           // no promete nada que la interpretación no haga (ver PARAM_IA).
           // "con IA" al frente: sin esa palabra el campo se lee como un buscador
           // común, y por eso pasa desapercibido que entiende lenguaje natural.
-          placeholder={esMovil ? 'Busca con IA…' : 'Busca con IA: acueducto, Soledad, más de 500 millones…'}
+          placeholder={esMovil ? 'Buscar…' : 'Busca con IA: acueducto, Soledad, más de 500 millones…'}
           className="flex-1 min-w-0 bg-transparent border-0 p-0 text-cuerpo text-textPrimary
                      placeholder:text-textSecondary focus:outline-none"
         />

@@ -3,6 +3,14 @@
   "regions": [
     "gru1"
   ],
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "el-veedor.vercel.app" }],
+      "destination": "https://elveedor.co/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

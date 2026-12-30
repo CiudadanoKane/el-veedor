@@ -7,7 +7,7 @@ import { Methodology } from './Methodology'
 // Línea de tiempo de modificaciones (adiciones de dinero y prórrogas) de un contrato.
 // Se consulta de forma perezosa: solo cuando el desplegable del contrato está abierto.
 export function ModificationHistory({
-  idContrato, plazoOriginal = null, diasAcumulados = null, prorrogas = null, finOriginal = null,
+  idContrato, plazoOriginal = null, diasAcumulados = null, prorrogas = null, finOriginal = null, valorActual = null,
 }) {
   const q = useModificaciones(idContrato)
   const [verTexto, setVerTexto] = useState(false)
@@ -39,6 +39,11 @@ export function ModificationHistory({
   const diasTotales = diasAcumulados ?? mods.reduce((acc, m) => acc + (m.dias || 0), 0)
   const prorrogasTotales = prorrogas ?? mods.filter((m) => m.dias > 0).length
   const valorFinal = mods[mods.length - 1]?.valorResultante
+  // A veces el contrato vale hoy más de lo que deja su última modificación
+  // publicada: la avenida Circunvalar de Soledad figura en $90.247 millones y
+  // su historial termina en $77.536 (dic 2026). La ficha decía «+16%» y el
+  // historial «sin cambio de valor», sin explicar nada.
+  const noCuadra = valorFinal > 0 && valorActual > 0 && Math.abs(valorActual - valorFinal) > valorFinal * 0.01
 
   // valorResultante es el acumulado tras cada modificación, no lo que esa
   // modificación en particular sumó. La adición de esta modificación es la
@@ -130,7 +135,7 @@ export function ModificationHistory({
           </span>
         )}
         <span className="rounded-full bg-surface text-textSecondary px-2.5 py-0.5">
-          Valor final <b className="font-semibold text-textPrimary">{formatCOP(valorFinal)}</b>
+          {noCuadra ? 'Tras la última modificación' : 'Valor final'} <b className="font-semibold text-textPrimary">{formatCOP(valorFinal)}</b>
         </span>
       </div>
 
@@ -173,6 +178,14 @@ export function ModificationHistory({
           </li>
         ))}
       </ol>
+
+      {noCuadra && (
+        <p className="mt-3 border-l-2 border-warning pl-3 text-nota leading-snug text-textPrimary">
+          Hoy SECOP registra este contrato por <b className="font-bold">{formatCOP(valorActual)}</b>,{' '}
+          {valorActual > valorFinal ? 'más' : 'menos'} de lo que dejan estas modificaciones. El historial publicado no
+          explica la diferencia: es algo que se le puede preguntar a la entidad.
+        </p>
+      )}
 
       {/* La fuente, en una línea; cómo leer la tabla, plegado. Era un
           párrafo de once líneas al final de cada detalle de contrato. */}

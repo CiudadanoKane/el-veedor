@@ -439,6 +439,8 @@ async function main() {
   // (ver más abajo): se guarda la de ayer por si la de hoy falla.
   const RUTA_COSTO = join(DIR_AMBITOS, '_costo-nacional.json')
   const costoAyer = existsSync(RUTA_COSTO) ? readFileSync(RUTA_COSTO, 'utf8') : null
+  const RUTAS_PLAZO = ['_plazo-nacional.json', '_ambas-nacional.json'].map((f) => join(DIR_AMBITOS, f))
+  const plazoAyer = RUTAS_PLAZO.map((r) => (existsSync(r) ? readFileSync(r, 'utf8') : null))
   if (existsSync(DIR_AMBITOS)) rmSync(DIR_AMBITOS, { recursive: true })
   mkdirSync(DIR_AMBITOS, { recursive: true })
   for (const [slug, { clave, datos }] of porArchivo) {
@@ -468,6 +470,17 @@ async function main() {
     } catch (e) {
       console.error(`  lista nacional de adiciones de presupuesto falló (${e.message.slice(0, 200)})`)
       if (costoAyer) writeFileSync(RUTA_COSTO, costoAyer)
+    }
+    // Lo mismo para "Adiciones de plazo" y "Plazo y presupuesto" (22 y 36 s).
+    try {
+      const { listasNacionalesDePlazo } = await import('../src/lib/adicionesPlazo.js')
+      const { plazo, ambas } = await listasNacionalesDePlazo()
+      const datos = [plazo, ambas]
+      RUTAS_PLAZO.forEach((r, i) => writeFileSync(r, JSON.stringify({ generadoEn: salida.generadoEn, ...datos[i] })))
+      console.error(`  listas nacionales de plazo: ${plazo.dias.filas2.length} y ${ambas.filas.length} filas`)
+    } catch (e) {
+      console.error(`  listas nacionales de plazo fallaron (${e.message.slice(0, 200)})`)
+      RUTAS_PLAZO.forEach((r, i) => { if (plazoAyer[i]) writeFileSync(r, plazoAyer[i]) })
     }
   }
 

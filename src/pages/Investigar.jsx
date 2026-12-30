@@ -83,7 +83,7 @@ const RAPIDAS = FILA_RAPIDA.map(([k]) => k)
 
 const millones = (v) => {
   const n = Number(v)
-  return Number.isFinite(n) && n > 0 ? formatCOPCorto(n).replace(/^\$1 millones$/, '$1 millón') : v
+  return Number.isFinite(n) && n > 0 ? formatCOPCorto(n) : v
 }
 
 export function Investigar() {
@@ -302,8 +302,9 @@ export function Investigar() {
       <div>
         <PageHeader title="Investigar" compacto />
         <p className="m-0 -mt-2 text-cuerpo text-textSecondary max-w-3xl leading-snug">
-          Escribe como lo dirías, por ejemplo «vías en Nariño de más de 1.000 millones», o pega un número de proceso.
-          La frase se vuelve filtros que puedes quitar, y la búsqueda también revisa los documentos anexos y la prensa.
+          Escribe como lo dirías: «vías en Nariño de más de 1.000 millones». O pega un número de proceso.
+          {/* En el teléfono eran cinco renglones y empujaban la lista fuera de la pantalla. */}
+          <span className="max-sm:hidden"> La frase se vuelve filtros que puedes quitar, y la búsqueda también revisa los documentos anexos y la prensa.</span>
         </p>
       </div>
 

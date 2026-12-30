@@ -21,17 +21,23 @@ const es = (n, dec = 1) =>
 // se conserva.
 const enUnidad = (n) => (Math.abs(n) >= 100 ? es(Math.trunc(n), 0) : es(n))
 
+// "$1 billón", no "$1 billones".
+const conUnidad = (n, uno, varios) => {
+  const cifra = enUnidad(n)
+  return `$${cifra} ${cifra === '1' ? uno : varios}`
+}
+
 // Escala colombiana: billón = 10^12, millón = 10^6
 export function formatCOP(value) {
   if (value == null) return '—'
   const abs = Math.abs(value)
-  if (abs >= 1e12) return `$${enUnidad(value / 1e12)} billones`
+  if (abs >= 1e12) return conUnidad(value / 1e12, 'billón', 'billones')
   // Escalón intermedio: sin él, un contrato de 6×10¹¹ se lee "$600.728,9
   // millones", seis dígitos que nadie procesa de un vistazo. Solo aplica desde
   // 100 mil millones porque debajo de ahí "3.500 millones" sigue siendo la
   // forma más natural en español, y es como lo dice la prensa.
   if (abs >= 1e11) return `$${enUnidad(value / 1e9)} mil millones`
-  if (abs >= 1e6) return `$${enUnidad(value / 1e6)} millones`
+  if (abs >= 1e6) return conUnidad(value / 1e6, 'millón', 'millones')
   if (abs >= 1e3) return `$${es(value / 1e3, 0)} mil`
   return COP.format(value)
 }
@@ -74,7 +80,7 @@ export function formatCOPCorto(value) {
 // "$78,6 billones" → ["$78,6", "billones"]. Para mostrar la unidad con otro
 // tamaño de letra; si no hay unidad, la cifra va entera.
 export function partirUnidad(texto) {
-  const m = /^(.*\d)\s+((?:mil )?(?:billones|millones))$/.exec(String(texto))
+  const m = /^(.*\d)\s+((?:mil )?(?:bill(?:ones|ón)|mill(?:ones|ón)))$/.exec(String(texto))
   return m ? [m[1], m[2]] : [String(texto), null]
 }
 
@@ -88,14 +94,23 @@ export function formatEje(valor, tipo) {
   const abs = Math.abs(valor)
   if (tipo === 'dinero') {
     if (abs >= 1e12) return `${es(valor / 1e12)} bill.`
-    if (abs >= 1e9) return `${es(valor / 1e9)} mil M`
-    if (abs >= 1e6) return `${es(valor / 1e6)} M`
+    if (abs >= 1e9) return `${es(valor / 1e9)} mil mill.`
+    if (abs >= 1e6) return `${es(valor / 1e6)} mill.`
     if (abs >= 1e3) return `${es(valor / 1e3)} mil`
     return es(valor, 0)
   }
   if (abs >= 1e6) return `${es(valor / 1e6)} mill.`
   if (abs >= 1e3) return `${es(valor / 1e3)} mil`
   return es(valor, 0)
+}
+
+// Una sola unidad para una fila de barras angostas, dicha en el título: «Firmado
+// cada año, en miles de millones» y sobre cada barra solo «338». Con la unidad
+// en cada barra se salían de la tarjeta en un teléfono de 360 px, y «$338 mil M»
+// no se entendía.
+export function unidadDeBarras(max) {
+  const [div, nombre] = max >= 1e13 ? [1e12, 'billones de pesos'] : max >= 1e9 ? [1e9, 'miles de millones de pesos'] : [1e6, 'millones de pesos']
+  return { nombre, cifra: (v) => es(v / div, v / div >= 100 ? 0 : v / div >= 1 ? 1 : 2) }
 }
 
 export function formatCOPFull(value) {

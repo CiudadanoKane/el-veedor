@@ -36,7 +36,7 @@ async function copiarAlPortapapeles(texto) {
 // Rankings: "un enlace a El Veedor", sin saber a qué. Se arma con lo que ya
 // está en pantalla —el titular de la página, la pestaña activa (marcada con
 // data-pestanas) y el lugar elegido— para que no haya que mantener un texto
-// por ruta. Ej.: "Rankings (actores): Quién recibe más, en Atlántico."
+// por ruta. Ej.: "Rankings: Quién recibe más, en Atlántico."
 function describirVista() {
   const limpio = (t) => (t || '').replace(/\s+/g, ' ').trim()
   const { pathname, search } = window.location

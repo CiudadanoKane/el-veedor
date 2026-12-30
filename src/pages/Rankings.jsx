@@ -23,7 +23,7 @@ import { useCategorias } from '../hooks/useCategorias'
 import { useCalidadDeEntidades, UMBRAL_CONTRATOS } from '../hooks/useCalidadDatos'
 import { formatCOP, formatCOPCorto, formatCOPFull, formatCOPLista, formatDate, formatPct, pct, nContratos } from '../lib/formatters'
 import { FilaPais } from '../components/ui/Tarjetas'
-import { DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente, copPodio } from '../components/ui/TarjetasRanking'
+import { DetalleDesplegable, FilasDetalle, ContratoDestacado, TopTres, Podio, VecesSiguiente } from '../components/ui/TarjetasRanking'
 import { useQuery } from '@tanstack/react-query'
 import { useDashboardStats } from '../hooks/useDashboard'
 import {
@@ -309,7 +309,7 @@ function RankingContratistas({ filters }) {
                 valor: cifraDe(x),
                 enlace: `/contratista/${encodeURIComponent(x.documento)}`,
               }))}
-              formato={(v) => (porValor ? copPodio(v) : `${n(v)} contratos`)}
+              formato={(v) => (porValor ? formatCOPCorto(v) : `${n(v)} contratos`)}
             />
             <DataTable
               columns={columns}
@@ -516,7 +516,7 @@ function RankingEntidades({ filters }) {
                 valor: x.valorTotal,
                 enlace: esSecop1 ? null : `/entidad/${encodeURIComponent(x.entidad)}`,
               }))}
-              formato={copPodio}
+              formato={formatCOPCorto}
             />
             <DataTable
               columns={columns}
@@ -714,7 +714,7 @@ function RankingAdiciones({ filters }) {
                       ? `/entidad/${encodeURIComponent(x.etiqueta)}`
                       : `/contratista/${encodeURIComponent(x.id)}`,
                   }))}
-                  formato={copPodio}
+                  formato={formatCOPCorto}
                 />
                 <DataTable
                   columns={columnas}
@@ -956,7 +956,7 @@ export function Rankings() {
   return (
     <div className="pildoras space-y-4 sm:space-y-5">
       <PageHeader
-        title="Rankings (actores)"
+        title="Rankings"
         subtitle="Aquí se comparan entidades y contratistas. Los contratos concretos detrás de estas cifras están en Alertas."
       />
 

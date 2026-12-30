@@ -48,11 +48,11 @@ export const ROTULOS_PESTANAS = {
 
 const SECCIONES = {
   alertas: {
-    titulo: 'Alertas (contratos)',
+    titulo: 'Alertas',
     descripcion: 'Contratos concretos que merecen revisión: vencidos, prórrogas y adiciones.',
   },
   rankings: {
-    titulo: 'Rankings (actores)',
+    titulo: 'Rankings',
     descripcion: 'Quién recibe más recursos públicos, quién más prorroga, quién los entrega y en qué se contrata.',
   },
   errores: {

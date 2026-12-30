@@ -13,6 +13,7 @@ import { condicionEntidadSecop1 } from '../lib/entidadesSecop1'
 import { TIPO_CREDITO_PUBLICO } from '../lib/catalogos'
 import { FACTURADO_SOQL } from '../lib/facturado'
 import { periodoValido, firmaSana } from '../lib/periodo'
+import { usePartes } from './usePartes'
 import { adaptList as adaptListSecop2 } from '../adapters/secop2Adapter'
 import { adaptList as adaptListSecop1 } from '../adapters/secop1Adapter'
 
@@ -119,26 +120,24 @@ function combinarPorAnio(filas2, filas1) {
 // caso de ANI o Ecopetrol, y de todo enlace que nace en una fila de SECOP I, que
 // antes llevaba a "No encontramos contratos".
 //
-// Carga en dos tiempos (oct 2026). Antes eran tres fases en fila —SECOP II, la
-// comprobación del NIT, SECOP I— y la ficha no pintaba nada hasta tener las
-// tres: en frío, la Alcaldía de Popayán tardaba 27 s en aparecer (medido por
-// fases: 5,5 s + 4,8 s + 8,8 s, más la variación de Socrata). En caliente, 1 s.
-// Ahora:
-//   - la comprobación del NIT sale apenas llega el NIT, en paralelo con el
-//     resto de SECOP II, en vez de esperar a las seis consultas;
-//   - la ficha se pinta con SECOP II y SECOP I se suma cuando llega
-//     (`secop1Pendiente` avisa en la página que las cifras van a crecer).
-// Quien abre un perfil desde un enlace llega casi siempre en frío.
+// Carga por partes (dic 2026): la ficha sale con el resumen de SECOP II y cada
+// tarjeta se llena cuando llega su consulta (ver usePartes). SECOP I se suma al
+// final, y `secop1Pendiente` avisa que las cifras van a crecer. Antes todo
+// esperaba a la más lenta: la Alcaldía de Soledad duró más de 28 s en blanco.
+const PARTES = ['nit', 'calidad', 'modalidades', 'contratistas', 'porAnio', 'contratos']
+
 export function usePerfilEntidad(nombre) {
+  const F = `${soloContratosValidos()} AND nombre_entidad = '${esc(nombre)}'`
   const base = useQuery({
     enabled: Boolean(nombre),
-    queryKey: ['perfil', 'entidad', nombre, 'secop2'],
-    queryFn: () => cargarSecop2(nombre),
+    queryKey: ['perfil', 'entidad', nombre, 'resumen'],
+    queryFn: () => cargarResumen(F),
   })
+  const { datos, estado } = usePartes(['perfil', 'entidad', nombre], PARTES, consultasDe(F), Boolean(nombre))
 
-  const nit = base.data?.nitDominante
-  const sinSecop2 = Boolean(base.data) && entero(base.data.resumen[0]?.n) === 0
-  const conSecop1 = sinSecop2 || (Boolean(nit) && base.data?.nitCompartido === false)
+  const nit = datos.nit?.nitDominante
+  const sinSecop2 = Boolean(base.data) && entero(base.data[0]?.n) === 0
+  const conSecop1 = sinSecop2 || (Boolean(nit) && datos.nit?.nitCompartido === false)
   const filtroSecop1 = sinSecop2
     ? `nombre_entidad = '${esc(nombre)}'`
     : nit && condicionEntidadSecop1(nit)
@@ -149,17 +148,18 @@ export function usePerfilEntidad(nombre) {
   })
 
   const data = useMemo(
-    () => (base.data ? armarPerfil(nombre, base.data, s1.data) : undefined),
-    [nombre, base.data, s1.data],
+    () => (base.data ? armarPerfil(nombre, { resumen: base.data, ...datos }, s1.data) : undefined),
+    [nombre, base.data, datos, s1.data],
   )
 
   return {
     data: data && {
       ...data,
+      estado,
       // Si SECOP I falla, la ficha sigue con SECOP II y lo dice, en vez de
       // quedarse en blanco por una fuente que es complemento.
-      secop1Pendiente: conSecop1 && s1.isLoading,
-      secop1Fallo: conSecop1 && s1.isError,
+      secop1Pendiente: conSecop1 ? s1.isLoading : estado.nit === 'cargando',
+      secop1Fallo: conSecop1 ? s1.isError : estado.nit === 'fallo',
       // Se buscó y no apareció: puede estar con otro nombre y sin NIT.
       secop1SinCruce: conSecop1 && s1.isSuccess && data.totalContratosSecop1 === 0,
     },
@@ -170,17 +170,64 @@ export function usePerfilEntidad(nombre) {
   }
 }
 
-// Fase 1: SECOP II, acotado por nombre (la identidad del perfil). La
-// comprobación de si el NIT es compartido cuelga de la consulta de NITs, no del
-// conjunto: es la que decide si se puede sumar SECOP I.
-async function cargarSecop2(nombre) {
-  const F = `${soloContratosValidos()} AND nombre_entidad = '${esc(nombre)}'`
+// SECOP II, acotado por nombre (la identidad del perfil).
+const cargarResumen = (F) =>
+  socrataQuery(
+    DS,
+    `SELECT count(id_contrato) as n, sum(valor_del_contrato) as valor,
+            sum(valor_pagado) as pagado, sum(${FACTURADO_SOQL}) as facturado,
+            count(distinct documento_proveedor) as contratistas,
+            min(fecha_de_firma) as desde, max(fecha_de_firma) as hasta,
+            sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia,
+            sum(case(${MODALIDADES_SIN_COMPETENCIA}, valor_del_contrato, true, 0)) as valor_sin_competencia
+     WHERE ${F}`,
+  )
 
-  const columnasDefecto = [...Object.values(ERRORES), ...Object.values(INCOMPLETOS)]
-    .map((d) => `sum(case(${d.condicion}, 1, true, 0)) as ${d.campo}`)
-    .join(', ')
+const columnasDefecto = [...Object.values(ERRORES), ...Object.values(INCOMPLETOS)]
+  .map((d) => `sum(case(${d.condicion}, 1, true, 0)) as ${d.campo}`)
+  .join(', ')
 
-  const pNits = socrataQuery(
+const consultasDe = (F) => ({
+  nit: () => cargarNit(F),
+  // La referencia nacional no se pide aquí: Entidad.jsx la toma del Índice por
+  // entidad, precalculado (en vivo llegó a 80 s, sep 2026).
+  calidad: () => socrataQuery(
+    DS,
+    `SELECT ${columnasDefecto},
+            sum(case(${unir(ERRORES)}, 1, true, 0)) as errores,
+            sum(case(${unir(INCOMPLETOS)}, 1, true, 0)) as incompletos
+     WHERE ${F}`,
+  ),
+  modalidades: () => socrataQuery(
+    DS,
+    `SELECT modalidad_de_contratacion as modalidad, count(id_contrato) as n,
+            sum(valor_del_contrato) as valor
+     WHERE ${F} GROUP BY modalidad ORDER BY n DESC LIMIT 12`,
+  ),
+  contratistas: () => socrataQuery(
+    DS,
+    `SELECT proveedor_adjudicado as nombre, documento_proveedor as documento,
+            count(id_contrato) as n, sum(valor_del_contrato) as valor,
+            sum(case(tipo_de_contrato = '${TIPO_CREDITO_PUBLICO}', valor_del_contrato, true, 0)) as v_credito
+     WHERE ${F} AND ${documentoIdentifica()}
+     GROUP BY nombre, documento ORDER BY valor DESC LIMIT 15`,
+  ),
+  porAnio: () => socrataQuery(
+    DS,
+    `SELECT date_trunc_y(fecha_de_firma) as anio, count(id_contrato) as n,
+            sum(valor_del_contrato) as valor
+     WHERE ${F} AND fecha_de_firma IS NOT NULL
+     GROUP BY anio ORDER BY anio`,
+  ),
+  contratos: () => socrataQuery(
+    DS,
+    `SELECT ${CONTRACT_FIELDS}
+     WHERE ${F} ORDER BY valor_del_contrato DESC LIMIT 50`,
+  ),
+})
+
+async function cargarNit(F) {
+  const nits = await socrataQuery(
     DS,
     `SELECT nit_entidad, count(id_contrato) as n
      WHERE ${F} GROUP BY nit_entidad ORDER BY n DESC LIMIT 10`,
@@ -188,67 +235,14 @@ async function cargarSecop2(nombre) {
   // ¿Se puede sumar SECOP I? Solo si el NIT identifica a UNA sola entidad en
   // SECOP II. Si lo comparten varias dependencias, traer SECOP I por ese NIT
   // mezclaría organizaciones distintas.
-  const pNit = pNits.then(async (nits) => {
-    const nitDominante = valorMasFrecuente(nits, 'nit_entidad')?.valor
-    if (!nitDominante) return { nitDominante: null, nitCompartido: false }
-    const chk = await socrataQuery(
-      DS,
-      `SELECT count(distinct nombre_entidad) as nombres
-       WHERE ${soloContratosValidos()} AND nit_entidad = '${esc(nitDominante)}'`,
-    )
-    return { nitDominante, nitCompartido: entero(chk[0]?.nombres) > 1 }
-  })
-
-  const [resumen, { nitDominante, nitCompartido }, modalidades, contratistas, porAnio, contratos] =
-    await Promise.all([
-      socrataQuery(
-        DS,
-        `SELECT count(id_contrato) as n, sum(valor_del_contrato) as valor,
-                sum(valor_pagado) as pagado, sum(${FACTURADO_SOQL}) as facturado,
-                count(distinct documento_proveedor) as contratistas,
-                min(fecha_de_firma) as desde, max(fecha_de_firma) as hasta,
-                sum(case(${MODALIDADES_SIN_COMPETENCIA}, 1, true, 0)) as sin_competencia,
-                sum(case(${MODALIDADES_SIN_COMPETENCIA}, valor_del_contrato, true, 0)) as valor_sin_competencia,
-                ${columnasDefecto},
-                sum(case(${unir(ERRORES)}, 1, true, 0)) as errores,
-                sum(case(${unir(INCOMPLETOS)}, 1, true, 0)) as incompletos
-         WHERE ${F}`,
-      ),
-      pNit,
-      socrataQuery(
-        DS,
-        `SELECT modalidad_de_contratacion as modalidad, count(id_contrato) as n,
-                sum(valor_del_contrato) as valor
-         WHERE ${F} GROUP BY modalidad ORDER BY n DESC LIMIT 12`,
-      ),
-      socrataQuery(
-        DS,
-        `SELECT proveedor_adjudicado as nombre, documento_proveedor as documento,
-                count(id_contrato) as n, sum(valor_del_contrato) as valor,
-                sum(case(tipo_de_contrato = '${TIPO_CREDITO_PUBLICO}', valor_del_contrato, true, 0)) as v_credito
-         WHERE ${F} AND ${documentoIdentifica()}
-         GROUP BY nombre, documento ORDER BY valor DESC LIMIT 15`,
-      ),
-      socrataQuery(
-        DS,
-        `SELECT date_trunc_y(fecha_de_firma) as anio, count(id_contrato) as n,
-                sum(valor_del_contrato) as valor
-         WHERE ${F} AND fecha_de_firma IS NOT NULL
-         GROUP BY anio ORDER BY anio`,
-      ),
-      socrataQuery(
-        DS,
-        `SELECT ${CONTRACT_FIELDS}
-         WHERE ${F} ORDER BY valor_del_contrato DESC LIMIT 50`,
-      ),
-      // Aquí iba la referencia nacional de calidad (media del país). Se sacó en
-      // sep 2026: recorría los 5,5 millones de contratos evaluando todas las
-      // categorías de error y llegó a 80 s, y como el perfil espera a todas
-      // sus consultas, la ficha de cualquier entidad se quedaba cargando. Ahora
-      // la pone Entidad.jsx desde el Índice por entidad, precalculado.
-    ])
-
-  return { resumen, nitDominante, nitCompartido, modalidades, contratistas, porAnio, contratos }
+  const nitDominante = valorMasFrecuente(nits, 'nit_entidad')?.valor
+  if (!nitDominante) return { nitDominante: null, nitCompartido: false }
+  const chk = await socrataQuery(
+    DS,
+    `SELECT count(distinct nombre_entidad) as nombres
+     WHERE ${soloContratosValidos()} AND nit_entidad = '${esc(nitDominante)}'`,
+  )
+  return { nitDominante, nitCompartido: entero(chk[0]?.nombres) > 1 }
 }
 
 // Fase 2: SECOP I, acotado por ese NIT inequívoco o, sin SECOP II, por el nombre.
@@ -305,8 +299,9 @@ async function cargarSecop1(filtro) {
 const SIN_SECOP1 = { resumen1: [], periodo1: [], modalidades1: [], contratistas1: [], porAnio1: [], contratos1: [] }
 
 function armarPerfil(nombre, base, s1 = SIN_SECOP1) {
-  const { resumen, nitDominante, nitCompartido, modalidades, contratistas, porAnio, contratos } = base
-  const g = resumen[0] || {}
+  const { resumen, nit, calidad, modalidades = [], contratistas = [], porAnio = [], contratos = [] } = base
+  const { nitDominante = null, nitCompartido = false } = nit || {}
+  const g = { ...calidad?.[0], ...resumen[0] }
   const totalSecop2 = entero(g.n)
   const g1 = s1.resumen1[0] || {}
   const totalSecop1 = entero(g1.n)

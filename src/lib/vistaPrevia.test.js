@@ -9,12 +9,12 @@ const p = (qs) => new URLSearchParams(qs)
 describe('describirRuta', () => {
   it('dice la pestaña y el lugar que se están compartiendo', () => {
     expect(describirRuta('/rankings', p('t=adiciones&departamento=Atlántico')).titulo)
-      .toBe('Rankings (actores): Quién más adiciona, en Atlántico')
+      .toBe('Rankings: Quién más adiciona, en Atlántico')
     expect(describirRuta('/errores', p('t=fechas')).titulo).toBe('Errores en SECOP: Fechas imposibles')
   })
 
   it('una pestaña inexistente cae a la sección, como en la página', () => {
-    expect(describirRuta('/alertas', p('t=noexiste')).titulo).toBe('Alertas (contratos)')
+    expect(describirRuta('/alertas', p('t=noexiste')).titulo).toBe('Alertas')
   })
 
   it('el Panorama con lugar habla del lugar', () => {
@@ -43,7 +43,7 @@ describe('describirRuta', () => {
       expect(imagen?.etiqueta, `${ruta}?${qs || ''}`).toBeTruthy()
     }
     expect(describirRuta('/rankings', p('t=ejecucion&departamento=Meta')).imagen)
-      .toEqual({ etiqueta: 'Rankings (actores)', principal: 'Quién más prorroga', detalle: 'En Meta' })
+      .toEqual({ etiqueta: 'Rankings', principal: 'Quién más prorroga', detalle: 'En Meta' })
   })
 
   it('una ruta desconocida no se rompe', () => {

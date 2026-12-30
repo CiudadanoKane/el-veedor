@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatCOPCorto, formatCOPLista, formatFechaCorta } from '../../lib/formatters'
+import { formatCOPCorto, formatCOPLista, partirUnidad, formatFechaCorta } from '../../lib/formatters'
 import { limpiarNombre } from '../../lib/textoVisible'
 import { SecopLink } from './SecopLink'
 import { nombreCorto } from '../../lib/nombreCorto'
@@ -128,6 +128,8 @@ export function Podio({ filas, formato, alto = 112 }) {
     <div className="mb-4 max-w-lg grid gap-2 items-end" style={{ gridTemplateColumns: `repeat(${orden.length}, minmax(0, 1fr))` }} aria-label="Los tres primeros">
       {orden.map((idx) => {
         const f = top[idx]
+        // La unidad va debajo: el podio tiene un tercio del ancho.
+        const [cifra, unidad] = partirUnidad(formato(f.valor))
         const h = max > 0 ? Math.max(10, Math.round((f.valor / max) * alto)) : 10
         return (
           <div key={idx} className="min-w-0 flex flex-col items-center text-center">
@@ -145,7 +147,8 @@ export function Podio({ filas, formato, alto = 112 }) {
               </span>
             )}
             <span className={`mt-1 tabular-nums font-extrabold leading-tight ${idx === 0 ? 'text-cuerpo text-primary' : 'text-nota text-textPrimary'}`}>
-              {formato(f.valor)}
+              {cifra}
+              {unidad && <span className="block text-micro font-semibold text-textSecondary">{unidad}</span>}
             </span>
             <div
               className={`crecer-alto mt-1.5 w-full rounded-t-lg ${tonos[idx]} flex items-start justify-center pt-1.5`}
@@ -175,15 +178,4 @@ export function VecesSiguiente({ valor, siguiente, puesto }) {
       {texto} veces el {puesto + 1}.º
     </span>
   )
-}
-
-// Cifra corta para el podio, que tiene un tercio del ancho: «$279 mil M»,
-// «$1,5 bill.», en un solo renglón.
-export function copPodio(v) {
-  // Misma cifra que la tarjeta (formatCOPCorto), solo con la unidad abreviada:
-  // el podio no puede decir «$1,1 bill.» si la tarjeta dice «$1,2 billones».
-  return formatCOPCorto(v)
-    .replace(/ billones?$/, ' bill.')
-    .replace(/ mil millones$/, ' mil M')
-    .replace(/ millones?$/, ' M')
 }

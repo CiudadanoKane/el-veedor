@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCOP, formatCOPCorto, formatCOPLista, formatEje, humanDuration, formatDate, formatFechaCorta, formatCOPFull, partirUnidad } from './formatters'
+import { unidadDeBarras, formatCOP, formatCOPCorto, formatCOPLista, formatEje, humanDuration, formatDate, formatFechaCorta, formatCOPFull, partirUnidad } from './formatters'
 
 describe('decimales de las cifras', () => {
   it('quita el decimal desde 100 en su unidad, truncando', () => {
@@ -33,9 +33,9 @@ describe('formatEje', () => {
     expect(formatEje(450)).toBe('450')
   })
   it('dinero sin mezclar k con M', () => {
-    expect(formatEje(300e9, 'dinero')).toBe('300 mil M')
+    expect(formatEje(300e9, 'dinero')).toBe('300 mil mill.')
     expect(formatEje(1.5e12, 'dinero')).toBe('1,5 bill.')
-    expect(formatEje(40e6, 'dinero')).toBe('40 M')
+    expect(formatEje(40e6, 'dinero')).toBe('40 mill.')
   })
 })
 
@@ -61,5 +61,20 @@ describe('signo pegado a la cifra', () => {
     expect(formatCOP(0)).toBe('$0')
     expect(formatCOPFull(500_000)).toBe('$500.000')
     expect(formatCOPFull(-500_000)).toBe('-$500.000')
+  })
+})
+
+describe('unidades en singular y de barras', () => {
+  it('dice «$1 billón» y «$1 millón»', () => {
+    expect(formatCOP(1e12)).toBe('$1 billón')
+    expect(formatCOP(1.2e12)).toBe('$1,2 billones')
+    expect(formatCOP(1e6)).toBe('$1 millón')
+    expect(partirUnidad('$1 billón')).toEqual(['$1', 'billón'])
+  })
+  it('usa una sola unidad para toda la fila de barras', () => {
+    const u = unidadDeBarras(530e9)
+    expect([u.nombre, u.cifra(530e9), u.cifra(58.94e9), u.cifra(0.4e9)]).toEqual(['miles de millones de pesos', '530', '58,9', '0,4'])
+    expect(unidadDeBarras(203.1e12).cifra(203.1e12)).toBe('203')
+    expect(unidadDeBarras(20e6).nombre).toBe('millones de pesos')
   })
 })

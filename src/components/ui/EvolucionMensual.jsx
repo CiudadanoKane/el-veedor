@@ -159,7 +159,7 @@ export function EvolucionMensual({ filters, className = '' }) {
                   tick={{ fill: CHART.axis, fontSize: 11 }}
                   tickLine={false}
                   axisLine={false}
-                  width={58}
+                  width={72}
                   tickFormatter={(v) => formatEje(v, tipo)}
                 />
                 <Tooltip

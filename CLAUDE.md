@@ -108,6 +108,19 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
 - Los datasets pueden quedar truncados sin error: revisar `count(*)`.
 - La API distingue tildes en búsquedas de texto.
 
+## Carga y unidades (30 dic 2026)
+
+- **Perfiles por partes:** la ficha sale con el resumen de SECOP II y cada tarjeta llega
+  sola (`hooks/usePartes.js` + `<Parte>` en `Tarjetas.jsx`). No volver a un solo
+  `Promise.all`: SECOP a veces se demora 17 s en una consulta y retiene toda la página.
+- **Listas nacionales de Alertas** (adiciones de costo, de plazo y las dos a la vez) salen de
+  `public/adiciones-ambitos/_*-nacional.json`, que escribe `scripts/calcular-adiciones.mjs`
+  cada día; si falta el archivo, se consulta en vivo. Ese script corre sin `npm install`: lo
+  que importe no puede usar React y sus rutas llevan `.js`.
+- **Barras angostas:** una sola unidad para todas, dicha en el título (`unidadDeBarras`).
+  Nada de «mil M».
+- **Dominio:** elveedor.co. `vercel.json` redirige el-veedor.vercel.app, salvo `/api`.
+
 ## Estado y siguientes pasos (18 dic 2026)
 
 Publicado en elveedor.co el 18 dic 2026: Panorama, perfiles de entidad y contratista,

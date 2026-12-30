@@ -536,6 +536,7 @@ export function ContractDetail({ contract: c }) {
           // original era de unos 851 y el crecimiento real supera el 100%.
           <ModificationHistory
             idContrato={c.id}
+            valorActual={c.contractValue}
             plazoOriginal={plazoOriginal}
             diasAcumulados={hayHistorial ? diasAcumulados : null}
             prorrogas={hayHistorial ? prorrogas : null}

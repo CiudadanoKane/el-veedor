@@ -18,6 +18,7 @@ const Entidad = pagina(() => import('./pages/Entidad'), 'Entidad')
 const Aprender = pagina(() => import('./pages/Aprender'), 'Aprender')
 const Transparencia = pagina(() => import('./pages/Transparencia'), 'Transparencia')
 const Reportar = pagina(() => import('./pages/Reportar'), 'Reportar')
+const NoExiste = pagina(() => import('./pages/NoExiste'), 'NoExiste')
 import { PESTANAS_ALERTAS, PESTANAS_RANKINGS } from './lib/pestanas'
 
 // Redirección que CONSERVA la query. `<Navigate to="/alertas">` la descarta, y
@@ -94,6 +95,7 @@ function App() {
             <Route path="senales" element={<Redirigir a="/" />} />
             <Route path="noticias" element={<Redirigir a="/" />} />
             <Route path="constructor" element={<Redirigir a="/investigar" />} />
+            <Route path="*" element={<NoExiste />} />
           </Route>
         </Routes>
       </FiltersProvider>

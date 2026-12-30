@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
-const SITIO = process.env.SITIO || 'https://el-veedor.vercel.app'
+const SITIO = process.env.SITIO || 'https://elveedor.co'
 const PAUSA_MS = Number(process.env.PAUSA_MS ?? 276_000)
 const MAX_MS = 100_000
 const hoy = new Date().toISOString().slice(0, 10)
