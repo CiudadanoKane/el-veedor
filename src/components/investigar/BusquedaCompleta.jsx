@@ -1,3 +1,4 @@
+import { mensajeDeError } from '../../lib/errores'
 import { useState } from 'react'
 import { Seccion as SeccionBase } from '../ui/Seccion'
 import { Link } from 'react-router-dom'
@@ -133,7 +134,7 @@ export function ResultadosPorNumero({ numero, geo, abierto, abrir }) {
         <Cargando texto={`Buscando el número ${numero} en SECOP II, SECOP I y los procesos…`} />
       ) : query.isError ? (
         <p className="text-cuerpo text-textSecondary">
-          No se pudo consultar SECOP.{' '}
+          {mensajeDeError(query.error)}{' '}
           <button type="button" onClick={() => query.refetch()} className="font-semibold text-primary enlace-sutil">Reintentar</button>
         </p>
       ) : !filas.length ? (

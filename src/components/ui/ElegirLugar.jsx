@@ -1,11 +1,11 @@
 import { Icon } from './Icon'
+import { Selector } from './Selector'
 import { TONO } from '../../lib/tonos'
 import { useEffect, useState } from 'react'
 import { nombreCiudad } from '../../lib/nombreLugar'
 import { useFilters } from '../../context/FiltersContext'
 import { useDepartamentos, useCiudades } from '../../hooks/useGeoOptions'
 import { SIN_GEOGRAFIA } from '../../lib/departamentos'
-import { useEsMovil } from '../../hooks/useEsMovil'
 
 const CLAVE_ULTIMO = 'veedor_ultimo_lugar_v1'
 const CLAVE_OCULTO = 'veedor_elegir_lugar_oculto_v1'
@@ -70,7 +70,6 @@ export function ElegirLugar() {
   }, [hayLugar, filters.department, filters.city])
 
   const departamentos = useDepartamentos()
-  const esMovil = useEsMovil()
   const ciudades = useCiudades(filters.department)
 
   if (oculto) return null
@@ -96,44 +95,34 @@ export function ElegirLugar() {
   // franja pasa a ser una pregunta con los dos selectores ya a la vista (un
   // toque menos), sin volver a la tarjeta: dos renglones en el teléfono.
   const selectorDepartamento = (
-    <select
-      aria-label="Departamento"
+    <Selector
+      etiqueta="Departamento"
       value={filters.department}
-      onChange={(e) => setFilter('department', e.target.value)}
+      onChange={(v) => setFilter('department', v)}
       disabled={departamentos.isLoading}
-      className={CLASE_SELECT}
-    >
-      <option value="">{departamentos.isLoading ? 'Cargando…' : esMovil ? 'Depto.' : 'Departamento'}</option>
-      {/* Fuera "No Definido": es el hueco de un registro sin diligenciar, no
-          un departamento. La barra de arriba sí lo ofrece, para quien audita
-          el dato en sí. */}
-      {(departamentos.data || [])
-        .filter((d) => !SIN_GEOGRAFIA.includes(d))
-        .map((d) => (
-          <option key={d} value={d}>{d}</option>
-        ))}
-    </select>
+      className={A_LO_ANCHO}
+      opciones={[
+        ['', departamentos.isLoading ? 'Cargando…' : 'Departamento'],
+        // Fuera "No Definido": es el hueco de un registro sin diligenciar, no
+        // un departamento. La barra de arriba sí lo ofrece, para quien audita
+        // el dato en sí.
+        ...(departamentos.data || []).filter((d) => !SIN_GEOGRAFIA.includes(d)).map((d) => [d, d]),
+      ]}
+    />
   )
 
   const selectorMunicipio = (
-    <select
-      aria-label="Municipio"
+    <Selector
+      etiqueta="Municipio"
       value={filters.city}
-      onChange={(e) => setFilter('city', e.target.value)}
+      onChange={(v) => setFilter('city', v)}
       disabled={!filters.department || ciudades.isLoading}
-      className={CLASE_SELECT}
-    >
-      <option value="">
-        {!filters.department
-          ? 'Municipio'
-          : ciudades.isLoading
-            ? 'Cargando…'
-            : esMovil ? 'Todo el depto.' : 'Todo el departamento'}
-      </option>
-      {(ciudades.data || []).map((c) => (
-        <option key={c} value={c}>{nombreCiudad(c, filters.department)}</option>
-      ))}
-    </select>
+      className={A_LO_ANCHO}
+      opciones={[
+        ['', !filters.department ? 'Municipio' : ciudades.isLoading ? 'Cargando…' : 'Todo el departamento'],
+        ...(ciudades.data || []).map((c) => [c, nombreCiudad(c, filters.department)]),
+      ]}
+    />
   )
 
   return (
@@ -189,9 +178,5 @@ export function ElegirLugar() {
   )
 }
 
-// py-2 y no el py-0.5 de la barra de arriba: aquí el control se toca con el
-// pulgar.
-const CLASE_SELECT = `w-full bg-bg border-0 rounded-full pl-3 pr-7 sm:pl-4 py-1.5
-  text-cuerpo font-semibold text-textPrimary cursor-pointer
-  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none
-  disabled:opacity-40 disabled:cursor-default`
+// Aquí los dos se reparten el renglón por igual, sin ceñirse a lo elegido.
+const A_LO_ANCHO = 'w-full rounded-full bg-bg py-1.5 pl-3 pr-2.5 font-semibold text-textPrimary ring-1 ring-border hover:ring-primary/50'

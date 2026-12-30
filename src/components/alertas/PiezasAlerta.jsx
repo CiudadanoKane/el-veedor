@@ -1,3 +1,4 @@
+import { mensajeDeError } from '../../lib/errores'
 import { EnlaceContratista } from '../ui/EnlacePerfil'
 import { formatCOP, formatPct, humanDuration } from '../../lib/formatters'
 
@@ -9,25 +10,11 @@ import { formatCOP, formatPct, humanDuration } from '../../lib/formatters'
 //    grande es LA DE LA ALERTA (cuánto hace que venció, cuánto creció), no el
 //    valor del contrato, que en todas las pestañas se veía igual.
 
-export const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
-  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none max-w-full`
-
-export function Selector({ id, etiqueta, value, onChange, opciones }) {
-  return (
-    <>
-      <label className="sr-only" htmlFor={id}>{etiqueta}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={CLASE_SELECT}>
-        {opciones.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-    </>
-  )
-}
-
 // «Los 100 de mayor valor en SECOP II»: un renglón en vez de tres filas de
 // botones antes del primer contrato.
 export function FraseControl({ children, className = '' }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo text-textSecondary ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-2 text-cuerpo text-textSecondary ${className}`}>
       {children}
     </div>
   )
@@ -157,7 +144,7 @@ export function ErrorResumen({ q }) {
   if (!q?.isError) return null
   return (
     <p className="m-0 text-cuerpo text-textSecondary">
-      No se pudo cargar esta cifra desde datos.gov.co.{' '}
+      {mensajeDeError(q.error)}{' '}
       <button type="button" onClick={() => q.refetch()} className="font-semibold text-primary enlace-visible">
         Reintentar
       </button>

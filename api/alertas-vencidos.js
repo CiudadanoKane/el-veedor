@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       DATASETS.CONTRATOS,
       soqlMoraLista(filters, 100, 'fecha', 'recientes'),
     )
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.status(200).json(rows)
   } catch (err) {
     res.status(502).json({ error: err.message })

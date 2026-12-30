@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       // recalcula, y así la home se cura sola en cuanto la fuente vuelve, sin
       // esperar al cron del día siguiente.
       if (cache && totalDe(cache) >= MINIMO_CONTRATOS_NACIONAL) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Panorama-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -125,7 +125,7 @@ export default async function handler(req, res) {
 
     // Lo incompleto no se guarda en el CDN: que la próxima visita vuelva a
     // preguntar y se cure sola cuando la fuente vuelva.
-    res.setHeader('Cache-Control', payload.fuenteIncompleta ? 'no-store' : 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', payload.fuenteIncompleta ? 'no-store' : 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Panorama-Source', 'compute')
     // Estado de la escritura a Edge Config (ok | no-config | error-<status> |
     // excepcion): sirve para vigilar la salud del refresco diario del cron.

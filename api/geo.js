@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     if (!forzar) {
       const cache = await leerEdgeConfig(CLAVE)
       if (cache) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Geo-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     const rows = await socrataQuery(DATASETS.CONTRATOS, soqlGeo())
     const escrito = await escribirEdgeConfig(CLAVE, rows)
 
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Geo-Source', 'compute')
     res.setHeader('X-Geo-Write', escrito)
     res.status(200).json(rows)

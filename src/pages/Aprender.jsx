@@ -186,12 +186,20 @@ export function Aprender() {
           encuentras en la ficha de cada contrato.
         </p>
         <p className="mb-2.5 mt-5 text-cuerpo font-bold">¿Sobre qué contrato?</p>
-        <div className="mb-5">
-          <Segmented
-            options={PARA_PREGUNTAR.map((c) => ({ value: c.id, label: c.nombre }))}
-            value={contrato}
-            onChange={setContrato}
-          />
+        <div className="mb-5 flex flex-wrap gap-1.5">
+          {PARA_PREGUNTAR.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={c.id === contrato}
+              onClick={() => setContrato(c.id)}
+              className={`min-h-[34px] rounded-full px-2.5 py-1 text-nota font-semibold ring-1 ${
+                c.id === contrato ? 'bg-primary text-bg ring-primary' : 'text-textPrimary ring-border hover:ring-primary'
+              }`}
+            >
+              {c.nombre}
+            </button>
+          ))}
         </div>
         <Peticion key={contrato} contrato={PARA_PREGUNTAR.find((c) => c.id === contrato)} />
       </section>

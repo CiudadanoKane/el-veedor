@@ -10,8 +10,9 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import {
-  FraseControl, Selector, BarraReparto, BarraCrecimiento, CifraAlerta, LineaContratista, dur, ErrorResumen,
+  FraseControl, BarraReparto, BarraCrecimiento, CifraAlerta, LineaContratista, dur, ErrorResumen,
 } from './PiezasAlerta'
+import { Selector } from '../ui/Selector'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useAdicionesTiempo, usePrevalenciaAdicionTiempo, useAdicionesCosto, useAdicionesAmbas,

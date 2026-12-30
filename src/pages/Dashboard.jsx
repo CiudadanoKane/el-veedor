@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { lazy, useState, useCallback, useEffect, useMemo } from 'react'
 import { etiquetaModalidad, etiquetaEstado } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
 import { Link, useLocation } from 'react-router-dom'
@@ -8,9 +8,7 @@ import { BotonOcultar } from '../components/ui/BotonOcultar'
 import { volverA } from '../lib/volverA'
 import { Segmented } from '../components/ui/Segmented'
 import { FilaControl } from '../components/ui/FilaControl'
-import { EvolucionMensual } from '../components/ui/EvolucionMensual'
-import { MapaColombia } from '../components/ui/MapaColombia'
-import { ComparacionCiudades } from '../components/ui/ComparacionCiudades'
+import { AlAcercarse } from '../components/ui/AlAcercarse'
 import { FuenteCaida } from '../components/ui/FuenteCaida'
 import { VideoTutorial } from '../components/ui/VideoTutorial'
 import { ElegirLugar } from '../components/ui/ElegirLugar'
@@ -28,6 +26,10 @@ import { deCada } from '../lib/deCada'
 import { useEvolucion } from '../hooks/useEvolucion'
 import { Modulo, Cifra, Leyenda, FrenteAlPais, Titular, FilaPais, BarrasAnios } from '../components/ui/Tarjetas'
 import { RetratoDeLugar, SeguirRevisando } from '../components/ui/RetratoDeLugar'
+
+const EvolucionMensual = lazy(() => import('../components/ui/EvolucionMensual').then((m) => ({ default: m.EvolucionMensual })))
+const MapaColombia = lazy(() => import('../components/ui/MapaColombia').then((m) => ({ default: m.MapaColombia })))
+const ComparacionCiudades = lazy(() => import('../components/ui/ComparacionCiudades').then((m) => ({ default: m.ComparacionCiudades })))
 
 // Panel que se despliega bajo la fila de la cifra que lo originó.
 //
@@ -1069,11 +1071,13 @@ function PanoramaPorPreguntas({
           lado: cada una sola dejaba media pantalla vacía a la derecha. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4">
         {hayLugar && <RetratoDeLugar lugar={lugar} />}
-        <EvolucionMensual filters={filters} className="lg:col-span-2" />
+        <AlAcercarse className="lg:col-span-2">
+          <EvolucionMensual filters={filters} className="lg:col-span-2" />
+        </AlAcercarse>
         {hayLugar && <SeguirRevisando lugar={lugar} />}
       </div>
-      {!hayLugar && <MapaColombia />}
-      {!hayLugar && <ComparacionCiudades />}
+      {!hayLugar && <AlAcercarse><MapaColombia /></AlAcercarse>}
+      {!hayLugar && <AlAcercarse><ComparacionCiudades /></AlAcercarse>}
     </>
   )
 }

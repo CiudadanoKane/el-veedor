@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     if (!forzar) {
       const cache = await leerEdgeConfig(CLAVE)
       if (cache) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Geo-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     // ~22 s de las consultas.
     const escrito = await escribirEdgeConfig(CLAVE, payload)
 
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Geo-Source', 'compute')
     // Estado de la escritura (ok | no-config | error-<status> | excepcion):
     // sirve para vigilar la salud del refresco diario sin abrir los logs.

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { socrataBusqueda } from './socrataClient'
+import { mensajeDeError, reintentar } from './errores'
 
 // datos.gov.co a veces tarda más de un minuto: la búsqueda no espera tanto.
 describe('socrataBusqueda con tiempo máximo', () => {
@@ -40,5 +41,30 @@ describe('errores pasajeros de datos.gov.co', () => {
     vi.stubGlobal('fetch', fetch)
     await expect(socrataBusqueda('ds', { q: 'x' })).rejects.toThrow('400')
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('cuando SECOP nos frena (429)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+
+  it('pide tres veces como máximo, espera lo que diga Retry-After y marca el error', async () => {
+    vi.useFakeTimers()
+    const tiempos = []
+    const fetch = vi.fn(async () => {
+      tiempos.push(Date.now())
+      return { ok: false, status: 429, headers: new Headers({ 'retry-after': '6' }), text: async () => 'frenado' }
+    })
+    vi.stubGlobal('fetch', fetch)
+    const p = socrataBusqueda('ds', { q: 'x' }).catch((e) => e)
+    await vi.runAllTimersAsync()
+    const err = await p
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(tiempos[1] - tiempos[0]).toBeGreaterThanOrEqual(6000)
+    expect(tiempos[2] - tiempos[1]).toBeGreaterThanOrEqual(10_000)
+    expect(err.deSocrata).toBe(true)
+    expect(mensajeDeError(err)).toContain('muy ocupado')
+    expect(reintentar(0, err)).toBe(false)
+    expect(reintentar(0, new Error('otro'))).toBe(true)
+    expect(reintentar(1, new Error('otro'))).toBe(false)
   })
 })

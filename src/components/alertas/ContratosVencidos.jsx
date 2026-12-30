@@ -10,7 +10,8 @@ import { ContractDetail } from '../ui/ContractDetail'
 import { Methodology } from '../ui/Methodology'
 import { Modulo, Cifra } from '../ui/Tarjetas'
 import { useDashboardStats } from '../../hooks/useDashboard'
-import { FraseControl, Selector, BarraFiltro, CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
+import { FraseControl, BarraFiltro, CifraAlerta, LineaContratista, dur, ErrorResumen } from './PiezasAlerta'
+import { Selector } from '../ui/Selector'
 import { useFilters } from '../../context/FiltersContext'
 import { useMora, useMoraDeTipo } from '../../hooks/useMora'
 import { formatCOP, formatCOPCorto, daysSince, humanDuration, formatFechaCorta } from '../../lib/formatters'
@@ -236,16 +237,16 @@ export function ContratosVencidos() {
       )}
 
       <FraseControl className="mt-4">
-        <span>{query.data ? `${tipo ? 'Las' : 'Los'} ${query.data.length.toLocaleString('es-CO')}` : tipo ? 'Las' : 'Los'}</span>
+        <span className="hidden sm:inline">{query.data ? `${tipo ? 'Las' : 'Los'} ${query.data.length.toLocaleString('es-CO')}` : tipo ? 'Las' : 'Los'}</span>
         <Selector id="venc-tipo" etiqueta="Tipo de contrato" value={tipo} onChange={cambiarTipo}
           opciones={[['', 'contratos'], ['Obra', 'obras']]} />
         <Selector id="venc-orden" etiqueta="Ordenar por" value={orden} onChange={setOrden}
-          opciones={[['valor', 'de mayor valor'], ['fecha', 'más antiguos']]} />
+          opciones={[['valor', 'de mayor valor', 'mayor valor'], ['fecha', 'más antiguos']]} />
         <Selector id="venc-fuente" etiqueta="Fuente" value={fuente} onChange={setFuente}
           opciones={[['secop2', 'SECOP II'], ['secop1', 'SECOP I']]} />
         {esSecop1 && (
           <Selector id="venc-rango" etiqueta="Antigüedad del vencimiento" value={rango} onChange={cambiarRango}
-            opciones={[['recientes', 'vencidos hace menos de 6 meses'], ['medios', 'vencidos hace 6 a 12 meses'], ['antiguos', 'vencidos hace más de 1 año'], ['todos', 'de cualquier antigüedad']]} />
+            opciones={[['recientes', 'vencidos hace menos de 6 meses', 'hace menos de 6 meses'], ['medios', 'vencidos hace 6 a 12 meses', 'hace 6 a 12 meses'], ['antiguos', 'vencidos hace más de 1 año', 'hace más de 1 año'], ['todos', 'de cualquier antigüedad']]} />
         )}
       </FraseControl>
 

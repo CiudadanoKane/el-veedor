@@ -5,7 +5,8 @@ import { DataTable } from '../ui/DataTable'
 import { Methodology } from '../ui/Methodology'
 import { Modulo, Cifra, FilaPais, VecesElPais } from '../ui/Tarjetas'
 import { DetalleDesplegable, FilasDetalle } from '../ui/TarjetasRanking'
-import { FraseControl, Selector } from './PiezasAlerta'
+import { FraseControl } from './PiezasAlerta'
+import { Selector } from '../ui/Selector'
 import { useFilters } from '../../context/FiltersContext'
 import {
   useCalidadDatos, UMBRAL_CONTRATOS, METRICAS, ERRORES, INCOMPLETOS,

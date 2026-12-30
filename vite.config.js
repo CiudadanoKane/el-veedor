@@ -14,6 +14,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Los trozos de menos de 20 KB se juntan con otros: el Panorama pedía 14
+        // archivos de 1 a 5 KB, cada uno con su viaje al servidor.
+        experimentalMinChunkSize: 20_000,
         // Separa las librerías pesadas: se cachean entre despliegues y la app
         // carga más rápido en conexiones lentas.
         manualChunks: {

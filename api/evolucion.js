@@ -25,7 +25,7 @@ export default async function handler(req, res) {
     if (!forzar) {
       const cache = await leerEdgeConfig(CLAVE)
       if (cache) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Evolucion-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
 
     const escrito = await escribirEdgeConfig(CLAVE, payload)
 
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Evolucion-Source', 'compute')
     res.setHeader('X-Evolucion-Write', escrito)
     res.status(200).json(payload)

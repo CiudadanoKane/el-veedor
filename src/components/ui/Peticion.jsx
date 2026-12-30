@@ -38,11 +38,11 @@ export function Peticion({ contrato }) {
                 type="button"
                 aria-pressed={si}
                 onClick={() => alternar(p.clave)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 px-3 text-cuerpo font-semibold ${
-                  si ? 'border-primary bg-primary/10 text-primary' : 'border-border text-textPrimary hover:border-primary'
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-nota font-semibold ring-1 ${
+                  si ? 'bg-primary/10 text-primary ring-primary' : 'text-textPrimary ring-border hover:ring-primary'
                 }`}
               >
-                {si && <Icon name="visto" className="h-3.5 w-3.5" />}
+                {si && <Icon name="visto" className="h-3 w-3" />}
                 {p.chip}
               </button>
             )

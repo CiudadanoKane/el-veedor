@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps'
 import { Methodology } from './Methodology'
 import { useMapaMetricas } from '../../hooks/useMapaMetricas'
+import { mensajeDeError } from '../../lib/errores'
 import { useAdicionesPrecalculadas, tasasAdicion } from '../../hooks/useAdicionesPrecalculadas'
 import { useFilters } from '../../context/FiltersContext'
 import { useDepartamentos } from '../../hooks/useGeoOptions'
@@ -12,6 +13,7 @@ import { CHART, SCALE_SENAL, SCALE_NEUTRO, colorEnEscala } from '../../lib/chart
 import { formatPct, formatCOP, formatCOPCorto, formatDate } from '../../lib/formatters'
 import { tasaVencidos } from '../../lib/panoramaGeoQueries'
 import { Seccion } from './Seccion'
+import { Selector } from './Selector'
 
 const GEO = '/departamentos-colombia.geojson'
 const N = (x) => (x ?? 0).toLocaleString('es-CO')
@@ -165,10 +167,14 @@ const METRICAS = {
 }
 
 // Selectores redondos, los mismos de "¿Cuándo se contrata?".
-const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
-  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none max-w-full`
 
-const OPCIONES = Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))
+// Medida y modo en un solo selector: por separado, la frase no cabía en un
+// renglón del teléfono. En la URL siguen siendo dos parámetros.
+const POR_HABITANTE = { valor: ['Valor por habitante', 'Valor/hab.'], contratos: ['Contratos por habitante', 'Contratos/hab.'] }
+const OPCIONES = Object.entries(METRICAS).flatMap(([v, m]) => [
+  [v, m.label],
+  ...(m.perCapita ? [[`${v}:percapita`, ...POR_HABITANTE[v]]] : []),
+])
 
 // Mapa coroplético: la vista donde la geografía dice algo que una lista no
 // puede. Un selector de métrica y, para las de volumen, un toggle Total / per
@@ -203,8 +209,20 @@ export function MapaColombia() {
       return next
     })
   }
-  const setMetrica = (v) => { actualizar('mapaMetrica', v, 'vencidos'); setActivo(null) }
-  const setModo = (v) => actualizar('mapaModo', v, 'total')
+  const setMedida = (v) => {
+    const [m, enModo] = v.split(':')
+    // Los dos en UN solo cambio: dos setParams seguidos parten de la misma URL
+    // y el segundo borra lo que puso el primero.
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (m === 'vencidos') next.delete('mapaMetrica')
+      else next.set('mapaMetrica', m)
+      if (enModo) next.set('mapaModo', enModo)
+      else next.delete('mapaModo')
+      return next
+    })
+    setActivo(null)
+  }
   const setOrden = (v) => { actualizar('mapaOrden', v, 'todas'); setActivo(null) }
 
   const queryMetricas = useMapaMetricas()
@@ -304,28 +322,14 @@ export function MapaColombia() {
       {/* Los controles se leen como una frase en un solo renglón, igual que los
           de "¿Cuándo se contrata?": antes eran tres filas de botones y una
           advertencia antes del mapa. La advertencia de alcance va bajo el mapa. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
-        <label className="sr-only" htmlFor="mapa-metrica">Qué medir</label>
-        <select id="mapa-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
-          {OPCIONES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        {registro.perCapita && (
-          <>
-            <label className="sr-only" htmlFor="mapa-modo">Total o por habitante</label>
-            <select id="mapa-modo" value={modo} onChange={(e) => setModo(e.target.value)} className={CLASE_SELECT}>
-              <option value="total">en total</option>
-              <option value="percapita">por habitante</option>
-            </select>
-          </>
-        )}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-cuerpo">
+        <Selector id="mapa-metrica" etiqueta="Qué medir" value={perCapita ? `${metrica}:percapita` : metrica} onChange={setMedida}
+          opciones={OPCIONES} />
         {esSecop && (
           <>
-            <span className="text-textSecondary">de</span>
-            <label className="sr-only" htmlFor="mapa-orden">Qué entidades</label>
-            <select id="mapa-orden" value={orden} onChange={(e) => setOrden(e.target.value)} className={CLASE_SELECT}>
-              <option value="todas">todas las entidades</option>
-              <option value="territorial">solo alcaldías y gobernaciones</option>
-            </select>
+            <span className="hidden text-textSecondary sm:inline">de</span>
+            <Selector id="mapa-orden" etiqueta="Qué entidades" value={orden} onChange={setOrden}
+          opciones={[['todas', 'todo el Estado'], ['territorial', 'solo alcaldías y gobernaciones', 'gobierno local']]} />
           </>
         )}
       </div>
@@ -333,7 +337,7 @@ export function MapaColombia() {
 
       {query.isError && (
         <p className="mt-5 text-cuerpo text-danger">
-          No se pudo cargar el mapa. {query.error?.message}
+          No se pudo cargar el mapa. {mensajeDeError(query.error)}
         </p>
       )}
 

@@ -26,13 +26,15 @@ export function useConcentracion(filters = {}, contratistasTotal = null) {
   const usarCache = !import.meta.env.DEV && sinFiltros
 
   return useQuery({
-    queryKey: ['concentracion', filters, contratistasTotal],
+    // `contratistasTotal` no va en la clave: llega después, y con él en la clave
+    // todo se pedía dos veces (en una ciudad, dos consultas de más a SECOP).
+    queryKey: ['concentracion', filters],
     staleTime: 30 * 60 * 1000,
     queryFn: async () => {
       if (usarCache) {
         const res = await fetch('/api/concentracion')
         if (!res.ok) throw new Error(`Concentración error ${res.status}`)
-        return res.json()
+        return { derivado: await res.json() }
       }
       const [totalRows, topRows] = await Promise.all([
         socrataQuery(DATASET_CONCENTRACION, soqlConcentracionTotal(filters)),
@@ -40,7 +42,8 @@ export function useConcentracion(filters = {}, contratistasTotal = null) {
       ])
       const total = parseFloat(totalRows[0]?.v ?? 0)
       const valores = topRows.map((r) => parseFloat(r.v ?? 0)).filter((v) => v > 0)
-      return derivarConcentracion(total, valores, contratistasTotal)
+      return { total, valores }
     },
+    select: (d) => d.derivado ?? derivarConcentracion(d.total, d.valores, contratistasTotal),
   })
 }

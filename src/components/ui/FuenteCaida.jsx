@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { mensajeDeError } from '../../lib/errores'
 
 // Cuando la fuente de datos no responde, decirlo.
 //
@@ -32,7 +33,7 @@ export function FuenteCaida({ query, lugar, onQuitarFiltro }) {
       <p className="text-cuerpo text-textSecondary leading-relaxed mt-2 max-w-2xl">
         {sinConexion
           ? 'La consulta quedó en espera porque el dispositivo no tiene internet. Se reanudará sola en cuanto vuelva la conexión.'
-          : 'La fuente oficial (SECOP, en datos.gov.co) no está respondiendo. Es una interrupción del origen, no un dato de la contratación. Suele resolverse en unos minutos.'}{' '}
+          : `${mensajeDeError(query.error)} Es una interrupción de la fuente oficial (datos.gov.co), no un dato de la contratación.`}{' '}
         <strong className="text-textPrimary">
           Las cifras vacías de abajo no significan que aquí no se contrate.
         </strong>

@@ -8,6 +8,7 @@ import { SEGMENTOS } from '../../lib/unspsc'
 import { formatCOPCorto } from '../../lib/formatters'
 import { leerMillones, escribirMillones } from '../../lib/interpretacion'
 import { Icon } from '../ui/Icon'
+import { Selector } from '../ui/Selector'
 
 // La ventana de filtros: cada grupo es una pregunta y lo más usado se toca, en
 // vez de una hoja de casillas y listas desplegables. En el teléfono sube desde
@@ -57,11 +58,9 @@ const CAMPO = 'w-full min-w-0 rounded-xl bg-bg px-3.5 py-2.5 text-lectura ring-1
 function Otras({ rotulo, valor, opciones, onChange }) {
   const puesta = opciones.some(([v]) => v === valor)
   return (
-    <select aria-label={rotulo} value={puesta ? valor : ''} onChange={(e) => onChange(e.target.value)}
-      className={`min-h-[40px] min-w-0 max-w-full cursor-pointer rounded-xl py-2 pl-3.5 pr-8 text-cuerpo focus:outline-none focus:ring-2 focus:ring-primary ${puestoSi(puesta)}`}>
-      <option value="">{rotulo}</option>
-      {opciones.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
+    <Selector etiqueta={rotulo} value={puesta ? valor : ''} onChange={onChange}
+      className={`min-h-[40px] rounded-xl py-1 pl-3.5 pr-2.5 ${puestoSi(puesta)}`}
+      opciones={[['', rotulo], ...opciones]} />
   )
 }
 

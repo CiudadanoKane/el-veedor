@@ -234,7 +234,7 @@ export const AGRUPACIONES = {
   entidad: { label: 'por entidad' },
   contratista: { label: 'por contratista' },
   modalidad: { label: 'por modalidad' },
-  tipo: { label: 'por tipo de contrato' },
+  tipo: { label: 'por tipo de contrato', corto: 'por tipo' },
 }
 
 export function useGraficaInvestigar(f, geo, agrupar, medida, activa) {

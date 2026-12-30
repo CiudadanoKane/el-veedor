@@ -14,6 +14,7 @@ import {
 import { formatPct, formatCOP, formatCOPCorto } from '../../lib/formatters'
 import { tasaVencidos } from '../../lib/panoramaGeoQueries'
 import { Seccion } from './Seccion'
+import { Selector } from './Selector'
 
 const N = (x) => (x ?? 0).toLocaleString('es-CO')
 // Una tasa sobre una muestra menor a esto no es representativa; la ciudad no
@@ -70,10 +71,14 @@ const METRICAS = {
 }
 
 // Selectores redondos, los mismos del mapa y de "¿Cuándo se contrata?".
-const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
-  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none max-w-full`
 
-const OPCIONES = Object.entries(METRICAS).map(([v, m]) => ({ value: v, label: m.label }))
+// Medida y modo en un solo selector: por separado, la frase no cabía en un
+// renglón del teléfono. En la URL siguen siendo dos parámetros.
+const POR_HABITANTE = { valor: ['Valor por habitante', 'Valor/hab.'], contratos: ['Contratos por habitante', 'Contratos/hab.'] }
+const OPCIONES = Object.entries(METRICAS).flatMap(([v, m]) => [
+  [v, m.label],
+  ...(m.perCapita ? [[`${v}:percapita`, ...POR_HABITANTE[v]]] : []),
+])
 
 // Una fila del ranking: posición, nombre, barra proporcional a la escala del
 // grupo (no a la suma: comparar ciudades, no repartir un total) y la cifra al
@@ -167,8 +172,19 @@ export function ComparacionCiudades() {
       return next
     })
   }
-  const setMetrica = (v) => actualizar('ciudadesMetrica', v, 'valor')
-  const setModo = (v) => actualizar('ciudadesModo', v, 'total')
+  const setMedida = (v) => {
+    const [m, enModo] = v.split(':')
+    // Los dos en UN solo cambio: dos setParams seguidos parten de la misma URL
+    // y el segundo borra lo que puso el primero.
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (m === 'valor') next.delete('ciudadesMetrica')
+      else next.set('ciudadesMetrica', m)
+      if (enModo) next.set('ciudadesModo', enModo)
+      else next.delete('ciudadesModo')
+      return next
+    })
+  }
   const setOrden = (v) => actualizar('ciudadesOrden', v, 'territorial')
   const agregar = (clave) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -207,26 +223,12 @@ export function ComparacionCiudades() {
     >
       {/* Los controles se leen como una frase en un solo renglón, igual que los
           del mapa y de "¿Cuándo se contrata?". */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
-        <label className="sr-only" htmlFor="ciudades-metrica">Qué medir</label>
-        <select id="ciudades-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
-          {OPCIONES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        {registro.perCapita && (
-          <>
-            <label className="sr-only" htmlFor="ciudades-modo">Total o por habitante</label>
-            <select id="ciudades-modo" value={modo} onChange={(e) => setModo(e.target.value)} className={CLASE_SELECT}>
-              <option value="total">en total</option>
-              <option value="percapita">por habitante</option>
-            </select>
-          </>
-        )}
-        <span className="text-textSecondary">de</span>
-        <label className="sr-only" htmlFor="ciudades-orden">Qué entidades</label>
-        <select id="ciudades-orden" value={orden} onChange={(e) => setOrden(e.target.value)} className={CLASE_SELECT}>
-          <option value="territorial">solo alcaldías y gobernaciones</option>
-          <option value="todas">todas las entidades</option>
-        </select>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-cuerpo">
+        <Selector id="ciudades-metrica" etiqueta="Qué medir" value={perCapita ? `${metrica}:percapita` : metrica} onChange={setMedida}
+          opciones={OPCIONES} />
+        <span className="hidden text-textSecondary sm:inline">de</span>
+        <Selector id="ciudades-orden" etiqueta="Qué entidades" value={orden} onChange={setOrden}
+          opciones={[['territorial', 'solo alcaldías y gobernaciones', 'gobierno local'], ['todas', 'todo el Estado']]} />
       </div>
 
 
@@ -423,29 +425,13 @@ export function ComparacionCiudades() {
 
                 {opciones.length > 0 && (
                   <div className="mt-4 flex items-center gap-3 flex-wrap">
-                    <label
-                      htmlFor="comparacion-ciudades-selector"
-                      className="text-nota text-textSecondary font-semibold"
-                    >
-                      Comparar con otra ciudad
-                    </label>
-                    <select
+                    <Selector
                       id="comparacion-ciudades-selector"
+                      etiqueta="Comparar con otra ciudad"
                       value=""
-                      onChange={(e) => {
-                        const clave = e.target.value
-                        if (clave) agregar(clave)
-                      }}
-                      className="bg-bg border-0 rounded-full ring-1 ring-border pl-4 pr-8 py-1.5 text-cuerpo font-semibold text-textPrimary
-                                 focus:border-textPrimary focus:outline-none cursor-pointer min-w-[190px]"
-                    >
-                      <option value="">Elegir ciudad…</option>
-                      {opciones.map((o) => (
-                        <option key={o.clave} value={o.clave}>
-                          {o.nombre} — #{o.posicion}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(clave) => clave && agregar(clave)}
+                      opciones={[['', 'Comparar con otra ciudad'], ...opciones.map((o) => [o.clave, `${o.nombre} — #${o.posicion}`])]}
+                    />
                   </div>
                 )}
 

@@ -1,3 +1,5 @@
+import { mensajeDeError } from '../../lib/errores'
+
 // Envuelve el renderizado de una query: maneja carga, error y vacío.
 //
 // Los textos dicen "SECOP" a secas y no "SECOP II": este componente envuelve
@@ -18,7 +20,7 @@ export function QueryState({ query, empty = 'Sin resultados.', children }) {
   if (query.isError) {
     return (
       <div className="rounded-none border border-danger/40 bg-danger/10 p-4 text-cuerpo text-danger">
-        Error al consultar la fuente de datos. {query.error?.message}
+        {mensajeDeError(query.error)}
         <button
           onClick={() => query.refetch()}
           className="ml-3 underline hover:no-underline"

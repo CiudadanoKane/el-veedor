@@ -18,7 +18,6 @@ export function useSaludFuente() {
   return useQuery({
     queryKey: ['salud-fuente', 'secop2'],
     staleTime: 15 * 60 * 1000,
-    retry: 1,
     queryFn: async () => {
       const filas = await socrataQuery(DATASETS.CONTRATOS, 'SELECT count(*) as n')
       const total = Number(filas?.[0]?.n) || 0

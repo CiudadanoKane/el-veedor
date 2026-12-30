@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       // ajustable (oct 2026): se ignora y se recalcula una vez, en vez de
       // servir un día entero con todos los chips menos el 50% apagados.
       if (cache && cache.umbrales) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Concentracion-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
 
     const escrito = await escribirEdgeConfig(CLAVE, payload)
 
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Concentracion-Source', 'compute')
     res.setHeader('X-Concentracion-Write', escrito)
     res.status(200).json(payload)

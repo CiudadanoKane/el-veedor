@@ -1,4 +1,5 @@
 import { Segmented } from './Segmented'
+import { Selector } from './Selector'
 import { useEsMovil } from '../../hooks/useEsMovil'
 
 // Pestañas de página. En tablet y escritorio, pastillas sueltas. En el
@@ -35,19 +36,5 @@ export function Pestanas({ value, onChange, options }) {
 export function OpcionesCompactas({ value, onChange, options }) {
   const esMovil = useEsMovil()
   if (!esMovil) return <Segmented value={value} onChange={onChange} options={options} />
-  return (
-    <span className="relative inline-block min-w-0 max-w-full">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="max-w-full appearance-none bg-bg text-textPrimary font-semibold text-nota rounded-full pl-3 pr-8 py-1.5
-                   ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer truncate"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
-        ))}
-      </select>
-      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-textSecondary text-[10px]">▼</span>
-    </span>
-  )
+  return <Selector value={value} onChange={onChange} opciones={options.map((o) => [o.value, o.label])} etiqueta="Ordenar por" />
 }

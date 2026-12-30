@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     if (sinFiltros && !forzar) {
       const cache = await leerEdgeConfig(CLAVE)
       if (cache) {
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+        res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
         res.setHeader('X-Errores-Source', 'edge-config')
         return res.status(200).json(cache)
       }
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     let escrito = 'skip'
     if (sinFiltros) escrito = await escribirEdgeConfig(CLAVE, data)
 
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400')
+    res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=86400, stale-while-revalidate=86400')
     res.setHeader('X-Errores-Source', 'compute')
     if (sinFiltros) res.setHeader('X-Errores-Write', escrito)
     res.status(200).json(data)

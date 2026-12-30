@@ -117,6 +117,15 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
   `public/adiciones-ambitos/_*-nacional.json`, que escribe `scripts/calcular-adiciones.mjs`
   cada día; si falta el archivo, se consulta en vivo. Ese script corre sin `npm install`: lo
   que importe no puede usar React y sus rutas llevan `.js`.
+- **Reintentos:** los hace `socrataClient.js` (tres intentos en total, con espera) y React
+  Query no repite encima (`lib/errores.js`). Los mensajes a la persona salen de
+  `mensajeDeError`, nunca del error crudo.
+- **Lo que está muy abajo** (gráfica, mapa, ciudades) va en `<AlAcercarse>`: su código y sus
+  datos se piden al acercarse.
+- **Selectores dentro de una frase:** siempre `components/ui/Selector.jsx`, nunca un `<select>`
+  suelto. Mide lo que mide la opción elegida, con letra del tamaño del texto; el `<select>`
+  nativo va encima, transparente y a 16 px (sin eso el iPhone amplía la página). En el
+  teléfono la frase cabe en UN renglón: una opción larga lleva un tercer texto, corto.
 - **Barras angostas:** una sola unidad para todas, dicha en el título (`unidadDeBarras`).
   Nada de «mil M».
 - **Dominio:** elveedor.co. `vercel.json` redirige el-veedor.vercel.app, salvo `/api`.

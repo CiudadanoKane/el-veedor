@@ -9,6 +9,7 @@ import { useEvolucion, PERIODOS, METRICAS } from '../../hooks/useEvolucion'
 import { formatCOP, formatCOPFull, formatPct, formatEje } from '../../lib/formatters'
 import { CHART, tooltipProps } from '../../lib/chartTheme'
 import { Seccion } from './Seccion'
+import { Selector } from './Selector'
 
 // Formatea según el tipo de métrica: conteo, dinero o porcentaje.
 function formatear(valor, tipo, completo = false) {
@@ -20,9 +21,6 @@ function formatear(valor, tipo, completo = false) {
 
 // Serie de tiempo: uno de los dos casos donde un gráfico dice algo que una
 // lista no puede. Dos líneas —SECOP II y SECOP I— sin relleno ni adornos.
-// Selectores redondos, del mismo estilo que el de municipio.
-const CLASE_SELECT = `bg-bg border-0 rounded-full pl-3 pr-7 py-1.5 font-semibold text-textPrimary cursor-pointer
-  ring-1 ring-border hover:ring-primary/50 focus:ring-2 focus:ring-primary focus:outline-none`
 
 export function EvolucionMensual({ filters, className = '' }) {
   // El periodo y la métrica viven en la URL —prefijo "evol" para no chocar
@@ -91,16 +89,12 @@ export function EvolucionMensual({ filters, className = '' }) {
       icono="calendario"
       intro={<>Lo firmado cada {porAnio ? 'año' : 'mes'}, con SECOP II y SECOP I por separado.</>}
       control={
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-cuerpo">
-          <label className="sr-only" htmlFor="evol-metrica">Qué medir</label>
-          <select id="evol-metrica" value={metrica} onChange={(e) => setMetrica(e.target.value)} className={CLASE_SELECT}>
-            {Object.entries(METRICAS).map(([v, m]) => <option key={v} value={v}>{m.label}</option>)}
-          </select>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-cuerpo">
+          <Selector id="evol-metrica" etiqueta="Qué medir" value={metrica} onChange={setMetrica}
+          opciones={Object.entries(METRICAS).map(([v, m]) => [v, m.label])} />
           <span className="text-textSecondary">en</span>
-          <label className="sr-only" htmlFor="evol-periodo">Período</label>
-          <select id="evol-periodo" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={CLASE_SELECT}>
-            {Object.entries(PERIODOS).map(([v, p]) => <option key={v} value={v}>{p.meses === 12 ? 'el último año' : `los últimos ${p.anios ?? p.meses / 12} años`}</option>)}
-          </select>
+          <Selector id="evol-periodo" etiqueta="Período" value={periodo} onChange={setPeriodo}
+          opciones={Object.entries(PERIODOS).map(([v, p]) => [v, p.meses === 12 ? 'el último año' : `los últimos ${p.anios ?? p.meses / 12} años`, p.meses === 12 ? '1 año' : `${p.anios ?? p.meses / 12} años`])} />
         </div>
       }
     >

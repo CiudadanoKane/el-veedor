@@ -12,7 +12,8 @@ import { SelectorLugar } from '../components/investigar/SelectorLugar'
 import { AvisoTema, ResultadosPorNumero, MasDeLaBusqueda } from '../components/investigar/BusquedaCompleta'
 import { Icon } from '../components/ui/Icon'
 import { Methodology } from '../components/ui/Methodology'
-import { Selector, FraseControl } from '../components/alertas/PiezasAlerta'
+import { FraseControl } from '../components/alertas/PiezasAlerta'
+import { Selector } from '../components/ui/Selector'
 import { useFilters } from '../context/FiltersContext'
 import { useGeo, esperarCatalogoGeo } from '../hooks/useGeoOptions'
 import {
@@ -20,6 +21,7 @@ import {
 } from '../hooks/useInvestigar'
 import { esIdentificador } from '../hooks/useBusqueda'
 import { extraerIdentificador } from '../lib/busquedaId'
+import { mensajeDeError } from '../lib/errores'
 import { resolverLugar, soloLugaresNombrados } from '../lib/geoResolver'
 import { etiquetaModalidad, etiquetaTipo, etiquetaEstado } from '../lib/catalogos'
 import { filtrosDeLaIA, filtrosSinIA } from '../lib/interpretacion'
@@ -448,7 +450,8 @@ export function Investigar() {
         <p className="m-0 text-lectura">
           {total.isPending ? (
             <Contando />
-          ) : total.isError ? (
+          ) : total.isError && tabla.isError ? null : total.isError ? (
+            // Con la lista también caída, el error va una sola vez, abajo.
             <span className="text-cuerpo text-textSecondary">SECOP no alcanzó a sumar el total. La lista de abajo sí está completa; con un lugar o un año, el total sale.</span>
           ) : (
             <>
@@ -498,7 +501,7 @@ export function Investigar() {
             filas={filas}
             // Las filas de la consulta anterior solo sirven de relleno si hay alguna.
             cargando={tabla.isPending || (tabla.isPlaceholderData && (!filas.length || !!f.q))}
-            error={tabla.isError}
+            error={tabla.error}
             reintentar={() => tabla.refetch()}
             actualizando={tabla.isFetching && !tabla.isLoading}
             f={f}
@@ -653,7 +656,7 @@ function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, o
   if (error) {
     return (
       <p className="text-cuerpo text-textSecondary">
-        No se pudo consultar SECOP.{' '}
+        {mensajeDeError(error)}{' '}
         <button type="button" onClick={reintentar} className="font-semibold text-primary enlace-sutil">Reintentar</button>
       </p>
     )
@@ -698,16 +701,16 @@ function Grafica({ q, fijas, alcance, conTexto, agrupar, medida, onAgrupar, onMe
       </p>
       <FraseControl>
         <Selector id="inv-medida" etiqueta="Medida" value={medida} onChange={onMedida}
-          opciones={[['valor', 'Valor contratado'], ['contratos', 'Número de contratos']]} />
+          opciones={[['valor', 'Valor contratado'], ['contratos', 'Número de contratos', 'Nº de contratos']]} />
         <Selector id="inv-agrupar" etiqueta="Agrupar" value={agrupar} onChange={onAgrupar}
-          opciones={Object.entries(AGRUPACIONES).filter(([k]) => !fijas.includes(k)).map(([k, a]) => [k, a.label])} />
+          opciones={Object.entries(AGRUPACIONES).filter(([k]) => !fijas.includes(k)).map(([k, a]) => [k, a.label, a.corto])} />
       </FraseControl>
 
       {q.isLoading ? (
         <div className="mt-6 h-56 rounded-lg bg-border/50 animate-pulse" />
       ) : q.isError ? (
         <p className="mt-6 text-cuerpo text-textSecondary">
-          No se pudo consultar.{' '}
+          {mensajeDeError(q.error)}{' '}
           <button type="button" onClick={() => q.refetch()} className="font-semibold text-primary enlace-sutil">Reintentar</button>
         </p>
       ) : !datos.length ? (
