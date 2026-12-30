@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Seccion as SeccionBase } from '../ui/Seccion'
 import { Link } from 'react-router-dom'
 import { useFilters } from '../../context/FiltersContext'
@@ -203,7 +204,27 @@ export function MasDeLaBusqueda({ f, sector, geo, lugar, totalN, vistos, abierto
   const dePrensa = useContratosPorId(idsPuente).data ?? []
 
   const buscandoAnexos = conAnexos && documentos.isLoading
-  const que = [texto && `«${texto}»`, sector && `«${sector}»`].filter(Boolean).join(' o ')
+  const elSector = sector || documentos.data?.sectorDeducido
+  const que = [texto && `«${texto}»`, elSector && `«${elSector}»`].filter(Boolean).join(' o ')
+  // Con todas las palabras, la lista entera. A falta de alguna, se parecen poco
+  // («túnel Caribe Verde» traía 50 del Malecón): cinco, y después de la prensa.
+  const [todasLasParecidas, setTodasLasParecidas] = useState(false)
+  const parecidas = casiTodas && !todasLasParecidas ? aproximados.slice(0, 5) : aproximados
+  const bloqueParecidas = aproximados.length > 0 && (
+    <Seccion
+      titulo={casiTodas ? 'Contratos parecidos' : 'Con todas las palabras, aunque no juntas'}
+      explica={casiTodas
+        ? `Tienen casi todas las palabras de «${texto}», pero no todas. Pueden no ser lo que buscas.`
+        : `La frase exacta encontró poco. Estos contratos tienen las palabras de «${texto}» en otro orden o separadas: revisa si son lo que buscas.`}
+    >
+      <TablaContratos filas={parecidas} abierto={abierto} abrir={abrir} numerar={false} />
+      {parecidas.length < aproximados.length && (
+        <button type="button" onClick={() => setTodasLasParecidas(true)} className="toque mt-3 text-cuerpo font-semibold text-primary enlace-visible">
+          Ver los {aproximados.length}
+        </button>
+      )}
+    </Seccion>
+  )
 
   return (
     <>
@@ -228,14 +249,8 @@ export function MasDeLaBusqueda({ f, sector, geo, lugar, totalN, vistos, abierto
         </Seccion>
       )}
 
-      {aproximados.length > 0 && (
-        <Seccion
-          titulo={`Con ${casiTodas ? 'casi todas' : 'todas'} las palabras, aunque no juntas`}
-          explica={`La frase exacta encontró poco. Estos contratos tienen las palabras de «${texto}» en otro orden o separadas: revisa si son lo que buscas.`}
-        >
-          <TablaContratos filas={aproximados} abierto={abierto} abrir={abrir} numerar={false} />
-        </Seccion>
-      )}
+      {pedirAproximada && aproximada.isLoading && <Cargando texto="Buscando contratos con palabras parecidas…" />}
+      {!casiTodas && bloqueParecidas}
 
       {dePrensa.length > 0 && (
         <Seccion
@@ -250,6 +265,8 @@ export function MasDeLaBusqueda({ f, sector, geo, lugar, totalN, vistos, abierto
       {texto && <AdjudicadosSinContrato texto={texto} filtrosGeo={geo} className="" />}
 
       {consultaPrensa && <ResultadosWeb consulta={consultaPrensa} />}
+
+      {casiTodas && bloqueParecidas}
     </>
   )
 }

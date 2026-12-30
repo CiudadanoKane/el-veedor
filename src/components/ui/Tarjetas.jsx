@@ -65,17 +65,17 @@ export const Etiqueta = ({ color = 'primary', children }) => (
   </span>
 )
 
-// Frente al país, en puntos. `altoEsMalo`: si más es lo que conviene mirar.
+// Frente al país, con el porcentaje del país al lado: «5 puntos menos» no decía
+// puntos de qué. `altoEsMalo`: si más es lo que conviene mirar.
 // Menos de 2 puntos de diferencia se lee como "igual al país".
 export function FrenteAlPais({ valor, pais, altoEsMalo = true }) {
   if (valor == null || pais == null) return null
   const d = valor - pais
   if (Math.abs(d) < 2) return <Etiqueta color="gris">Como el país</Etiqueta>
   const malo = altoEsMalo ? d > 0 : d < 0
-  const pts = Math.round(Math.abs(d))
   return (
     <Etiqueta color={malo ? 'danger' : 'success'}>
-      {pts} {pts === 1 ? 'punto' : 'puntos'} {d > 0 ? 'más' : 'menos'} que el país
+      {d > 0 ? 'Más' : 'Menos'} que el país ({formatPct(pais, 0)})
     </Etiqueta>
   )
 }

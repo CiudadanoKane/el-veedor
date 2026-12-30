@@ -134,8 +134,12 @@ export function Investigar() {
     return next
   })
 
-  const tabla = useTablaInvestigar(f, geo, !probando)
-  const total = useTotalInvestigar(f, geo, !probando)
+  // Mientras la IA lee la frase no se consulta nada: antes se buscaba dos veces,
+  // la frase cruda y la interpretada, y la segunda esperaba a la primera.
+  const [interpretando, setInterpretando] = useState(false)
+  const leyendo = interpretando || params.get('ia') === '1'
+  const tabla = useTablaInvestigar(f, geo, !probando && !leyendo)
+  const total = useTotalInvestigar(f, geo, !probando && !leyendo)
   const grafica = useGraficaInvestigar(f, geo, agrupar, medida, vista === 'grafica' && !probando)
   const { noAplica } = armarWhere(f, geo)
 
@@ -148,7 +152,6 @@ export function Investigar() {
   const recienBuscado = useRef(false)
   useEffect(() => { if (!recienBuscado.current) setBorrador(enLaCaja) }, [enLaCaja])
   useEffect(() => { recienBuscado.current = false }, [params])
-  const [interpretando, setInterpretando] = useState(false)
   const [aviso, setAviso] = useState('')
 
   const buscar = async (texto) => {
@@ -443,13 +446,9 @@ export function Investigar() {
       <div ref={arribaTabla} className="scroll-mt-20 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-border pt-4">
         <p className="m-0 text-lectura">
           {total.isPending ? (
-            <span className="text-textSecondary">
-              Contando…{f.q && !geo.city && (f.desde
-                ? ' Con texto puede tardar unos 20 segundos; la tabla no espera al conteo.'
-                : ' Con texto en todos los años puede tardar más de un minuto; la tabla no espera al conteo.')}
-            </span>
+            <Contando />
           ) : total.isError ? (
-            <span className="text-textSecondary">No se pudo contar.</span>
+            <span className="text-cuerpo text-textSecondary">SECOP no alcanzó a sumar el total. La lista de abajo sí está completa; con un lugar o un año, el total sale.</span>
           ) : (
             <>
               <b className="font-display text-[1.9rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-primary">{totalN.toLocaleString('es-CO')}</b>{' '}
@@ -497,7 +496,7 @@ export function Investigar() {
           <TablaPrincipal
             filas={filas}
             // Las filas de la consulta anterior solo sirven de relleno si hay alguna.
-            cargando={tabla.isPending || (tabla.isPlaceholderData && !filas.length)}
+            cargando={tabla.isPending || (tabla.isPlaceholderData && (!filas.length || !!f.q))}
             error={tabla.isError}
             reintentar={() => tabla.refetch()}
             actualizando={tabla.isFetching && !tabla.isLoading}
@@ -542,7 +541,7 @@ export function Investigar() {
         />
       )}
 
-      {(f.q || sector) && (
+      {(f.q || sector) && !leyendo && (
         <MasDeLaBusqueda
           f={f}
           sector={sector}
@@ -634,6 +633,16 @@ function BotonPagina({ children, disabled, onClick, etiqueta }) {
 
 function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, ordenarPor, abierto, abrir, desde }) {
   if (cargando) {
+    // Con texto tarda de 5 a 60 s y debajo ya hay respuestas (anexos, prensa):
+    // un aviso corto que lo diga, y no ocho bloques vacíos que las esconden.
+    if (f.q) {
+      return (
+        <p role="status" className="m-0 flex items-start gap-3 rounded-xl bg-primary/[0.06] p-4 text-cuerpo leading-snug">
+          <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-primary border-t-transparent animate-spin" aria-hidden="true" />
+          <span><b className="font-bold">Buscando contratos que digan «{f.q}»…</b> Suele tardar unos segundos. Debajo va apareciendo lo demás.</span>
+        </p>
+      )
+    }
     return (
       <div className="space-y-2" aria-busy="true">
         {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-border/50 animate-pulse" />)}
@@ -649,7 +658,13 @@ function TablaPrincipal({ filas, cargando, error, reintentar, actualizando, f, o
     )
   }
   if (!filas.length) {
-    return <p className="text-cuerpo text-textSecondary">Ningún contrato cumple estos filtros. Prueba quitando alguno.</p>
+    return (
+      <p className="m-0 text-cuerpo text-textSecondary">
+        {f.q
+          ? <>Ningún contrato dice «{f.q}» con estos filtros. Abajo está lo más cercano que encontramos.</>
+          : 'Ningún contrato cumple estos filtros. Prueba quitando alguno.'}
+      </p>
+    )
   }
   return (
     <div className={`transition-opacity lg:overflow-hidden lg:rounded-xl lg:shadow-[0_0_0_1px_rgb(var(--c-border)/0.8),5px_6px_16px_-6px_rgb(0_0_0/0.18)] ${actualizando ? 'opacity-50' : ''}`}>
@@ -753,3 +768,17 @@ function Grafica({ q, fijas, alcance, conTexto, agrupar, medida, onAgrupar, onMe
   )
 }
 
+// Una palabra muy común en todo el país («hospital») puede tardar un minuto en
+// contarse: a los 8 s se dice por qué, y que la lista no depende de eso.
+function Contando() {
+  const [demora, setDemora] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setDemora(true), 8000)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <span className="text-cuerpo text-textSecondary">
+      Contando…{demora && ' Son muchos contratos y SECOP puede tardar un minuto en sumarlos. Mientras tanto, ya puedes ver la lista.'}
+    </span>
+  )
+}

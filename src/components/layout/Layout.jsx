@@ -194,8 +194,11 @@ export function Layout() {
                   onClick={() => setLugarAbierto((v) => !v)}
                   aria-expanded={lugarAbierto}
                   aria-label={`Lugar: ${nombreLugar}. Cambiar`}
-                  className={`lg:hidden shrink-0 max-w-[7rem] inline-flex items-center gap-1 rounded-full
-                              border border-sideSoft/50 px-2 py-1 text-nota font-semibold text-sideActive ${apartar}`}
+                  // Con un lugar elegido, relleno amarillo: en el mismo blanco del resto
+                  // de la barra era fácil creer que las cifras eran de Colombia.
+                  className={`lg:hidden shrink-0 max-w-[8rem] inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-nota ${
+                    filters.department ? 'border-lugar bg-lugar font-bold text-lugarTexto' : 'border-sideSoft/50 font-semibold text-sideActive'
+                  } ${apartar}`}
                 >
                   <span className="truncate">{nombreLugar}</span>
                   <span aria-hidden="true" className={`text-[9px] transition-transform ${lugarAbierto ? 'rotate-180' : ''}`}>▼</span>

@@ -1,5 +1,7 @@
 import { useEsMovil } from '../../hooks/useEsMovil'
 import { ContractDetail } from '../ui/ContractDetail'
+import { BotonOcultar } from '../ui/BotonOcultar'
+import { volverA } from '../../lib/volverA'
 import { EnlaceEntidad, EnlaceContratista } from '../ui/EnlacePerfil'
 import { TipoContrato } from '../ui/TipoContrato'
 import { Facturado, Modalidad } from './PiezasContrato'
@@ -51,6 +53,11 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
   if (angosta) {
     return <TarjetasContratos filas={filas} abierto={abierto} abrir={abrir} nota={nota} />
   }
+  // Cierra desde el final de la ficha y vuelve al contrato.
+  const cerrar = (id) => {
+    abrir(id)
+    volverA(() => document.querySelector(`[data-fila="${CSS.escape(id)}"]`))
+  }
   const clicFila = (id) => (e) => { if (!e.target.closest('a,button')) abrir(id) }
 
   return (
@@ -79,6 +86,7 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
             return [
               <tr
                 key={r.id}
+                data-fila={r.id}
                 onClick={clicFila(r.id)}
                 className={`cursor-pointer border-b border-border/60 align-top hover:bg-primary/5 ${abiertoAqui ? 'bg-primary/5' : ''}`}
               >
@@ -96,7 +104,7 @@ export function TablaContratos({ filas, f, ordenarPor, abierto, abrir, desde = 1
               </tr>,
               abiertoAqui && (
                 <tr key={`${r.id}-detalle`}>
-                  <td colSpan={6} className="p-0 pb-3"><ContractDetail contract={r} /></td>
+                  <td colSpan={6} className="p-0 pb-3"><ContractDetail contract={r} /><div className="px-4"><BotonOcultar onClick={() => cerrar(r.id)} /></div></td>
                 </tr>
               ),
             ]

@@ -22,6 +22,9 @@ export default {
         textPrimary:   'rgb(var(--c-text) / <alpha-value>)',
         textSecondary: 'rgb(var(--c-text-soft) / <alpha-value>)',
         side:          'rgb(var(--c-side) / <alpha-value>)',
+        // El lugar elegido, sobre la barra oscura (siempre oscura en los dos temas).
+        lugar:         '#FFC93C',
+        lugarTexto:    '#1A1A18',
         sideSoft:      'rgb(var(--c-side-soft) / <alpha-value>)',
         sideHover:     'rgb(var(--c-side-hover) / <alpha-value>)',
         sideActive:    'rgb(var(--c-side-active) / <alpha-value>)',

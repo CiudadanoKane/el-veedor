@@ -49,9 +49,12 @@ const CAMPOS = {
 
 // Condición de texto: la frase en cualquiera de sus escrituras de tilde, en
 // el objeto o en el nombre del contratista: «EDUBAR» dejaba por fuera sus
-// propios contratos. Va en el WHERE (no en el índice $q) para que el total y
-// las páginas sean exactos: es una sola consulta. `terminos`: otras formas de
-// decirlo que propuso la IA, solo contra el objeto.
+// propios contratos. `terminos`: otras formas de decirlo que propuso la IA,
+// solo contra el objeto.
+//
+// Sola en el WHERE recorre toda la tabla: «puente Chirajara» en todo el país no
+// respondía en 55 s. Por eso la frase va además al índice ($q), ver
+// consultasDeTexto; esta condición queda para el CSV y para los `terminos`.
 function condicionTexto(q, { texto, contratista }, terminos = []) {
   const variantes = variantesDeFrase(q).slice(0, 4)
   if (!variantes.length) return null
@@ -114,6 +117,40 @@ export function armarWhere(f, geo) {
   return { where, noAplica }
 }
 
+// Las consultas que juntas dan los contratos de la búsqueda. Con texto, una por
+// escritura de tilde: el índice ($q) distingue tildes y no admite un «o». Cada
+// una excluye lo que ya trajeron las anteriores, así que se pueden sumar y los
+// totales siguen siendo exactos. Medido (30 dic 2026): «alumbrado público» en
+// Cali, de más de 50 s a 0,5 s; mismos resultados salvo palabras a medias
+// («hospital» ya no trae «hospitalario»: 1.956 de 1.969 en Malambo).
+export function consultasDeTexto(f, geo) {
+  const variantes = f.q && !f.terminos?.length ? variantesDeFrase(f.q).slice(0, 4) : []
+  if (!variantes.length) return [{ where: armarWhere(f, geo).where }]
+  const c = CAMPOS[f.fuente]
+  const base = armarWhere({ ...f, q: '' }, geo).where
+  const campos = [...c.texto, c.contratista]
+  // coalesce: sin él, un campo vacío vuelve nula la negación y pierde la fila.
+  const dice = (v, campo) => `(${campos.map((x) => `caseless_contains(${campo(x)}, '${esc(v)}')`).join(' OR ')})`
+  return variantes.map((v, i) => ({
+    q: v,
+    where: [base, dice(v, (x) => x), ...variantes.slice(0, i).map((a) => `NOT ${dice(a, (x) => `coalesce(${x}, '')`)}`)].filter(Boolean).join(' AND '),
+  }))
+}
+
+// Une filas de varias consultas en el orden pedido; lo vacío, al final.
+export function unirOrdenadas(listas, campo, id, dir) {
+  if (listas.filter((l) => l.length).length <= 1) return listas.flat()
+  const num = (v) => (v == null || v === '' ? null : /^-?[\d.]+$/.test(v) ? Number(v) : v)
+  const signo = dir === 'asc' ? 1 : -1
+  return listas.flat().sort((a, b) => {
+    const x = num(a[campo]); const y = num(b[campo])
+    if (x === y) return String(a[id]).localeCompare(String(b[id]))
+    if (x == null) return 1
+    if (y == null) return -1
+    return (x < y ? -1 : 1) * signo
+  })
+}
+
 const llave = (f, geo) => [f.fuente, f.q, (f.terminos || []).join('|'), f.desde, f.hasta, f.entidad, f.contratista, f.modalidad, f.tipo,
   (f.estados || []).join(','), f.valorMin, f.valorMax, f.segmento, ...SENALES.map((k) => f[k]), geo.department || '', geo.city || '']
 
@@ -125,16 +162,26 @@ export function useTablaInvestigar(f, geo, activa = true) {
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const c = CAMPOS[f.fuente]
-      const { where } = armarWhere(f, geo)
+      const consultas = consultasDeTexto(f, geo)
       const campo = f.orden === 'fecha' ? c.fecha : c.valor
-      const filas = await socrataBusqueda(f.fuente === '2' ? DS2 : DS1, {
-        where,
-        select: f.fuente === '2' ? CONTRACT_FIELDS : CONTRACT_FIELDS_SECOP1,
-        order: `${campo} ${f.dir === 'asc' ? 'ASC' : 'DESC'}, ${c.id}`,
-        limit: POR_PAGINA,
-        offset: (f.pagina - 1) * POR_PAGINA,
-        tiempoMaximo: 60_000,
-      })
+      const ds = f.fuente === '2' ? DS2 : DS1
+      const select = f.fuente === '2' ? CONTRACT_FIELDS : CONTRACT_FIELDS_SECOP1
+      const order = `${campo} ${f.dir === 'asc' ? 'ASC' : 'DESC'}, ${c.id}`
+      const desde = (f.pagina - 1) * POR_PAGINA
+      const pedir = (extra) => Promise.all(consultas.map((k) => socrataBusqueda(ds, { ...k, order, tiempoMaximo: 60_000, ...extra })))
+      let filas
+      if (consultas.length === 1) {
+        [filas] = await pedir({ select, limit: POR_PAGINA, offset: desde })
+      } else if (!desde) {
+        filas = unirOrdenadas(await pedir({ select, limit: POR_PAGINA }), campo, c.id, f.dir).slice(0, POR_PAGINA)
+      } else {
+        // Otra página: primero solo los ids en orden y luego las 50 filas.
+        const ids = unirOrdenadas(await pedir({ select: `${c.id}, ${campo}`, limit: desde + POR_PAGINA }), campo, c.id, f.dir)
+          .slice(desde, desde + POR_PAGINA).map((r) => r[c.id])
+        filas = ids.length
+          ? await socrataBusqueda(ds, { where: `${c.id} IN (${ids.map((x) => `'${esc(x)}'`).join(',')})`, select, order, limit: POR_PAGINA, tiempoMaximo: 60_000 })
+          : []
+      }
       return f.fuente === '2' ? adaptListSecop2(filas) : adaptListSecop1(filas)
     },
   })
@@ -144,14 +191,17 @@ export function useTotalInvestigar(f, geo, activa = true) {
   return useQuery({
     enabled: activa,
     queryKey: ['investigar-total', ...llave(f, geo)],
+    // Sin repetir: agotados los 90 s volvía a empezar en silencio, y la página
+    // se quedaba tres minutos en «Contando…».
+    retry: false,
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
       const c = CAMPOS[f.fuente]
-      const { where } = armarWhere(f, geo)
-      const [r] = await socrataBusqueda(f.fuente === '2' ? DS2 : DS1, {
-        where, select: `${c.cuenta} as n, ${c.sumaValor} as v`, tiempoMaximo: 90_000,
-      })
-      return { total: Number(r?.n) || 0, valor: Number(r?.v) || 0 }
+      const partes = (await Promise.all(consultasDeTexto(f, geo).map((k) => socrataBusqueda(f.fuente === '2' ? DS2 : DS1, {
+        ...k, select: `${c.cuenta} as n, ${c.sumaValor} as v`, tiempoMaximo: 90_000,
+      })))).map(([r]) => r)
+      const sumar = (k) => partes.reduce((s, r) => s + (Number(r?.[k]) || 0), 0)
+      return { total: sumar('n'), valor: sumar('v') }
     },
   })
 }
@@ -194,7 +244,6 @@ export function useGraficaInvestigar(f, geo, agrupar, medida, activa) {
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
       const c = CAMPOS[f.fuente]
-      const { where } = armarWhere(f, geo)
       const expr = {
         anio: `date_extract_y(${c.fecha})`,
         mes: `date_trunc_ym(${c.fecha})`,
@@ -205,15 +254,23 @@ export function useGraficaInvestigar(f, geo, agrupar, medida, activa) {
       }[agrupar]
       const metrica = medida === 'contratos' ? c.cuenta : c.sumaValor
       const tiempo = AGRUPACIONES[agrupar].tiempo
-      const filas = await socrataBusqueda(f.fuente === '2' ? DS2 : DS1, {
-        where: `${where} AND ${expr} IS NOT NULL`,
+      const consultas = consultasDeTexto(f, geo)
+      const listas = await Promise.all(consultas.map((k) => socrataBusqueda(f.fuente === '2' ? DS2 : DS1, {
+        ...k,
+        where: `${k.where} AND ${expr} IS NOT NULL`,
         select: `${expr} as g, ${metrica} as m`,
         group: expr,
         order: tiempo ? 'g' : 'm DESC',
-        limit: tiempo ? 400 : 12,
+        // Con varias consultas, el grupo 13 de una puede entrar al sumar.
+        limit: tiempo ? 400 : consultas.length > 1 ? 1000 : 12,
         tiempoMaximo: 90_000,
-      })
-      return filas.map((r) => ({ g: r.g, m: Number(r.m) || 0 })).filter((r) => r.g != null && r.g !== '')
+      })))
+      const suma = new Map()
+      for (const r of listas.flat()) if (r.g != null && r.g !== '') suma.set(r.g, (suma.get(r.g) || 0) + (Number(r.m) || 0))
+      const grupos = [...suma].map(([g, m]) => ({ g, m }))
+      return tiempo
+        ? grupos.sort((a, b) => (String(a.g) < String(b.g) ? -1 : 1))
+        : grupos.sort((a, b) => b.m - a.m).slice(0, 12)
     },
   })
 }

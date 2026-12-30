@@ -71,6 +71,20 @@ function raices(texto) {
   return sinTildes(texto || '').split(/[^a-z0-9]+/).filter((p) => p.length >= 4 && !VACIAS.has(p))
 }
 
+// El nombre del sitio en una frase de obra: lo que sigue a la última palabra de
+// obra. «túnel caribe verde» → «caribe verde», que es como lo nombra el plano
+// («CARIBE VERDE DEPRIMIDO»). Vacío si no hay palabra de obra o si después
+// quedan menos de dos palabras (una sola trae de todo).
+export function sitioDeLaObra(texto) {
+  const palabras = String(texto || '').trim().split(/\s+/)
+  const esObra = (p) => { const t = sinTildes(p); return FAMILIAS.some((fam) => fam.some((x) => t === x || t === `${x}s` || t === `${x}es`)) }
+  const ultima = palabras.map(esObra).lastIndexOf(true)
+  if (ultima < 0) return ''
+  const resto = palabras.slice(ultima + 1)
+  while (resto.length && VACIAS.has(sinTildes(resto[0]))) resto.shift()
+  return resto.length >= 2 ? resto.join(' ') : ''
+}
+
 export function palabrasDeObra(textos) {
   const propias = new Set(textos.flatMap(raices))
   const todas = new Set(propias)

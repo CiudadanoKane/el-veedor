@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { pct, formatPct } from '../../lib/formatters'
 import { Ayuda } from './Ayuda'
 
@@ -22,6 +23,61 @@ import { Ayuda } from './Ayuda'
 // Para un top 5 dentro de un universo grande: si cada uno es el 1% del total,
 // todas las barras salen iguales de cortas y no se ve quién pesa más. El
 // porcentaje escrito sigue siendo sobre el total.
+// La barra de conjunto. Tocar un tramo (o pasar el cursor) dice qué es, en un
+// globo del ancho de la barra con la punta sobre el tramo: así nunca se sale de
+// la pantalla. Se elige por posición y no por tramo: los hay de 1 px. Para
+// lectores de pantalla sobra, porque la lista de abajo dice lo mismo.
+function BarraApilada({ items, suma, colorDe }) {
+  const [elegida, setElegida] = useState(null)
+  const tramos = []
+  let inicio = 0
+  items.forEach((it, i) => {
+    const ancho = (it.valor / suma) * 100
+    if (ancho > 0) tramos.push({ it, clave: it.clave ?? it.label, inicio, ancho, color: colorDe(it, i) || 'rgb(var(--c-text))' })
+    inicio += ancho
+  })
+  const enX = (e) => {
+    const caja = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - caja.left) / caja.width) * 100
+    return tramos.find((t) => x < t.inicio + t.ancho)?.clave ?? null
+  }
+  const t = tramos.find((x) => x.clave === elegida)
+  const centro = t ? Math.min(97, Math.max(3, t.inicio + t.ancho / 2)) : 0
+  return (
+    <div className="mb-5" aria-hidden="true">
+      <div
+        className="cursor-pointer py-2"
+        onClick={(e) => setElegida(enX(e))}
+        onPointerMove={(e) => { if (e.pointerType === 'mouse') setElegida(enX(e)) }}
+      >
+        <div className="lb-apilada flex w-full overflow-hidden">
+          {tramos.map((x) => (
+            <div
+              key={x.clave}
+              className={`transition-opacity duration-150 ${t && t !== x ? 'opacity-35' : ''}`}
+              style={{ width: `${x.ancho}%`, background: x.color }}
+            />
+          ))}
+        </div>
+      </div>
+      {t ? (
+        <div className="relative mt-1 rounded-lg bg-textPrimary px-3 py-2 text-bg">
+          <span className="absolute -top-1 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-textPrimary" style={{ left: `${centro}%` }} />
+          <div className="flex items-center gap-2.5 text-nota leading-snug">
+            <span className="h-3 w-3 shrink-0 rounded-sm ring-1 ring-bg/60" style={{ background: t.color }} />
+            <span className="min-w-0 flex-1 font-semibold">{t.it.label}</span>
+            <span className="shrink-0 text-right font-bold tabular-nums">
+              {t.it.valorTexto ?? t.it.valor.toLocaleString('es-CO')} · {formatPct(t.ancho)}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-1 text-nota text-textSecondary">Toca un tramo de la barra para saber qué es.</p>
+      )}
+    </div>
+  )
+}
+
 export function ListaBarra({ items, total, apilada = false, colores, relativa = false, sinPorcentaje = false }) {
   const suma = total ?? items.reduce((a, x) => a + x.valor, 0)
   const mayor = Math.max(...items.map((x) => x.valor), 0)
@@ -34,18 +90,7 @@ export function ListaBarra({ items, total, apilada = false, colores, relativa = 
     <div>
       {/* Vista de conjunto: el todo de un vistazo */}
       {apilada && (
-        <div className="lb-apilada flex h-2.5 w-full overflow-hidden mb-6">
-          {items.map((it, i) => (
-            <div
-              key={it.clave ?? it.label}
-              style={{
-                width: `${(it.valor / suma) * 100}%`,
-                background: colorDe(it, i) || 'rgb(var(--c-text))',
-              }}
-              title={`${it.label}: ${it.valorTexto ?? it.valor.toLocaleString('es-CO')}`}
-            />
-          ))}
-        </div>
+        <BarraApilada items={items} suma={suma} colorDe={colorDe} />
       )}
 
       <ul className="divide-y divide-border">

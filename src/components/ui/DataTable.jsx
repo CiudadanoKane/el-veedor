@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { BotonOcultar } from './BotonOcultar'
 import { Icon } from './Icon'
 import { useEsMovil } from '../../hooks/useEsMovil'
 
@@ -435,25 +436,6 @@ function BotonVerMas({ quedan, tanda, onClick }) {
                  hover:border-primary hover:bg-primary/5 transition-colors"
     >
       Ver {Math.min(tanda, quedan)} más · quedan {quedan.toLocaleString('es-CO')}
-    </button>
-  )
-}
-
-// Al final de cada detalle desplegado (ver cerrarYVolver en DataTable).
-function BotonOcultar({ onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick()
-      }}
-      className="mt-5 w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 inline-flex items-center justify-center gap-1.5
-                 rounded-full border border-border text-cuerpo font-semibold text-primary
-                 hover:border-primary hover:bg-primary/5 transition-colors"
-    >
-      Ocultar detalle
-      <Icon name="chevronAbajo" className="h-4 w-4 rotate-180" />
     </button>
   )
 }

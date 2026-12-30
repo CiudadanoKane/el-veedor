@@ -27,16 +27,19 @@ function Select({ etiqueta, value, onChange, options, loading, placeholder, disa
       // flex-1 en móvil: los dos selectores reparten el ancho disponible y dejan
       // sitio a "Limpiar" en la misma línea. Con anchos fijos, "Limpiar" saltaba
       // a una tercera fila y la cabecera crecía 24 px.
-      className="flex-1 min-w-0 lg:flex-none max-w-[9.5rem] sm:max-w-[14rem]
+      // Con un lugar elegido, relleno amarillo: que nadie crea que ve el país.
+      className={`flex-1 min-w-0 lg:flex-none max-w-[9.5rem] sm:max-w-[14rem]
                  overflow-hidden text-ellipsis
-                 bg-side border-0 border-b border-sideSoft/50 px-0 py-1.5 sm:py-0.5
-                 text-cuerpo font-semibold text-sideActive cursor-pointer
-                 hover:border-sideActive focus:border-sideActive focus:outline-none
-                 disabled:opacity-40 disabled:cursor-default"
+                 border-0 border-b py-1.5 sm:py-0.5 text-cuerpo cursor-pointer
+                 focus:outline-none disabled:opacity-40 disabled:cursor-default ${
+                   value
+                     ? 'rounded-md border-lugar bg-lugar px-2 font-bold text-lugarTexto'
+                     : 'border-sideSoft/50 bg-side px-0 font-semibold text-sideActive hover:border-sideActive focus:border-sideActive'
+                 }`}
     >
-      <option value="">{loading ? 'Cargando…' : placeholder}</option>
+      <option value="" className="bg-side text-sideActive">{loading ? 'Cargando…' : placeholder}</option>
       {options.map((o) => (
-        <option key={o} value={o}>
+        <option key={o} value={o} className="bg-side text-sideActive">
           {mostrar(o)}
         </option>
       ))}

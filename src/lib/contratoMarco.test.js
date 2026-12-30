@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest'
-import { esContratoMarco, palabrasDeObra, afinidadConObra } from './contratoMarco'
+import { esContratoMarco, palabrasDeObra, afinidadConObra, sitioDeLaObra } from './contratoMarco'
+
+describe('sitioDeLaObra', () => {
+  it('deja el sitio como lo nombran los planos', () => {
+    expect(sitioDeLaObra('túnel caribe verde')).toBe('caribe verde')
+    expect(sitioDeLaObra('Túnel peatonal en Caribe Verde')).toBe('Caribe Verde')
+    expect(sitioDeLaObra('parque de la Virgen del Carmen')).toBe('Virgen del Carmen')
+  })
+  it('no inventa un sitio sin obra o con una sola palabra', () => {
+    expect(sitioDeLaObra('comida de los niños')).toBe('')
+    expect(sitioDeLaObra('puente Pumarejo')).toBe('')
+    expect(sitioDeLaObra('')).toBe('')
+  })
+})
 
 describe('esContratoMarco', () => {
   it('reconoce un contrato para muchas obras en todo el lugar', () => {

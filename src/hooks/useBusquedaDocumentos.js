@@ -3,7 +3,7 @@ import { socrataQuery, socrataBusqueda } from '../lib/socrataClient'
 import { DATASETS, DATASETS_ARCHIVOS, CONTRACT_FIELDS } from '../lib/constants'
 import { esc, whereFromFilters, buildWhere, condicionEstado, rangoNumerico, rangoFecha } from '../lib/soql'
 import { sinTildes, tieneTextoBuscable } from '../lib/acentos'
-import { afinidadConObra, palabrasDeObra } from '../lib/contratoMarco'
+import { afinidadConObra, palabrasDeObra, sitioDeLaObra } from '../lib/contratoMarco'
 import { esIdentificador, sinArticulo } from './useBusqueda'
 import { adaptList } from '../adapters/secop2Adapter'
 
@@ -74,8 +74,8 @@ export function useBusquedaDocumentos(criterios = {}, filtrosGeo = {}, { pausada
       // todas las consultas a la vez. $q hace AND entre palabras y busca sobre
       // el nombre y la descripción del documento. allSettled para que un
       // dataset caído no tumbe la búsqueda.
-      const respuestas = await Promise.allSettled(
-        consultas.flatMap(({ q, porSector }) =>
+      const buscarArchivos = async (cuales) => (await Promise.allSettled(
+        cuales.flatMap(({ q, porSector }) =>
           DATASETS_ARCHIVOS.map((id) =>
             socrataBusqueda(id, {
               q,
@@ -84,8 +84,12 @@ export function useBusquedaDocumentos(criterios = {}, filtrosGeo = {}, { pausada
             }).then((filas) => filas.map((f) => ({ ...f, porSector }))),
           ),
         ),
-      )
-      const archivos = respuestas.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+      )).flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+      let archivos = await buscarArchivos(consultas)
+      // Nada con la frase: el sitio solo, como lo nombran los planos. Lo que
+      // traiga pasa por el mismo filtro de afinidad que un barrio de la IA.
+      const sitio = !archivos.length && !sector ? sitioDeLaObra(texto) : ''
+      if (sitio) archivos = await buscarArchivos([{ q: sitio, porSector: true }])
 
       // Un mismo contrato aparece en varios archivos, y algunos archivos traen
       // solo el proceso. Se recogen ambas llaves y, por cada una, los nombres
@@ -156,7 +160,7 @@ export function useBusquedaDocumentos(criterios = {}, filtrosGeo = {}, { pausada
         })
         .filter((c) => c.porTextoEnDocumentos || !obra.length || afinidadConObra(c.description, obra) > 0)
 
-      return { contratos, hayMas: filas.length > LIMITE }
+      return { contratos, hayMas: filas.length > LIMITE, sectorDeducido: sitio }
     },
   })
 }

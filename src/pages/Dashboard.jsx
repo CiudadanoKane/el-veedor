@@ -1,9 +1,11 @@
-import { useState, useCallback, useMemo } from 'react'
-import { etiquetaModalidad } from '../lib/catalogos'
+import { useState, useCallback, useEffect, useMemo } from 'react'
+import { etiquetaModalidad, etiquetaEstado } from '../lib/catalogos'
 import { nombreCiudad } from '../lib/nombreLugar'
 import { Link, useLocation } from 'react-router-dom'
 import { QueryState } from '../components/ui/QueryState'
 import { ListaBarra } from '../components/ui/ListaBarra'
+import { BotonOcultar } from '../components/ui/BotonOcultar'
+import { volverA } from '../lib/volverA'
 import { Segmented } from '../components/ui/Segmented'
 import { FilaControl } from '../components/ui/FilaControl'
 import { EvolucionMensual } from '../components/ui/EvolucionMensual'
@@ -16,7 +18,6 @@ import { useFilters } from '../context/FiltersContext'
 import { useDashboardStats } from '../hooks/useDashboard'
 import { formatCOP, formatCOPCorto, formatCOPFull, pct, formatPct, nContratos } from '../lib/formatters'
 import { SECTOR_COLORS } from '../lib/chartTheme'
-import { ESTADO } from '../lib/constants'
 import { resumirTipos, SIN_CLASIFICAR } from '../lib/queSeContrata'
 import { tasaVencidos } from '../lib/panoramaGeoQueries'
 import { Subseccion } from '../components/ui/Seccion'
@@ -38,25 +39,21 @@ import { RetratoDeLugar, SeguirRevisando } from '../components/ui/RetratoDeLugar
 // antes anidaba un h2 dentro de otro h2).
 const Detalle = Subseccion
 
-// Regla del Panorama: cada desglose suma lo que dice su tarjeta. Se escribe bajo
-// la lista para que quien lea no tenga que sumar para comprobarlo. La tarjeta se
-// guarda una vez al día y algunas listas se consultan en vivo, así que puede
-// haber una diferencia mínima, y se dice cuando la abreviatura la deja ver.
+// Regla del Panorama: cada desglose suma lo que dice su tarjeta. Es una
+// comprobación nuestra: hasta dic 2026 se escribía bajo la lista, y a quien lee
+// no le interesa. Ahora solo avisa en la consola mientras se desarrolla. La
+// tarjeta se guarda una vez al día y algunas listas se consultan en vivo, así
+// que una diferencia mínima es normal.
 //
 // `descuento` es lo que la tarjeta resta y la lista en vivo no puede restar: las
 // filas repetidas de SECOP I, que solo se conocen por lugar.
-function Cierre({ suma, total, formato, descuento = 0 }) {
-  if (total == null) return null
-  const a = formato(suma)
-  const b = formato(total)
-  const c = formato(descuento)
-  return (
-    <p className="mt-3 text-micro text-textSecondary/80 leading-snug">
-      Las filas suman {a}. La tarjeta dice {b}
-      {descuento > 0 ? `, porque descuenta ${c} de filas repetidas en SECOP I.` : '.'}
-      {formato(suma - descuento) !== b && ' La diferencia viene de que la tarjeta se actualiza una vez al día.'}
-    </p>
-  )
+function Cierre({ nombre, suma, total, descuento = 0 }) {
+  useEffect(() => {
+    if (!import.meta.env.DEV || !total) return
+    const dif = Math.abs(suma - descuento - total) / total
+    if (dif > 0.005) console.warn(`[Panorama] «${nombre}» no cuadra: filas ${suma - descuento}, tarjeta ${total} (${(dif * 100).toFixed(2)}%)`)
+  }, [nombre, suma, total, descuento])
+  return null
 }
 
 // Desglose que se puede leer por cantidad de contratos o por cuantía. Cada
@@ -166,8 +163,6 @@ export function Dashboard() {
   // figura activo ya pasó su plazo.
   const pctVencidosNum = pct(mora.data?.total, abiertos)
   const pctVencidos = pctVencidosNum != null ? formatPct(pctVencidosNum) : null
-  const pctSinPlazoNum = pct(abiertos - (ejecucion.data?.nVigenteSecop2 ?? 0), abiertos)
-  const pctSinPlazo = ejecucion.data && pctSinPlazoNum != null ? formatPct(pctSinPlazoNum) : null
 
   // "No se pudo medir", en sus dos formas: la fuente contestó mal (isError) o
   // no se pudo ni preguntar (isPaused, sin conexión). Las ocho cifras salen de
@@ -182,11 +177,10 @@ export function Dashboard() {
   const filaSecop1Estado = g?.tieneSecop1
     ? [{
         clave: 'secop1',
-        label: 'SECOP I: sin este desglose',
+        label: 'De SECOP I, que usa otros estados',
         n: g.totalSecop1,
         valor: g.valorSecop1,
         color: 'rgb(var(--c-text-soft))',
-        nota: 'Sus estados son otros (celebrado, liquidado, terminado) y no equivalen uno a uno a los de SECOP II',
       }]
     : []
 
@@ -267,7 +261,7 @@ export function Dashboard() {
     contratos: (
       <Detalle
         titulo="¿En qué estado están esos contratos?"
-        intro="El total agrupa contratos en etapas distintas. Solo los que siguen abiertos (en ejecución, modificados o cedidos) pueden tener el plazo vencido. SECOP I va en una sola fila porque su vocabulario de estados es otro."
+        intro="Según el estado que cada entidad registró en SECOP."
         metodologia={
           <>
             Quedan excluidos de todas las cifras los <strong>borradores</strong>,{' '}
@@ -281,6 +275,10 @@ export function Dashboard() {
             Esa fuente repite un mismo contrato en varias filas, así que cada día medimos
             lo que sobra y lo descontamos del total nacional y de cada lugar. Con filtro de
             entidad o en los listados no se puede descontar, y esas filas siguen dentro.
+            <br />
+            <br />
+            <strong>SECOP I va en una sola fila</strong> porque sus estados (celebrado,
+            liquidado, terminado) no equivalen uno a uno a los de SECOP II.
             <br />
             <br />
             <strong>"En ejecución" no significa que siga vivo.</strong> Es un estado que
@@ -298,12 +296,9 @@ export function Dashboard() {
             const items = [
               ...data.lista.map((e) => ({
                 clave: e.estado,
-                label: e.estado,
+                label: etiquetaEstado(e.estado),
                 n: e.n,
                 valor: e.valor,
-                nota: e.estado === ESTADO.EN_EJECUCION && pctSinPlazo
-                  ? `Con los modificados y cedidos, ${pctSinPlazo} ya pasó su plazo y nadie cerró el registro`
-                  : undefined,
               })),
               ...filaSecop1Estado,
             ]
@@ -311,9 +306,9 @@ export function Dashboard() {
               <>
                 <DesgloseConteoCuantia colores={SECTOR_COLORS} items={items} />
                 <Cierre
+                  nombre="estados"
                   suma={items.reduce((a, e) => a + e.n, 0)}
                   total={g?.total}
-                  formato={(n) => `${nContratos(n)}`}
                 />
               </>
             )
@@ -331,8 +326,8 @@ export function Dashboard() {
         // debería ser lo único que el lector recibe—.
         intro={
           generales.data?.valor
-            ? `En qué se va el dinero, según el tipo de bien o servicio que declaró cada entidad. El total histórico es ${formatCOPFull(generales.data.valor)}, y las filas suman SECOP II y SECOP I.`
-            : 'En qué se va el dinero, según el tipo de bien o servicio que declaró cada entidad. Las filas suman SECOP II y SECOP I.'
+            ? `En qué se va el dinero, según el tipo de bien o servicio que declaró cada entidad. El total histórico es ${formatCOPFull(generales.data.valor)}.`
+            : 'En qué se va el dinero, según el tipo de bien o servicio que declaró cada entidad.'
         }
         metodologia={
           <>
@@ -375,9 +370,9 @@ export function Dashboard() {
                 }))}
               />
               <Cierre
+                nombre="qué se contrata"
                 suma={data.totalValor}
                 total={g?.valor}
-                formato={formatCOPCorto}
                 descuento={hayLugar ? repetidos.valor : 0}
               />
               <Link
@@ -439,9 +434,9 @@ export function Dashboard() {
                 }))}
               />
               <Cierre
+                nombre="modalidades"
                 suma={data.reduce((a, m) => a + m.n, 0)}
                 total={g?.totalCompetencia}
-                formato={(n) => `${nContratos(n)}`}
               />
               {g?.creditos > 0 && (
                 <p className="mt-2 text-nota text-textSecondary leading-snug">
@@ -797,6 +792,58 @@ function BarraTramos({ partes, total, alto = 'h-4', redondeo = 'rounded-full', g
   )
 }
 
+// De los vencidos hace poco, cuántos ya facturaron todo. El dinero va pegado al
+// grupo al que le falta: suelto bajo los diez cuadros, y en su mismo rojo,
+// parecía explicar el «5 de cada 10» (dic 2026).
+function FacturacionVencidos({ d }) {
+  const ruta = useRutaLista()
+  const total = d.recientes
+  if (!total || (!d.facturaronTodo && d.sinFacturarRecientes == null)) return null
+  const dinero = d.sinFacturarRecientes != null && (
+    <>les falta facturar <b className="font-bold text-textPrimary whitespace-nowrap">{formatCOPCorto(d.sinFacturarRecientes)}</b></>
+  )
+  // Mientras no llega el cálculo diario con la división, solo el dinero.
+  if (!d.facturaronTodo) {
+    return (
+      <Bloque titulo="¿Cuánto les falta facturar?">
+        <p className="text-cuerpo text-textSecondary">A los {total.toLocaleString('es-CO')} que vencieron hace menos de 6 meses, {dinero}.</p>
+      </Bloque>
+    )
+  }
+  const si = d.facturaronTodo.recientes
+  const partes = [
+    { k: 'completa', label: 'Ya facturaron todo', v: si, color: 'bg-textSecondary/40', nota: 'quizá solo falta cerrarlos' },
+    { k: 'falta', label: 'Aún no facturan todo', v: total - si, color: 'bg-textPrimary', nota: dinero },
+  ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: 'recientes', factura: x.k }) }))
+  return (
+    <Bloque titulo="¿Ya facturaron todo?" nota={<>Los {total.toLocaleString('es-CO')} que vencieron hace menos de 6 meses.</>}>
+      <BarraTramos partes={partes} total={total} />
+      <ul className="mt-2 space-y-1 text-cuerpo">
+        {partes.map((x) => (
+          <li key={x.k}>
+            <Link to={x.to} className="flex items-baseline gap-2 rounded-md -mx-1 px-1 py-1 hover:bg-textPrimary/5 group/l">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${x.color}`} aria-hidden="true" />
+              <span className="min-w-0 leading-snug">
+                <b className="font-bold tabular-nums group-hover/l:underline">{x.v.toLocaleString('es-CO')}</b> {x.label.toLowerCase()}<span aria-hidden="true">{'\u00a0'}→</span>
+                {x.nota && <span className="block text-nota text-textSecondary">{x.nota}</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Bloque>
+  )
+}
+
+// Una pregunta secundaria dentro de una tarjeta: raya fina, título y aclaración.
+const Bloque = ({ titulo, nota, children }) => (
+  <div className="mt-5 border-t border-border pt-4">
+    <h3 className="text-cuerpo font-bold text-textPrimary">{titulo}</h3>
+    {nota && <p className="text-nota text-textSecondary mt-0.5">{nota}</p>}
+    <div className="mt-2.5">{children}</div>
+  </div>
+)
+
 function AntiguedadVencidos({ d }) {
   const ruta = useRutaLista()
   const total = (d.recientes ?? 0) + (d.medios ?? 0) + (d.antiguos ?? 0)
@@ -807,10 +854,7 @@ function AntiguedadVencidos({ d }) {
     { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
   ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k, factura: 'todos' }) }))
   return (
-    <div className="mt-5">
-      <p className="text-nota text-textSecondary mb-1.5">
-        Todos los vencidos (<b className="font-bold text-textPrimary">{total.toLocaleString('es-CO')}</b>), según cuánto hace que vencieron. <span className="text-textPrimary font-semibold">Toca un tramo para verlos.</span>
-      </p>
+    <Bloque titulo="¿Hace cuánto vencieron?" nota={<>Contando también los más antiguos, son {total.toLocaleString('es-CO')}. Toca un tramo para verlos.</>}>
       <BarraTramos partes={partes} total={total} />
       <ul className="mt-1 grid grid-cols-3 gap-1 text-nota">
         {partes.map((x) => (
@@ -823,7 +867,7 @@ function AntiguedadVencidos({ d }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Bloque>
   )
 }
 
@@ -857,6 +901,7 @@ function PanoramaPorPreguntas({
     return (
       <button
         key={clave}
+        id={`abrir-${clave}`}
         type="button"
         onClick={() => alternar(clave)}
         aria-expanded={abierta}
@@ -874,6 +919,16 @@ function PanoramaPorPreguntas({
     activa && claves.includes(activa) && detalles[activa] ? (
       <div data-tono={TONO_DETALLE[activa] ?? 'primary'} className={`modulo lg:col-span-6 rounded-xl p-5 sm:p-6 ${TONO[TONO_DETALLE[activa] ?? 'primary'].fondo}`}>
         {detalles[activa]}
+        <BotonOcultar
+          onClick={() => {
+            // De vuelta a la tarjeta que lo abrió.
+            const boton = `abrir-${activa}`
+            alternar(activa)
+            volverA(() => document.getElementById(boton)?.closest('.modulo'), 80)
+          }}
+        >
+          Ocultar
+        </BotonOcultar>
       </div>
     ) : null
 
@@ -884,7 +939,7 @@ function PanoramaPorPreguntas({
       {/* El desglose va en el DOM justo después de su tarjeta: en el teléfono
           queda debajo de ella, y en pantalla ancha ocupa la fila siguiente
           mientras grid-flow-dense sube la tarjeta vecina al hueco de al lado. */}
-      <div className="grid lg:grid-cols-6 lg:grid-flow-row-dense gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-6 lg:grid-flow-row-dense gap-3 sm:gap-4">
         <Modulo
           className="lg:col-span-6"
           icono="billete"
@@ -950,6 +1005,12 @@ function PanoramaPorPreguntas({
                 <FilaPais etiqueta="Dinero sin concurso" detalle={g?.valorCompetencia ? `${formatCOPCorto(g.valorDirecta)} de ${formatCOPCorto(g.valorCompetencia)}` : null} valor={aqui.valorDirecta} pais={nacional?.valorDirecta} />
               </div>
               <Leyenda>En dinero pesan menos: los contratos sin concurso suelen ser los más pequeños.</Leyenda>
+              {g?.valorCompetencia > 0 && g.valorCompetencia < g.valor && (
+                <Leyenda>
+                  <span className="font-bold text-textPrimary">¿Por qué {formatCOPCorto(g.valorCompetencia)} y no los {formatCOPCorto(g.valor)} de arriba?</span> Aquí solo entra SECOP II{g.creditos > 0 ? ', sin los préstamos con bancos' : ''}.
+                  {g.tieneSecop1 && ' SECOP I, el sistema anterior, muchas veces no dice si hubo concurso.'}
+                </Leyenda>
+              )}
             </div>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
         </Modulo>
@@ -967,20 +1028,13 @@ function PanoramaPorPreguntas({
               <Titular
                 tono="danger"
                 cifra={deCada(aqui.recientes)}
-                frase={<>contratos en curso ya pasaron su fecha de fin (<b>{formatPct(aqui.recientes)}</b>).</>}
-                etiqueta={<FrenteAlPais valor={aqui.recientes} pais={nacional?.recientes} />}
+                frase={<>contratos en curso ya pasaron su fecha de fin.</>}
               />
               <DiezCuadros valor={aqui.recientes} />
-              {mora.data?.sinFacturarRecientes != null && (
-                <p className="mt-3 text-cuerpo [&_b]:font-bold">
-                  <b className="text-danger text-[1.375rem] tracking-[-0.02em]">{formatCOPCorto(mora.data.sinFacturarRecientes)}</b> sin facturar en esos contratos.
-                </p>
-              )}
-              {mora.data?.facturaronTodo && (
-                <p className="mt-1 text-cuerpo [&_b]:font-bold">
-                  <b className="tabular-nums">{mora.data.facturaronTodo.recientes.toLocaleString('es-CO')}</b> de los {mora.data.recientes.toLocaleString('es-CO')} ya facturaron todo: quizá solo falta cerrarlos.
-                </p>
-              )}
+              <p className="mt-2 text-cuerpo [&_b]:font-bold">
+                Son el <b>{formatPct(aqui.recientes)}</b>{nacional?.recientes != null && <>. En el país, el <b>{formatPct(nacional.recientes)}</b></>}.
+              </p>
+              {mora.data && <FacturacionVencidos d={mora.data} />}
               {mora.data && <AntiguedadVencidos d={mora.data} />}
             </>
           ) : <div className="h-16 bg-border/60 animate-pulse" />}
@@ -1013,7 +1067,7 @@ function PanoramaPorPreguntas({
       <div className="mt-6" />
       {/* En pantalla ancha, la evolución y quién recibe el dinero van lado a
           lado: cada una sola dejaba media pantalla vacía a la derecha. */}
-      <div className="grid lg:grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4">
         {hayLugar && <RetratoDeLugar lugar={lugar} />}
         <EvolucionMensual filters={filters} className="lg:col-span-2" />
         {hayLugar && <SeguirRevisando lugar={lugar} />}

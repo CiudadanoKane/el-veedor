@@ -72,7 +72,15 @@ con puesto), no todo igual. Las explicaciones largas van en «¿Cómo se calcula
   despliega datos **solo del tema de esa lista** y, si se puede, un caso concreto
   revisable (el contrato, con enlace a SECOP).
 
+- Todo lo que se despliega termina con «Ocultar» (`BotonOcultar` + `volverA`), que devuelve
+  a donde se abrió.
+
 **Controles y cifras:**
+- El lugar elegido va en amarillo (`bg-lugar`) en la barra de arriba; «Colombia», sin relleno.
+- Las barras de conjunto (`ListaBarra apilada`) se tocan: un globo dice qué es el tramo.
+- Las comprobaciones de que las filas suman lo de su tarjeta son internas (`Cierre` avisa solo
+  en la consola de desarrollo). Una diferencia que el lector sí ve entre dos tarjetas se
+  explica en una frase, sin tecnicismos.
 - Selectores de orden o vista debajo del título, a la izquierda y con etiqueta
   («Ordenar por:», «Fuente:») — `FilaControl`. Sin repetir la palabra de la etiqueta.
 - Plata siempre con `formatCOP` / `formatCOPLista` / `formatCOPCorto`: desde 100 en su
@@ -136,7 +144,11 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
 - Por debajo de 1024 px, una tarjeta por contrato (`TarjetasContratos.jsx`) y el orden en un
   selector. Se probó una tabla que se deslizaba de lado, con columnas a elección, y el dueño
   la descartó (23 dic 2026): no se veía la información de un vistazo. Nada se desliza de lado.
-- Límite: contar con texto a nivel nacional tarda ~20 s con un año y más de 60 s con todos (la tabla no espera al total).
+- El texto se busca por el índice (`consultasDeTexto`: `$q` + frase exacta, una consulta por
+  escritura de tilde, sin repetir contratos). Una frase poco común responde en ~1 s en todo el
+  país; una palabra muy común («hospital») puede tardar un minuto en contarse la primera vez: la
+  tabla no espera y la página lo avisa a los 8 s. Con otras formas de decirlo (`terminos`) sigue
+  la condición completa.
 
 Siguen, en orden:
 1. Revisar Investigar en producción (la IA solo se puede probar ahí). De la respuesta de la

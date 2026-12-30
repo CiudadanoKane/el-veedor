@@ -149,15 +149,15 @@ export function RetratoDeLugar({ lugar }) {
         tono="primary"
         icono="billete"
         intro={elegida ? (
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <span>Los cinco que más recibieron de</span>
             <button
               type="button"
               onClick={() => setElegida(null)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary text-bg font-bold px-2.5 leading-6 max-w-full"
+              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-xl bg-primary text-bg text-left font-bold px-2.5 py-1 leading-snug"
               aria-label={`Quitar ${limpiarNombre(elegida)} y volver a todo ${lugar}`}
             >
-              <span className="truncate">{limpiarNombre(elegida)}</span><span aria-hidden="true">×</span>
+              <span className="min-w-0">{limpiarNombre(elegida)}</span><span aria-hidden="true">×</span>
             </button>
           </span>
         ) : <>Los cinco contratistas con más valor contratado en {lugar}, sin créditos ni convenios entre entidades.</>}
@@ -185,13 +185,12 @@ export function RetratoDeLugar({ lugar }) {
                     }))}
                   />
                   <p className="mt-3 text-nota text-textSecondary leading-snug">
-                    El porcentaje es sobre lo contratado {elegida ? 'por esta entidad' : `en ${lugar}`} con contratista
-                    identificado, según SECOP II
+                    El porcentaje es sobre todo lo contratado {elegida ? 'por esta entidad' : `en ${lugar}`} en SECOP II
+                    con contratista identificado
                     {totalIdentificado.data != null
                       ? ` (${formatCOPCorto(totalIdentificado.data)})`
                       : ''}
-                    , no la suma de estos cinco. Las barras comparan a los cinco
-                    entre sí: la más larga es la del primero.
+                    . Las barras comparan a los cinco entre sí.
                   </p>
                   <Link
                     to={rutaConAmbito('/rankings')}
