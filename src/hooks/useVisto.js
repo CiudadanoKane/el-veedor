@@ -36,6 +36,13 @@ export function useVisto() {
 // Cuenta desde cero hasta el número que trae el texto ("$36,8 billones",
 // "90,4%", "4 de cada 10"), respetando sus decimales y separadores. Devuelve el
 // texto tal cual mientras no esté visto o si no hay número.
+//
+// Una cifra a medio contar es una cifra falsa. Hasta el 31 dic 2026, si algo
+// cortaba la cuenta (la tarjeta salía de pantalla, llegaban datos nuevos) el
+// número de paso se quedaba puesto: Mosquera mostró "28,9%" en vez de 86,5% y
+// "-0 contratistas" en vez de 20. Por eso todo corte vuelve al texto real, el
+// número de paso solo vale para el texto del que salió, y un temporizador
+// termina la cuenta si el navegador deja de pintar.
 export function useContador(texto, activo, ms = 900) {
   const [t, setT] = useState(null)
   // Cuenta una sola vez: si después el número cambia (por ejemplo, al mover un
@@ -54,13 +61,16 @@ export function useContador(texto, activo, ms = 900) {
     const t0 = performance.now()
     let raf
     const paso = (ahora) => {
-      const p = Math.min(1, (ahora - t0) / ms)
+      // El primer cuadro puede traer una hora anterior a t0: sin el piso, "-0".
+      const p = Math.max(0, Math.min(1, (ahora - t0) / ms))
       const e = 1 - (1 - p) ** 3
-      setT(p < 1 ? texto.replace(tok, fmt(fin * e)) : null)
+      setT(p < 1 ? { de: texto, va: texto.replace(tok, fmt(fin * e)) } : null)
       if (p < 1) raf = requestAnimationFrame(paso)
     }
     raf = requestAnimationFrame(paso)
-    return () => cancelAnimationFrame(raf)
+    const cortar = () => { cancelAnimationFrame(raf); setT(null) }
+    const tope = setTimeout(cortar, ms + 400)
+    return () => { clearTimeout(tope); cortar() }
   }, [texto, activo, ms])
-  return t ?? texto
+  return t?.de === texto ? t.va : texto
 }
