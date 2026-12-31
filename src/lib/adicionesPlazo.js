@@ -10,6 +10,7 @@ import {
 } from './soql.js'
 import { adaptList } from '../adapters/secop2Adapter.js'
 import { valorOriginalDe, clasificarAdicion, plazoDelContrato } from './adiciones.js'
+import { horaColombia } from './horaColombia.js'
 import { traerProcesos } from './adicionesCosto.js'
 
 const DS = DATASETS.CONTRATOS
@@ -65,7 +66,7 @@ export async function traerHistorial(ids) {
       // para que esta consulta por lote y la individual de la ficha no puedan
       // elegir versiones distintas del mismo grupo y divergir.
       if (!existente) {
-        vistas.set(clave, { fecha: r.fecha_de_aprobacion, dias, finContrato: r.fecha_fin_contrato })
+        vistas.set(clave, { fecha: horaColombia(r.fecha_de_aprobacion), dias, finContrato: horaColombia(r.fecha_fin_contrato) })
       } else if (dias > existente.dias) {
         existente.dias = dias
       }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { socrataQuery } from '../lib/socrataClient'
 import { esc } from '../lib/soql'
 import { valorOriginalDe } from '../lib/adiciones'
+import { horaColombia } from '../lib/horaColombia'
 
 // Dataset dedicado de modificaciones a contratos de SECOP II.
 // Enlaza con jbjy-vk9h por id_contrato (formato CO1.PCCNTR.xxx).
@@ -80,12 +81,12 @@ export function useModificaciones(idContrato) {
         if (!existente) {
           seen.set(key, {
             id: key,
-            fecha: r.fecha_de_aprobacion,
+            fecha: horaColombia(r.fecha_de_aprobacion),
             dias,
             // valor TOTAL del contrato tras esta modificación (acumulado)
             valorResultante: parseFloat(r.valor_modificacion ?? 0),
             razon: r.proposito_modificacion,
-            finContrato: r.fecha_fin_contrato,
+            finContrato: horaColombia(r.fecha_fin_contrato),
           })
         } else if (dias > existente.dias) {
           existente.dias = dias
