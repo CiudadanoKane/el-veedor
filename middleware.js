@@ -23,7 +23,7 @@ const LECTORES = /facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|Sl
 
 // Archivos (la imagen de la vista previa, el JS, los JSON precalculados):
 // siempre pasan, también para los lectores, que necesitan bajar la imagen.
-const ARCHIVO = /\.(?:png|jpe?g|svg|ico|json|geojson|js|css|txt|xml|webmanifest|map|woff2?|ttf)$/i
+const ARCHIVO = /\.(?:png|jpe?g|svg|ico|json|geojson|js|css|txt|xml|webmanifest|map|mp4|woff2?|ttf)$/i
 
 // Seguir con la petición normal (equivale a next() de @vercel/functions).
 const seguir = () => new Response(null, { headers: { 'x-middleware-next': '1' } })
