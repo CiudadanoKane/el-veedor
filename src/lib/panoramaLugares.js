@@ -6,6 +6,24 @@ import { lugarDeSecop1 } from './lugaresSecop1.js'
 // scripts/panorama-lugares.mjs; viven en la carpeta de adiciones porque es la
 // que ese recálculo publica.
 
+// Con qué reglas se calculó un resumen guardado: la huella de sus consultas. El
+// 1 ene 2027 se publicó el margen de 30 días y los 93 lugares siguieron con la
+// regla anterior: Barranquilla decía 98,2% de vencidos y era 34,7%. Con la marca,
+// un resumen de otra regla no se usa. La prueba de este archivo falla si cambian
+// las consultas y no esta huella. Al publicar un cambio, correr adiciones.yml:
+// mientras tanto esos lugares se consultan en vivo, más lento.
+export const REGLA_RESUMEN = 'e8e2e1b8b58b'
+// Los del 1 ene 2027 después del margen no llevan marca, pero ya lo usan.
+const REGLA_SIN_MARCA = 'e8e2e1b8b58b'
+const MARGEN_PUBLICADO = '2027-01-01T19:00:00Z'
+
+export function resumenVigente(guardado) {
+  if (!guardado) return false
+  const regla = guardado.regla
+    ?? (Date.parse(guardado.generadoEn) > Date.parse(MARGEN_PUBLICADO) ? REGLA_SIN_MARCA : null)
+  return regla === REGLA_RESUMEN
+}
+
 // El resumen completo de un lugar (departamentos y ciudades con más contratos).
 // `d`/`c` separan un departamento de una ciudad con el mismo nombre.
 export const archivoPanorama = ({ department, city }) =>

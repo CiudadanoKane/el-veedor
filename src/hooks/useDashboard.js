@@ -8,7 +8,7 @@ import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1, MODALIDADES_SIN_COMPETENCIA, NO_ES
 import { repetidosDelAmbito } from '../lib/repetidosSecop1'
 import { FACTURO_TODO, FALTA_FACTURAR, FACTURADO_SOQL } from '../lib/facturado'
 import { leerFacturaronTodo } from './useMora'
-import { archivoPanorama, fechaDelResumen } from '../lib/panoramaLugares'
+import { archivoPanorama, fechaDelResumen, resumenVigente } from '../lib/panoramaLugares'
 import { useCategorias } from './useCategorias'
 import { useRepetidosSecop1 } from './useSectorNacional'
 
@@ -29,7 +29,9 @@ async function resumenGuardado({ department, city, entity }) {
   if (!department || entity) return null
   const res = await fetch(`/adiciones-ambitos/${archivoPanorama({ department, city })}`).catch(() => null)
   if (!res?.ok || !(res.headers.get('content-type') || '').includes('json')) return null
-  return res.json().catch(() => null)
+  const guardado = await res.json().catch(() => null)
+  // Calculado con una regla vieja: mejor esperar a SECOP que mostrarlo.
+  return resumenVigente(guardado) ? guardado : null
 }
 
 async function fetchPanoramaApi(filters) {

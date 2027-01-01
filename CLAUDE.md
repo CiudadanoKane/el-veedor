@@ -195,6 +195,8 @@ escribir `estado_contrato = 'En ejecución'` a mano. Suspendido va aparte.
 Los créditos con bancos (`NO_ES_CREDITO`, en `soql.js`) no cuentan como vencidos.
 Vencido = terminó hace más de 30 días (`DIAS_DE_MARGEN`, `finVencido()`); los de menos van en la
 base de la tasa, nunca entre los vencidos. El tramo reciente se llama «1 a 6 meses».
+Al cambiar las consultas del Panorama: actualizar `REGLA_RESUMEN` (la prueba da el valor) y, al
+publicar, correr `adiciones.yml` y `/api/panorama?refresh=1`; si no, los lugares van en vivo.
 
 **Facturado, no pagado** (`src/lib/facturado.js`): `valor_facturado` incluye lo pagado y muchas
 entidades aprueban facturas sin registrar el pago. `valor_pendiente_de_ejecucion` es valor menos

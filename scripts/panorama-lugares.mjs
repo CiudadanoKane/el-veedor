@@ -20,7 +20,7 @@ const { DATASETS } = await import('../src/lib/constants.js')
 const { PANORAMA_SOQL } = await import('../src/lib/dashboardQueries.js')
 const { soqlGeo } = await import('../src/lib/geoQueries.js')
 const {
-  archivoPanorama, ARCHIVO_SECOP1, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De,
+  archivoPanorama, REGLA_RESUMEN, ARCHIVO_SECOP1, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De,
 } = await import('../src/lib/panoramaLugares.js')
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../public/adiciones-ambitos')
@@ -54,7 +54,7 @@ async function secop1PorLugar() {
     const filas = await socrataQuery(DATASETS.PROCESOS_SECOP1, soqlSecop1PorLugar(), { tiempoMaximo: 540_000 })
     const nuevos = agruparSecop1(filas)
     if (contratos(nuevos) < Math.max(1_000_000, contratos(anterior?.lugares) * 0.8)) throw new Error(`solo ${contratos(nuevos)} contratos`)
-    writeFileSync(ruta, JSON.stringify({ generadoEn: new Date().toISOString(), lugares: nuevos }))
+    writeFileSync(ruta, JSON.stringify({ generadoEn: new Date().toISOString(), regla: REGLA_RESUMEN, lugares: nuevos }))
     return nuevos
   } catch (e) {
     console.error(`  SECOP I por lugar falló: ${String(e.message).slice(0, 160)}`)
@@ -91,7 +91,7 @@ export async function calcularPanoramaLugares({ minutos = 25, solo } = {}) {
         const datos = await resumen(lugar, secop1)
         const antes = total(leerAnterior(ruta))
         if (!total(datos) || total(datos) < antes * 0.8) throw new Error(`${total(datos)} contratos; antes ${antes}`)
-        writeFileSync(ruta, JSON.stringify({ lugar, generadoEn: new Date().toISOString(), ...datos }))
+        writeFileSync(ruta, JSON.stringify({ lugar, generadoEn: new Date().toISOString(), regla: REGLA_RESUMEN, ...datos }))
         cuenta.escritos++
         console.error(`  ${nombre}: ${((Date.now() - t) / 1000).toFixed(1)} s`)
       } catch (e) {

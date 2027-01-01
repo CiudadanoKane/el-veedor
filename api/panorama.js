@@ -3,7 +3,7 @@ import { PANORAMA_SOQL, PANORAMA_SOQL_SECOP1 } from '../src/lib/dashboardQueries
 import { socrataQuery } from '../src/lib/socrataClient.js'
 import { leerEdgeConfig, escribirEdgeConfig } from '../src/lib/edgeConfig.js'
 import { refrescoBloqueado } from '../src/lib/limiteTasa.js'
-import { ARCHIVO_SECOP1, generalesSecop1De } from '../src/lib/panoramaLugares.js'
+import { ARCHIVO_SECOP1, generalesSecop1De, resumenVigente } from '../src/lib/panoramaLugares.js'
 
 const CLAVE = 'panorama'
 
@@ -33,8 +33,12 @@ async function secop1Guardado(filters) {
   try {
     const r = await fetch(`https://elveedor.co/adiciones-ambitos/${ARCHIVO_SECOP1}`, { signal: AbortSignal.timeout(5000) })
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null
-    const { lugares } = await r.json()
-    return lugares ? generalesSecop1De(lugares, filters) : null
+    const archivo = await r.json()
+    if (!archivo.lugares) return null
+    const [fila] = generalesSecop1De(archivo.lugares, filters)
+    // Con una regla vieja no se dicen los vencidos; los totales sí sirven, y en
+    // vivo esta consulta tumbaría el resumen.
+    return [resumenVigente(archivo) ? fila : { ...fila, venc_recientes: 0 }]
   } catch {
     return null
   }

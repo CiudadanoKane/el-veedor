@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { archivoPanorama, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De, fechaDelResumen } from './panoramaLugares.js'
+import { createHash } from 'node:crypto'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import {
+  archivoPanorama, soqlSecop1PorLugar, agruparSecop1, generalesSecop1De, fechaDelResumen, resumenVigente, REGLA_RESUMEN,
+} from './panoramaLugares.js'
+import { PANORAMA_SOQL } from './dashboardQueries.js'
 
 const fila = (departamento_entidad, municipio_entidad, n, valor) => ({ departamento_entidad, municipio_entidad, n, valor })
 
@@ -23,6 +27,25 @@ describe('resúmenes por lugar', () => {
     expect(generalesSecop1De(l, { department: 'Antioquia' })[0]).toMatchObject({ n: 5, valor: 50 })
     expect(generalesSecop1De(l, { department: 'Antioquia', city: 'Itagui' })[0].n).toBe(3)
     expect(generalesSecop1De(l, { department: 'Antioquia', city: 'No existe' })[0].n).toBe(0)
+  })
+})
+
+describe('regla del resumen guardado', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('la huella corresponde a las consultas de hoy', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2027-06-15T17:00:00Z'))
+    const consultas = [...Object.values(PANORAMA_SOQL).map((soql) => soql({ department: 'A', city: 'B' })), soqlSecop1PorLugar()]
+    const huella = createHash('sha256').update(consultas.join(';').replace(/\s+/g, ' ')).digest('hex').slice(0, 12)
+    expect(REGLA_RESUMEN, 'Cambiaron las reglas: pon esta huella en REGLA_RESUMEN y corre adiciones.yml al publicar').toBe(huella)
+  })
+
+  it('no acepta un resumen calculado con otra regla', () => {
+    expect(resumenVigente({ regla: REGLA_RESUMEN })).toBe(true)
+    expect(resumenVigente({ regla: 'otra', generadoEn: '2027-03-01T10:00:00Z' })).toBe(false)
+    expect(resumenVigente({ generadoEn: '2027-01-01T16:24:00Z' })).toBe(false)
+    expect(resumenVigente(null)).toBe(false)
   })
 })
 
