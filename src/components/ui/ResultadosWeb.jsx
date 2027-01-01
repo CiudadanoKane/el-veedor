@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useBusquedaWeb } from '../../hooks/useBusquedaWeb'
 import { esFuenteOficial } from '../../lib/busquedaWeb'
+import { esDelContrato } from '../../lib/numeroEnSecop'
 import { formatDate } from '../../lib/formatters'
 import { Seccion } from './Seccion'
 
@@ -63,8 +64,8 @@ export function ResultadosWeb({ consulta }) {
   )
 }
 
-// La lista de fuentes, igual aquí y en la ficha de un contrato.
-export function ListaFuentes({ resultados }) {
+// La lista de fuentes, igual aquí y en la ficha de un contrato (`contrato`).
+export function ListaFuentes({ resultados, contrato }) {
   return (
     <ul className="divide-y divide-border/70">
       {resultados.map((r) => (
@@ -86,23 +87,33 @@ export function ListaFuentes({ resultados }) {
           {r.resumen && (
             <p className="mt-1.5 text-cuerpo text-textSecondary leading-snug">{r.resumen}</p>
           )}
-          <Proceso r={r} />
+          <Proceso r={r} contrato={contrato} />
         </li>
       ))}
     </ul>
   )
 }
 
-function Proceso({ r }) {
+function Proceso({ r, contrato }) {
   if (!r.procesoMencionado) return null
-  if (!r.proceso) {
+  if (contrato && esDelContrato(r.procesoMencionado, contrato)) {
     return (
       <p className="mt-3 text-nota text-textSecondary">
-        Menciona el proceso <strong>{r.procesoMencionado}</strong>, pero no lo encontramos en SECOP II.
+        Cita el número de este contrato: <strong className="break-words">{r.procesoMencionado}</strong>.
       </p>
     )
   }
-  const { numero, entidad, entidades } = r.proceso
+  // SECOP no respondió: no sabemos si está, así que no se dice nada.
+  if (r.procesoSinVerificar) return null
+  if (!r.proceso) {
+    return (
+      <p className="mt-3 text-nota text-textSecondary">
+        Cita el número <strong className="break-words">{r.procesoMencionado}</strong>. No lo encontramos en SECOP II:
+        puede estar en SECOP I o escrito de otra forma.
+      </p>
+    )
+  }
+  const { numero, tipo, entidad, entidades } = r.proceso
   const params = new URLSearchParams({ numero })
   return (
     <div className="mt-3">
@@ -110,7 +121,7 @@ function Proceso({ r }) {
         to={`/investigar?${params}`}
         className="toque inline-flex items-center gap-1 text-cuerpo font-semibold text-primary enlace-visible"
       >
-        Ver el proceso {numero} en El Veedor →
+        Ver el {tipo === 'contrato' ? 'contrato' : 'proceso'} {numero} en El Veedor →
       </Link>
       <p className="mt-1 text-nota text-textSecondary leading-snug">
         {entidad

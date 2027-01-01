@@ -65,10 +65,10 @@ export function NoticiasContrato({ contrato }) {
         )}
 
         {propias.length > 0 && (
-          <Grupo titulo="Parecen hablar de este contrato"><ListaFuentes resultados={propias} /></Grupo>
+          <Grupo titulo="Parecen hablar de este contrato"><ListaFuentes resultados={propias} contrato={contrato} /></Grupo>
         )}
         {contexto.length > 0 && (
-          <Grupo titulo="Contexto: el mismo proyecto o la misma empresa"><ListaFuentes resultados={contexto} /></Grupo>
+          <Grupo titulo="Contexto: el mismo proyecto o la misma empresa"><ListaFuentes resultados={contexto} contrato={contrato} /></Grupo>
         )}
         {resultados.length > 0 && (
           <p className="mt-4 border-t border-border/70 pt-3 text-nota text-textSecondary leading-snug">

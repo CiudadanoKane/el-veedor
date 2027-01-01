@@ -15,8 +15,9 @@ export function useBusquedaWeb(consulta) {
     // 2 trae el resumen de conjunto; sin ella, las búsquedas guardadas antes
     // seguirían doce horas sin él. La 3 dice si la obra podría no tener
     // contrato (convenio con un privado, cargas urbanísticas, APP). La 5
-    // busca también en las páginas oficiales (gov.co).
-    queryFn: () => pedir(new URLSearchParams({ web: '1', v: '5', q })),
+    // busca también en las páginas oficiales (gov.co). La 6 comprueba el
+    // número citado también entre los contratos, no solo entre los procesos.
+    queryFn: () => pedir(new URLSearchParams({ web: '1', v: '6', q })),
   })
 }
 
@@ -50,7 +51,7 @@ export function useNoticiasContrato(consulta, activo) {
     staleTime: 60 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
     retry: false,
-    queryFn: () => pedir(new URLSearchParams({ web: '1', ficha: '1', v: '1', q: consulta })),
+    queryFn: () => pedir(new URLSearchParams({ web: '1', ficha: '1', v: '2', q: consulta })),
   })
 }
 

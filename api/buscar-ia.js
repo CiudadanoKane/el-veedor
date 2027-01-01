@@ -3,11 +3,11 @@ import { MODALIDADES, TIPOS_CONTRATO, ESTADOS_CONTRATO } from '../src/lib/catalo
 import { mencionaTipo, mencionaModalidad } from '../src/lib/mencionesIA.js'
 import { excedeLimite } from '../src/lib/limiteTasa.js'
 import { socrataQuery, socrataBusqueda } from '../src/lib/socrataClient.js'
-import { condicionProcesosPorReferencia } from '../src/lib/busquedaId.js'
+import { comprobarNumero } from '../src/lib/numeroEnSecop.js'
 import { MAX_CONSULTA_CONTRATO } from '../src/lib/noticiasContrato.js'
 import {
   MODELO_WEB, DOMINIOS_WEB, promptWeb, promptContrato, extraerArreglo, resultadosReales,
-  limpiarResultados, separarResumen, variantesProceso, coincideEntidad, promptPuente, extraerObjeto, pistasDelPuente, recortesDeObra, busquedaFallida,
+  limpiarResultados, separarResumen, promptPuente, extraerObjeto, pistasDelPuente, recortesDeObra, busquedaFallida,
   consultasPorPista, busquedasDelPuente, consultasConteo,
 } from '../src/lib/busquedaWeb.js'
 
@@ -322,9 +322,6 @@ export default async function handler(req, res) {
 
 // --- Búsqueda en la prensa y sitios públicos -------------------------------
 
-// Procesos de SECOP II, donde vive el número que pone la entidad (ver
-// src/lib/busquedaId.js). Mismo id que usan useBusqueda y useAdiciones.
-const DS_PROCESOS = 'p6dx-8zbt'
 const DS_CONTRATOS = 'jbjy-vk9h'
 
 // La consulta de una búsqueda en la web, validada, o null si ya se respondió
@@ -573,28 +570,8 @@ async function contarBusquedas(frases, lugar, inicio, consulta) {
   return contadas.filter((c) => c && !vistas.has(c.frase.toLowerCase()) && vistas.add(c.frase.toLowerCase()))
 }
 
-// El número de proceso que menciona una noticia, comprobado en SECOP. Un número
-// así NO es único —unas 45 entidades tienen un "LP-006-2025"—, así que se
-// busca entre las entidades que lo usan la que menciona la noticia. Resultado
-// en `r.proceso`: { numero, entidad, entidades } si existe en SECOP (entidad
-// es el nombre exacto en SECOP si coincide con la de la noticia; si no, null),
-// o null si no se encontró. Nunca se enlaza un número que SECOP no tiene.
+// El número que menciona una noticia, comprobado en SECOP (ver
+// src/lib/numeroEnSecop.js). Nunca se enlaza un número que SECOP no tiene.
 async function verificarProceso(r) {
-  r.proceso = null
-  if (!r.procesoMencionado) return
-  for (const numero of variantesProceso(r.procesoMencionado)) {
-    try {
-      const filas = await socrataQuery(
-        DS_PROCESOS,
-        `SELECT entidad, count(*) as n WHERE ${condicionProcesosPorReferencia(numero)}
-         GROUP BY entidad LIMIT 60`,
-      )
-      if (!filas.length) continue
-      const propia = filas.find((f) => coincideEntidad(r.entidadMencionada, f.entidad))
-      r.proceso = { numero, entidad: propia?.entidad ?? null, entidades: filas.length }
-      return
-    } catch {
-      return
-    }
-  }
+  Object.assign(r, await comprobarNumero(r, socrataQuery))
 }

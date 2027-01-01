@@ -164,6 +164,8 @@ es la herramienta central: al entrar muestra una tabla de contratos como base de
   `/investigar/ampliada` y `/buscar` redirigen a Investigar (dic 2026; `Buscar.jsx` se borró).
 - «Buscar noticias» en la ficha (`NoticiasContrato.jsx`, `lib/noticiasContrato.js`): solo al tocarlo,
   separa «este contrato» de «contexto» y **nunca envía el nombre de una persona natural**.
+  El número que cita una noticia se busca entre procesos Y contratos (`lib/numeroEnSecop.js`): en
+  SECOP son distintos. Si SECOP no responde, no se dice que «no está».
 - Por debajo de 1024 px, una tarjeta por contrato (`TarjetasContratos.jsx`) y el orden en un
   selector. Se probó una tabla que se deslizaba de lado, con columnas a elección, y el dueño
   la descartó (23 dic 2026): no se veía la información de un vistazo. Nada se desliza de lado.
