@@ -1,8 +1,8 @@
 import { FACTURADO_SOQL } from './facturado.js'
 import { socrataQuery } from './socrataClient.js'
-import { DATASETS, HOY, CONTRACT_FIELDS } from './constants.js'
+import { DATASETS, CONTRACT_FIELDS } from './constants.js'
 import { secop2Adapter } from '../adapters/secop2Adapter.js'
-import { whereFromFilters, buildWhere, soloContratosValidos } from './soql.js'
+import { whereFromFilters, buildWhere, soloContratosValidos, finVencido } from './soql.js'
 import { valorMasFrecuente, documentoIdentifica } from './identidad.js'
 import { sinEntidadesPublicas } from './contratistasPublicos.js'
 
@@ -16,7 +16,7 @@ const DS = DATASETS.CONTRATOS
 // cargaría con un error que cometió la entidad al registrar. Antes de medir a
 // alguien hay que descartar el dato que no permite medirlo.
 //
-// Quedan 4.727.389 contratos de 5.306.287, el 89% del total.
+// Antes del margen de 30 días quedaban 4.727.389 de 5.306.287 (89%).
 export function condicionesEvaluables() {
   return [
     soloContratosValidos(),
@@ -26,8 +26,10 @@ export function condicionesEvaluables() {
     // Fechas coherentes y dentro de un rango posible
     'fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato',
     `fecha_de_fin_del_contrato >= '2000-01-01T00:00:00'`,
-    // Solo contratos cuyo plazo ya terminó: los vigentes no se pueden juzgar
-    `fecha_de_fin_del_contrato < '${HOY()}T00:00:00'`,
+    // Solo contratos cuyo plazo terminó hace más de 30 días: los vigentes no
+    // se pueden juzgar, y los recién terminados aún pueden tener facturas o
+    // prórrogas sin registrar. Mismo margen que los vencidos (ver soql.js).
+    `fecha_de_fin_del_contrato < '${finVencido()}'`,
     'valor_del_contrato > 0',
     // Más de diez años de prórroga es un error de digitación, no una prórroga
     'dias_adicionados <= 3650',
@@ -114,7 +116,7 @@ export function ejecucionContratistasQueryOptions(filters = {}, extremo = 'peor'
   const activa = METRICAS[metrica] || METRICAS.prorroga
 
   return {
-    queryKey: ['ejecucion', 'contratistas', 'v3', filters, extremo, metrica],
+    queryKey: ['ejecucion', 'contratistas', 'v4', filters, extremo, metrica],
     queryFn: async () => {
       const where = buildWhere(whereFromFilters(filters, condicionesEvaluables()))
       const sinFiltro = buildWhere(condicionesEvaluables())

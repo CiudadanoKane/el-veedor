@@ -113,8 +113,9 @@ function TarjetaProrroga({ r, metrica, referencia, intensidadPais, filters }) {
             )}
           </div>
           <p className="m-0 mt-2 text-micro text-textSecondary leading-snug">
-            Se cuentan solo los contratos de SECOP II cuyo plazo ya terminó, porque en
-            los que siguen en curso todavía no se sabe si se van a prorrogar.
+            Se cuentan solo los contratos de SECOP II que terminaron hace más de 30 días. En
+            los que siguen en curso todavía no se sabe si se van a prorrogar, y en los
+            recién terminados puede faltar registrar facturas o prórrogas.
           </p>
         </div>
       )}
@@ -328,11 +329,10 @@ export function IndiceEjecucion() {
         <br />
         <strong>Solo entran contratos cuyo dato permite medirlos</strong>, y este filtro
         es la condición para que el índice sea justo: fechas coherentes y posibles, plazo
-        ya terminado, valor registrado, y prórrogas menores a diez años. Un contrato con
+        terminado hace más de 30 días, valor registrado, y prórrogas menores a diez años. Un contrato con
         fecha de fin en el año 205, o con un valor mil veces mayor por un error de
         digitación, produciría un atraso inventado — y el contratista cargaría con un
-        error que cometió la entidad al registrar. Quedan 4.727.389 contratos, el 89% del
-        total.
+        error que cometió la entidad al registrar.
         <br />
         <br />
         <strong>No entran las entidades públicas que otras contratan</strong>, como
@@ -357,7 +357,7 @@ export function IndiceEjecucion() {
         <br />
         <br />
         <strong>"Valor sin facturar"</strong> es la proporción del dinero contratado que no
-        tiene facturas aprobadas en SECOP después de terminar el plazo. Es el indicador
+        tiene facturas aprobadas en SECOP más de 30 días después de terminar el plazo. Es el indicador
         más frágil de la tabla y hay que leerlo con cautela: recoge tanto trabajo que no
         se hizo como facturas que la entidad no registró, y no distinguimos entre los
         dos. Se muestra como contexto, no como cargo.
