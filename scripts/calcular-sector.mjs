@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url'
 import { DATASETS, ESTADOS_ABIERTOS } from '../src/lib/constants.js'
 import { TIPO_CREDITO_PUBLICO } from '../src/lib/catalogos.js'
 import {
-  esc, buildWhere, soloContratosValidos,
+  haceDias, finVencido, esc, buildWhere, soloContratosValidos,
   soloContratosValidosSecop1, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
 } from '../src/lib/soql.js'
 import { leerAnterior, exigirCordura } from './guardas.mjs'
@@ -72,10 +72,10 @@ const consultar = crearConsultar(BASE, TOKEN)
 // note (ver constructorQueries.js → soqlConstructor).
 const MODALIDADES_DIRECTAS = new Set(['Contratación directa', 'Contratación Directa (con ofertas)'])
 
-// Ventana de "plazo vencido": abierto, con fin entre hace 180 días y hoy,
+// Ventana de "plazo vencido": abierto, con fin entre hace 180 y hace 30 días,
 // fin no anterior al inicio (descarta fechas imposibles) y sin pago completo.
 // Idéntica a condicionVencido() en panoramaGeoQueries.js.
-function esVencido(f, desde, hoy) {
+function esVencido(f, desde, hasta) {
   if (!ESTADOS_ABIERTOS.includes(f.estado_contrato)) return false
   if (f.tipo_de_contrato === TIPO_CREDITO_PUBLICO) return false
   const fin = f.fecha_de_fin_del_contrato
@@ -83,11 +83,12 @@ function esVencido(f, desde, hoy) {
   if (!fin || !inicio) return false
   const valor = Number(f.valor_del_contrato) || 0
   if (valor > 0 && !(Number(f.valor_pagado) < valor)) return false
-  return fin >= desde && fin < hoy && fin >= inicio
+  return fin >= desde && fin < hasta && fin >= inicio
 }
 
-function esVigente(f, hoy) {
-  return ESTADOS_ABIERTOS.includes(f.estado_contrato) && f.fecha_de_fin_del_contrato >= hoy
+// Igual que condicionVigente(): incluye los terminados hace menos de 30 días.
+function esVigente(f, hasta) {
+  return ESTADOS_ABIERTOS.includes(f.estado_contrato) && f.fecha_de_fin_del_contrato >= hasta
 }
 
 function filaCero() {
@@ -98,10 +99,8 @@ async function escanear() {
   // Las dos cotas de la ventana de vencidos se fijan UNA vez, al empezar: si se
   // recalcularan por página, un barrido que cruce la medianoche clasificaría
   // distinto las primeras páginas que las últimas.
-  const hoy = new Date().toISOString().slice(0, 10) + 'T00:00:00'
-  const d = new Date()
-  d.setDate(d.getDate() - 180)
-  const desde = d.toISOString().slice(0, 10) + 'T00:00:00'
+  const desde = haceDias(180)
+  const hasta = finVencido()
 
   const condicionesBase = [soloContratosValidos(), 'codigo_de_categoria_principal IS NOT NULL']
 
@@ -139,8 +138,8 @@ async function escanear() {
       const dias = Number(f.dias_adicionados) || 0
       if (dias > 0 && dias <= 3650) a.prorroga++
       if (ESTADOS_ABIERTOS.includes(f.estado_contrato)) a.en_ejecucion++
-      if (esVigente(f, hoy)) a.vigentes++
-      if (esVencido(f, desde, hoy)) a.vencidos++
+      if (esVigente(f, hasta)) a.vigentes++
+      if (esVencido(f, desde, hasta)) a.vencidos++
     }
 
     vistos += filas.length

@@ -4,7 +4,9 @@ import {
   esc, soloContratosValidos, cuantiaPosibleSecop2, rangoNumerico, rangoFecha, whereFromFilters,
   moraConditions, moraConditionsSecop1, cuantiaPosibleSecop1,
   soloContratosValidosSecop1, contratosListablesSecop1, condicionEstadoSecop1,
+  haceDias,
 } from './soql.js'
+import { condicionVencido, condicionVigente, tasaVencidos } from './panoramaGeoQueries.js'
 
 // El 2 nov 2026 la portada sumaba $25,6 billones de registros de prueba y $139,7
 // billones de un convenio de cofinanciación repetido en cuatro filas.
@@ -128,6 +130,15 @@ describe('contratos abiertos', () => {
     const estado = moraConditions().find((c) => c.includes('estado_contrato'))
     for (const e of ['En ejecución', 'Modificado', 'cedido']) expect(estado).toContain(`'${e}'`)
     expect(estado).not.toContain('Suspendido')
+  })
+
+  it('lo que terminó hace menos de 30 días no está vencido, y sí cuenta en la base de la tasa', () => {
+    const corte = haceDias(30)
+    expect(moraConditions()).toContain(`fecha_de_fin_del_contrato < '${corte}'`)
+    expect(moraConditionsSecop1()).toContain(`fecha_fin_ejec_contrato < '${corte}'`)
+    expect(condicionVencido('X')).toContain(`fecha_de_fin_del_contrato < '${corte}'`)
+    expect(condicionVigente('X')).toBe(`X AND fecha_de_fin_del_contrato >= '${corte}'`)
+    expect(tasaVencidos({ vencidos: 1, vigentes: 3 })).toBe(25)
   })
 
   it('un crédito con un banco no cuenta como contrato vencido', () => {

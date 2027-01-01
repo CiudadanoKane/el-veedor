@@ -1,4 +1,4 @@
-import { ABIERTO_SOQL, HOY, CUANTIA_IMPOSIBLE } from './constants.js'
+import { ABIERTO_SOQL, CUANTIA_IMPOSIBLE, DIAS_DE_MARGEN } from './constants.js'
 import { TIPO_CREDITO_PUBLICO } from './catalogos.js'
 import { departamentoSecop1, municipiosSecop1 } from './lugaresSecop1.js'
 import { TODOS_LOS_CEROS_DE_MAS } from './cerosDeMas.js'
@@ -75,7 +75,8 @@ export function rangoFecha(campo, desde, hasta) {
   return cond
 }
 
-// Condición de "en mora": sigue abierto (ver ESTADOS_ABIERTOS) y su fecha fin ya pasó.
+// Condición de "en mora": sigue abierto (ver ESTADOS_ABIERTOS) y su fecha fin pasó
+// hace más de DIAS_DE_MARGEN días (ver constants.js).
 // Cota inferior 2000-01-01 descarta fechas basura de SECOP (año 205, 25, etc.)
 // que generan "días en mora" absurdos y contaminan el ranking.
 // fin >= inicio descarta ~645 contratos con fechas invertidas (error de
@@ -102,7 +103,7 @@ export function moraConditions() {
     ABIERTO_SOQL,
     NO_ES_CREDITO,
     `fecha_de_fin_del_contrato >= '2000-01-01T00:00:00'`,
-    `fecha_de_fin_del_contrato < '${HOY()}T00:00:00'`,
+    `fecha_de_fin_del_contrato < '${finVencido()}'`,
     `fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato`,
     SIN_EVIDENCIA_DE_TERMINADO,
     cuantiaPosibleSecop2(),
@@ -130,7 +131,11 @@ export function haceDias(n) {
   return `${d.toISOString().split('T')[0]}T00:00:00`
 }
 
-// Rangos de antigüedad del vencimiento. La distinción importa: un contrato
+// Lo que terminó desde esta fecha todavía no cuenta como vencido.
+export const finVencido = () => haceDias(DIAS_DE_MARGEN)
+
+// Rangos de antigüedad del vencimiento. «Recientes» va de 1 a 6 meses: el margen
+// lo pone moraConditions(). La distinción importa: un contrato
 // vencido hace un mes es muy probablemente un retraso real; uno vencido hace
 // cinco años casi siempre es un registro que la entidad nunca cerró.
 export const RANGOS_VENCIMIENTO = {
@@ -589,7 +594,7 @@ export function moraConditionsSecop1() {
     `estado_del_proceso = 'Celebrado'`,
     NO_ES_CREDITO_SECOP1,
     `fecha_fin_ejec_contrato >= '2000-01-01T00:00:00'`,
-    `fecha_fin_ejec_contrato < '${HOY()}T00:00:00'`,
+    `fecha_fin_ejec_contrato < '${finVencido()}'`,
     `fecha_fin_ejec_contrato >= fecha_ini_ejec_contrato`,
     cuantiaPosibleSecop1(),
   ]

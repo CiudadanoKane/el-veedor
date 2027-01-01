@@ -67,6 +67,12 @@ export const SEMAFORO = {
 
 export const HOY = () => new Date().toISOString().split('T')[0]
 
+// Días que se esperan antes de llamar vencido a un contrato que terminó y sigue
+// abierto (ene 2027). El 1 de enero el Panorama decía «9 de cada 10 vencidos»
+// porque 268.000 contratos habían terminado el 30 y el 31 de diciembre, y SECOP
+// llegaba hasta el 29: nadie había tenido tiempo de cerrarlos.
+export const DIAS_DE_MARGEN = 30
+
 // Cuantía por encima de la cual un contrato individual es imposible. El
 // presupuesto general de la Nación ronda los $500 billones al año y el contrato
 // real más grande del país (concesiones 4G) está en el orden de $5 billones,

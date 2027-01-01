@@ -80,7 +80,7 @@ export function ContratosVencidos() {
   const m = mora.data
   const lugar = filters.city || filters.department || 'Colombia'
   const TRAMOS = {
-    recientes: 'hace menos de 6 meses',
+    recientes: 'hace 1 a 6 meses',
     medios: 'hace 6 a 12 meses',
     antiguos: 'hace más de 1 año',
   }
@@ -196,13 +196,14 @@ export function ContratosVencidos() {
                 )}
                 .
               </p>
+              <p className="m-0 mt-1.5 text-nota text-textSecondary">Los que terminaron hace menos de 30 días no cuentan todavía: cerrarlos en SECOP toma tiempo.</p>
               <p className="m-0 mt-5 text-cuerpo font-bold">¿Hace cuánto vencieron?</p>
               <BarraFiltro
                 valor={rango}
                 onChange={cambiarRango}
                 todos
                 partes={[
-                  { k: 'recientes', label: 'Menos de 6 meses', v: m.recientes, color: 'bg-danger' },
+                  { k: 'recientes', label: '1 a 6 meses', v: m.recientes, color: 'bg-danger' },
                   { k: 'medios', label: '6 a 12 meses', v: m.medios, color: 'bg-danger/50' },
                   { k: 'antiguos', label: 'Más de 1 año', v: m.antiguos, color: 'bg-textSecondary/40' },
                 ]}
@@ -252,7 +253,7 @@ export function ContratosVencidos() {
           opciones={[['secop2', 'SECOP II'], ['secop1', 'SECOP I']]} />
         {esSecop1 && (
           <Selector id="venc-rango" etiqueta="Antigüedad del vencimiento" value={rango} onChange={cambiarRango}
-            opciones={[['recientes', 'vencidos hace menos de 6 meses', 'hace menos de 6 meses'], ['medios', 'vencidos hace 6 a 12 meses', 'hace 6 a 12 meses'], ['antiguos', 'vencidos hace más de 1 año', 'hace más de 1 año'], ['todos', 'de cualquier antigüedad']]} />
+            opciones={[['recientes', 'vencidos hace 1 a 6 meses', 'hace 1 a 6 meses'], ['medios', 'vencidos hace 6 a 12 meses', 'hace 6 a 12 meses'], ['antiguos', 'vencidos hace más de 1 año', 'hace más de 1 año'], ['todos', 'de cualquier antigüedad']]} />
         )}
       </FraseControl>
 
@@ -274,7 +275,7 @@ export function ContratosVencidos() {
 
       <Methodology>
         Un contrato aparece aquí si cumple tres condiciones: su <code>estado</code> es
-        "En ejecución", "Modificado" o "cedido", su <code>fecha de fin</code> ya pasó, y{' '}
+        "En ejecución", "Modificado" o "cedido", su <code>fecha de fin</code> pasó hace más de 30 días, y{' '}
         <strong>no hay evidencia de que haya terminado</strong>. Ese último filtro
         excluye los contratos con pago registrado del 100%: si ya se pagó todo, casi con
         certeza se ejecutó, aunque nadie actualizara el estado. Son más de 30 mil casos menos
@@ -294,16 +295,16 @@ export function ContratosVencidos() {
         Aun así, <strong>"vencido" no equivale a "retrasado"</strong>: dos de cada tres
         vencidos del país lo están desde hace más de un año, y en su mayoría son
         contratos terminados cuyo registro nadie cerró. Por eso el filtro de antigüedad
-        viene en <strong>"Últimos 6 meses"</strong>, el tramo con más probabilidad de
-        ser retraso real. El semáforo clasifica por días vencidos: verde &lt;30, ámbar
-        30–180, rojo &gt;180. Se muestran hasta 100 casos.{' '}
+        viene en <strong>«1 a 6 meses»</strong>, el tramo con más probabilidad de
+        ser retraso real. El semáforo clasifica por días vencidos: ámbar
+        hasta 180, rojo &gt;180. Se muestran hasta 100 casos.{' '}
         <strong>Pulsa cualquier contrato para ver el detalle.</strong> Con el selector
         de <strong>fuente</strong> puedes ver los vencidos de SECOP I, que se miden por un
         criterio propio.
         <br />
         <br />
         <strong>En SECOP I</strong> un contrato cuenta como vencido si está «Celebrado»
-        —firmado y sin liquidar— con la fecha de fin pasada. SECOP I no reporta pagos, así
+        —firmado y sin liquidar— con la fecha de fin pasada hace más de 30 días. SECOP I no reporta pagos, así
         que no se pueden descartar los contratos que ya se ejecutaron y nadie cerró: el
         filtro es por estado, no por pago, y por eso no hay cifra de pendiente. El tramo
         «Más de 1 año» es en su mayoría registro sin cerrar, no retraso real. Que la

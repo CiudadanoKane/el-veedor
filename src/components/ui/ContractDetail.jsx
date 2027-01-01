@@ -10,6 +10,7 @@ import { SecopLink } from './SecopLink'
 import { NoticiasContrato } from './NoticiasContrato'
 import { PeticionContrato } from './Peticion'
 import { facturacion } from '../../lib/facturado'
+import { DIAS_DE_MARGEN } from '../../lib/constants'
 import { DOCUMENTOS_SIN_IDENTIDAD } from '../../lib/identidad'
 import { ModificationHistory } from './ModificationHistory'
 import { TerminoConAyuda } from './Ayuda'
@@ -61,6 +62,8 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
   const b = new Date(fin).getTime()
   const hoy = Date.now()
   const vencido = atraso != null && hoy > b
+  // Hasta 30 días no es un vencido (DIAS_DE_MARGEN): puede ser solo el trámite.
+  const reciente = vencido && atraso <= DIAS_DE_MARGEN
   // Si el contrato está vencido, la escala se estira hasta hoy: así se ve
   // cuánto lleva pasado de su fecha de fin en proporción al plazo. En un
   // contrato ya cerrado no se estira: el tiempo desde que terminó no dice nada.
@@ -77,7 +80,9 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
   const enPlazo = (x) => Math.min(1, Math.max(0, (x - a) / (b - a))) * pFin
   const pOrig = conExtension ? enPlazo(o) : pFin
   const pHoy = hoy > b ? (vencido ? 100 : pFin) : enPlazo(hoy)
-  const estado = vencido
+  const estado = reciente
+    ? 'El plazo terminó hace poco y el contrato sigue abierto'
+    : vencido
     ? 'El plazo ya venció y el contrato sigue abierto'
     : hoy > b
       ? 'El plazo ya terminó'
@@ -93,7 +98,7 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
   const hoyTexto = new Date(hoy).toISOString().slice(0, 10)
   return (
     <div>
-      <p className={`text-cuerpo font-semibold ${vencido ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
+      <p className={`text-cuerpo font-semibold ${vencido && !reciente ? 'text-danger' : 'text-textPrimary'}`}>{estado}</p>
       {/* Arriba, hoy con su fecha. La barra: el plazo original en azul, la
           extensión en ámbar y, si venció, el tiempo vencido en rojo hasta hoy.
           Lo que ya corrió va lleno y lo que falta, claro. Abajo, inicio y fin. */}
@@ -159,9 +164,9 @@ function LineaDeTiempo({ inicio, fin, finOriginal, atraso }) {
           )}
           {vencido && (
             <div className="flex items-center justify-between gap-3">
-              <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-danger shrink-0" />Vencido</dt>
+              <dt className="inline-flex items-center gap-1.5 text-textSecondary"><i className="h-2.5 w-2.5 rounded-sm bg-danger shrink-0" />{reciente ? 'Desde que terminó' : 'Vencido'}</dt>
               <dd className="m-0 text-right">
-                <b className="font-bold text-danger">{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}</b> desde el {formatFechaCorta(fin)}
+                <b className="font-bold text-danger">{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} ${atraso === 1 ? 'día' : 'días'}`}</b> desde el {formatFechaCorta(fin)}
                 {recortado && <span className="block text-micro text-textSecondary">El tramo rojo va recortado: a escala ocuparía el {Math.round(100 - pFinReal)}% de la barra.</span>}
               </dd>
             </div>
@@ -323,9 +328,9 @@ export function ContractDetail({ contract: c }) {
     },
     atraso != null && {
       icono: 'alerta',
-      tono: 'danger',
+      tono: atraso > DIAS_DE_MARGEN ? 'danger' : undefined,
       texto: 'atraso',
-      contenido: <>Venció hace <b>{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}</b> y sigue registrado como abierto.</>,
+      contenido: <>{atraso > DIAS_DE_MARGEN ? 'Venció' : 'Terminó'} hace <b>{humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} ${atraso === 1 ? 'día' : 'días'}`}</b> y sigue registrado como abierto.</>,
     },
     diasAnadidos > 0 && {
       icono: 'reloj',
@@ -485,7 +490,7 @@ export function ContractDetail({ contract: c }) {
                 label="Atraso"
                 value={
                   <span className="text-danger font-semibold">
-                    {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} días`}
+                    {humanDuration(atraso) || `${atraso.toLocaleString('es-CO')} ${atraso === 1 ? 'día' : 'días'}`}
                   </span>
                 }
               />

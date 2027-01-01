@@ -275,8 +275,13 @@ export function Transparencia() {
           <Regla titulo="Contratos vencidos — y por qué no los llamamos &quot;en mora&quot;">
             <p>
               Un contrato figura como vencido si cumple tres condiciones: sigue abierto
-              ("En ejecución", "Modificado" o "cedido"), su fecha de fin ya pasó, y{' '}
+              ("En ejecución", "Modificado" o "cedido"), su fecha de fin pasó hace más de 30 días, y{' '}
               <strong>no hay evidencia de que haya terminado</strong>.
+            </p>
+            <p>
+              Los 30 días son un margen para que la entidad registre el cierre y las últimas
+              facturas. Lo usamos desde enero de 2027: cientos de miles de contratos terminan el
+              31 de diciembre, y al día siguiente aparecían todos como vencidos.
             </p>
             <p>
               Hasta diciembre de 2026 solo contábamos los que estaban "En ejecución". Faltaban
@@ -297,18 +302,18 @@ export function Transparencia() {
               definición amplia, cerca de cuatro de cada cinco contratos que figuran
               abiertos ya pasaron su plazo — pero dos de cada tres vencidos lo están desde
               hace más de un año, y en su mayoría son contratos terminados cuyo registro
-              nadie cerró. Por eso destacamos solo el tramo de los últimos 6 meses y
+              nadie cerró. Por eso destacamos solo los que vencieron hace 1 a 6 meses y
               mostramos los tres por separado.
             </p>
             <p>
-              La tasa de plazo vencido compara los vencidos recientes con los contratos
-              activos o recién vencidos: ellos mismos más los que tienen el plazo vigente.
+              La tasa de plazo vencido compara los vencidos hace 1 a 6 meses con ellos mismos más
+              los contratos abiertos que siguen en plazo o terminaron hace menos de 30 días.
               Es la misma en el Panorama, el mapa y las ciudades.
             </p>
             <p>
               Lo que está <strong>sin facturar</strong> es el valor de esos vencidos recientes menos lo
-              que ya tiene facturas aprobadas, y su porcentaje se mide sobre el valor de la misma base: los
-              contratos con plazo vigente más los recién vencidos.
+              que ya tiene facturas aprobadas, y su porcentaje se mide sobre el valor de la misma base: esos
+              vencidos más los contratos en plazo o terminados hace menos de 30 días.
             </p>
           </Regla>
 

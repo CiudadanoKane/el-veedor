@@ -1,5 +1,5 @@
-import { ABIERTO_SOQL, HOY } from './constants.js'
-import { haceDias, soloContratosValidos, SIN_EVIDENCIA_DE_TERMINADO, NO_ES_CREDITO } from './soql.js'
+import { ABIERTO_SOQL } from './constants.js'
+import { haceDias, finVencido, soloContratosValidos, SIN_EVIDENCIA_DE_TERMINADO, NO_ES_CREDITO } from './soql.js'
 import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 
 // Las dos consultas geográficas del Panorama: el mapa por departamento y la
@@ -13,7 +13,7 @@ import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 // filtros. Eso es justo lo que las hace cacheables de una sola vez para todo el
 // mundo: un único payload sirve a cualquier visitante, mire lo que mire.
 //
-// Sí dependen de la fecha (`haceDias(180)`, `HOY()`), así que el resultado vale
+// Sí dependen de la fecha (`haceDias(180)`, `finVencido()`), así que el resultado vale
 // para el día: el cron diario lo recalcula.
 //
 // Las cuantías imposibles quedan fuera por `soloContratosValidos()`, que las
@@ -21,7 +21,7 @@ import { MODALIDADES_SIN_COMPETENCIA } from './dashboardQueries.js'
 // digitado ponía a Medellín con 7,7 × 10²⁰ pesos encabezando el ranking por
 // encima de Bogotá. Ver la nota en esa función.
 
-// Contratos abiertos cuyo plazo venció en los últimos 6 meses. Se exige que
+// Contratos abiertos cuyo plazo venció hace 1 a 6 meses. Se exige que
 // la fecha de fin no sea anterior a la de inicio para descartar registros con
 // fechas imposibles, que existen y falsearían el conteo. Quien tiene el pago
 // completo ya terminó, aunque nadie cambiara el estado: es la misma definición de
@@ -30,16 +30,19 @@ export function condicionVencido(ejec) {
   return (
     `${ejec}` +
     ` AND fecha_de_fin_del_contrato >= '${haceDias(180)}'` +
-    ` AND fecha_de_fin_del_contrato < '${HOY()}T00:00:00'` +
+    ` AND fecha_de_fin_del_contrato < '${finVencido()}'` +
     ` AND fecha_de_fin_del_contrato >= fecha_de_inicio_del_contrato` +
     ` AND ${NO_ES_CREDITO}` +
     ` AND ${SIN_EVIDENCIA_DE_TERMINADO}`
   )
 }
 
-// Contratos abiertos con el plazo corriendo.
+// Contratos abiertos que no cuentan como vencidos: con el plazo corriendo o
+// terminados hace menos de DIAS_DE_MARGEN. Estos últimos tienen que estar en la
+// base de la tasa: sin ellos, el 1 de enero de 2027 quedaban tan pocos vigentes
+// que el país salía en 69% vencido en vez de 28%.
 export function condicionVigente(ejec) {
-  return `${ejec} AND fecha_de_fin_del_contrato >= '${HOY()}T00:00:00'`
+  return `${ejec} AND fecha_de_fin_del_contrato >= '${finVencido()}'`
 }
 
 // Tasa de "plazo vencido": de los contratos activos o recién vencidos, cuántos

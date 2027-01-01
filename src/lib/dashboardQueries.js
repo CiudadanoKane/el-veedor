@@ -8,7 +8,7 @@ import { ABIERTO_SOQL, HOY } from './constants.js'
 import {
   whereFromFilters, buildWhere, moraConditions, soloContratosValidos, RANGOS_VENCIMIENTO,
   esc, soloContratosValidosSecop1, whereFromFiltrosSecop1, VALOR_SECOP1_SOQL, cuantiaPosibleSecop1, valorCoherenteConElPresupuestoSecop1,
-  RANGOS_VENCIMIENTO_SECOP1, ES_CREDITO, NO_ES_CREDITO,
+  RANGOS_VENCIMIENTO_SECOP1, ES_CREDITO, NO_ES_CREDITO, finVencido,
 } from './soql.js'
 import { documentoIdentifica } from './identidad.js'
 import { MODALIDAD_SIN_COMPETENCIA_SECOP1 } from './catalogosSecop1.js'
@@ -89,7 +89,8 @@ export function soqlCierre(filters) {
     whereFromFilters(filters, [
       soloContratosValidos(),
       `fecha_de_fin_del_contrato >= '2000-01-01T00:00:00'`,
-      `fecha_de_fin_del_contrato < '${HOY()}T00:00:00'`,
+      // Con el mismo margen de los vencidos: cerrar el registro toma unos días.
+      `fecha_de_fin_del_contrato < '${finVencido()}'`,
     ]),
   )
   return `SELECT count(id_contrato) as total,
@@ -104,11 +105,15 @@ export function soqlEjecucion(filters) {
   const hoy = `${HOY()}T00:00:00`
   const vivo = ABIERTO_SOQL
   const vigente = `${vivo} AND fecha_de_fin_del_contrato >= '${hoy}'`
+  // Terminaron hace menos de DIAS_DE_MARGEN: ni vigentes ni vencidos.
+  const reciente = `${vivo} AND fecha_de_fin_del_contrato >= '${finVencido()}' AND fecha_de_fin_del_contrato < '${hoy}'`
   const where = buildWhere(whereFromFilters(filters, [soloContratosValidos()]))
   return `SELECT sum(case(${vivo}, 1, true, 0)) as n_ejec,
                  sum(case(${vivo}, valor_del_contrato, true, 0)) as v_ejec,
                  sum(case(${vigente}, 1, true, 0)) as n_vig,
-                 sum(case(${vigente}, valor_del_contrato, true, 0)) as v_vig
+                 sum(case(${vigente}, valor_del_contrato, true, 0)) as v_vig,
+                 sum(case(${reciente}, 1, true, 0)) as n_rec,
+                 sum(case(${reciente}, valor_del_contrato, true, 0)) as v_rec
           ${where}`
 }
 
@@ -159,7 +164,7 @@ export function soqlGeneralesSecop1(filters) {
   const vencReciente = [
     vivo,
     ...RANGOS_VENCIMIENTO_SECOP1.recientes,
-    `fecha_fin_ejec_contrato < '${HOY()}T00:00:00'`,
+    `fecha_fin_ejec_contrato < '${finVencido()}'`,
     `fecha_fin_ejec_contrato >= fecha_ini_ejec_contrato`,
   ].join(' AND ')
   return `SELECT count(uid) as n, sum(${V}) as valor,

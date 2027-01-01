@@ -613,7 +613,7 @@ export function Investigar() {
         <strong>Filtros que son una regla:</strong> «Personas» son los contratistas con cédula u otro documento
         personal, sin los que nombran una figura jurídica (S.A., consorcio, fundación…) aunque estén registrados con
         una cédula; «Empresas» es todo lo demás.
-        «Plazo vencido» usa la misma definición de Alertas, y «Termina en 30 días», la fecha de fin registrada.
+        «Plazo vencido» usa la misma definición de Alertas: abiertos que terminaron hace más de 30 días; y «Termina en 30 días», la fecha de fin registrada.
         «Con prórroga» dice si hubo alguna, no cuántos días suma. «Sin competencia» son las modalidades de contratación
         directa, sin los créditos con bancos; en SECOP I no incluye el régimen especial, que mezcla ambos casos. En «Nivel de la entidad», las corporaciones
         autónomas no están en ninguno de los dos grupos.

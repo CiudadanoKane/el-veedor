@@ -240,7 +240,7 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
       const where = buildWhere(
         whereFromFilters(filters, [
           ...moraConditions(),
-          // Los mismos de la tarjeta: vencidos en los últimos 6 meses.
+          // Los mismos de la tarjeta: vencidos hace 1 a 6 meses.
           ...RANGOS_VENCIMIENTO.recientes,
           'valor_del_contrato > 0',
         ]),
@@ -351,6 +351,9 @@ export function useDashboardStats(filters = {}, abiertas = new Set(), { activo =
       valorVigente: f(r.v_vig) + f(g1.v_vig) - repetidos.valorVigentes,
       nVigenteSecop2: i(r.n_vig),
       valorVigenteSecop2: f(r.v_vig),
+      // Terminaron hace menos de 30 días (0 en un resumen de antes de este campo).
+      nReciente: i(r.n_rec),
+      valorReciente: f(r.v_rec),
     }
   })
 

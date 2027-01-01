@@ -114,11 +114,11 @@ function indicadores({ generales, mora, ejecucion, cierre }) {
   const g = generales.data
   const recientes = tasaVencidos({
     vencidos: mora.data?.recientes ?? 0,
-    vigentes: ejecucion.data?.nVigenteSecop2,
+    vigentes: ejecucion.data && ejecucion.data.nVigenteSecop2 + ejecucion.data.nReciente,
   })
   const baseRiesgo =
     ejecucion.data && mora.data?.valorRecientes != null
-      ? ejecucion.data.valorVigenteSecop2 + mora.data.valorRecientes
+      ? ejecucion.data.valorVigenteSecop2 + ejecucion.data.valorReciente + mora.data.valorRecientes
       : null
   return {
     directa: pct(g?.directa, g?.totalCompetencia),
@@ -193,9 +193,9 @@ export function Dashboard() {
         intro="De cada contrato cuyo plazo ya venció, qué rastro quedó en SECOP."
         metodologia={
           <>
-            Solo entran los contratos <strong>cuyo plazo ya terminó</strong>: los vigentes
-            no pueden estar cerrados todavía, e incluirlos haría ver mal a quien
-            simplemente sigue trabajando.
+            Solo entran los contratos <strong>cuyo plazo terminó hace más de 30 días</strong>: los
+            vigentes no pueden estar cerrados todavía, y los que acaban de terminar necesitan
+            unos días para el trámite.
             <br />
             <br />
             Un contrato cuenta como <strong>bien cerrado</strong> cuando cumple las dos
@@ -470,18 +470,19 @@ export function Dashboard() {
         }
         metodologia={
           <>
-            Un contrato figura con <strong>plazo vencido</strong> si su estado es "En
-            ejecución" y su fecha de fin ya pasó. Pero eso mezcla dos situaciones muy
-            distintas: uno vencido hace un mes probablemente está genuinamente
+            Un contrato figura con <strong>plazo vencido</strong> si sigue abierto
+            ("En ejecución", "Modificado" o "cedido") y su fecha de fin pasó hace más de 30 días.
+            Antes de eso no lo contamos: cerrar el registro toma tiempo. Pero eso mezcla dos situaciones muy
+            distintas: uno vencido hace dos meses probablemente está genuinamente
             retrasado, mientras que uno vencido hace cinco años casi con certeza{' '}
             <strong>ya terminó y la entidad nunca actualizó el registro</strong>. Por
-            eso la cifra destacada arriba usa solo los vencidos en los últimos 6 meses:
+            eso la cifra destacada arriba usa solo los vencidos hace 1 a 6 meses:
             sumarlo todo bajo la etiqueta "mora" sería exagerar. Los que tienen el pago
             completo no cuentan: ya terminaron, aunque el estado no se haya actualizado.
             <br />
             <br />
-            El porcentaje de la tarjeta compara esos vencidos con los contratos activos o
-            recién vencidos, es decir, ellos mismos más los que tienen el plazo vigente.
+            El porcentaje de la tarjeta compara esos vencidos con ellos mismos más los contratos
+            abiertos que siguen en plazo o terminaron hace menos de 30 días.
           </>
         }
       >
@@ -491,7 +492,7 @@ export function Dashboard() {
               items={[
                 {
                   clave: 'recientes',
-                  label: 'Vencidos hace menos de 6 meses',
+                  label: 'Vencidos hace 1 a 6 meses',
                   valor: data.recientes,
                   color: 'rgb(var(--c-danger))',
                   nota: 'Muy probablemente retrasos reales y activos',
@@ -541,7 +542,7 @@ export function Dashboard() {
         metodologia={
           <>
             Comparamos <code>valor_facturado</code> contra <code>valor_del_contrato</code>{' '}
-            en los contratos que vencieron en los últimos 6 meses, los mismos de la
+            en los contratos que vencieron hace 1 a 6 meses, los mismos de la
             tarjeta. Los vencidos hace más tiempo quedan fuera: casi siempre son contratos
             terminados cuyo registro nadie cerró. «Ya facturó todo» es el 99% o más del valor.{' '}
             <strong>Advertencia importante:</strong> no es avance de obra, porque puede incluir
@@ -813,7 +814,7 @@ function FacturacionVencidos({ d }) {
   if (!d.facturaronTodo) {
     return (
       <Bloque titulo="¿Cuánto les falta facturar?">
-        <p className="text-cuerpo text-textSecondary">A los {total.toLocaleString('es-CO')} que vencieron hace menos de 6 meses, {dinero}.</p>
+        <p className="text-cuerpo text-textSecondary">A los {total.toLocaleString('es-CO')} que vencieron hace 1 a 6 meses, {dinero}.</p>
       </Bloque>
     )
   }
@@ -823,7 +824,7 @@ function FacturacionVencidos({ d }) {
     { k: 'falta', label: 'Aún no facturan todo', v: total - si, color: 'bg-textPrimary', nota: dinero },
   ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: 'recientes', factura: x.k }) }))
   return (
-    <Bloque titulo="¿Ya facturaron todo?" nota={<>Los {total.toLocaleString('es-CO')} que vencieron hace menos de 6 meses.</>}>
+    <Bloque titulo="¿Ya facturaron todo?" nota={<>Los {total.toLocaleString('es-CO')} que vencieron hace 1 a 6 meses.</>}>
       <BarraTramos partes={partes} total={total} />
       <ul className="mt-2 space-y-1 text-cuerpo">
         {partes.map((x) => (
@@ -856,7 +857,7 @@ function AntiguedadVencidos({ d }) {
   const total = (d.recientes ?? 0) + (d.medios ?? 0) + (d.antiguos ?? 0)
   if (!total) return null
   const partes = [
-    { k: 'recientes', label: 'Menos de 6 meses', v: d.recientes, color: 'bg-danger' },
+    { k: 'recientes', label: '1 a 6 meses', v: d.recientes, color: 'bg-danger' },
     { k: 'medios', label: '6 a 12 meses', v: d.medios, color: 'bg-danger/50' },
     { k: 'antiguos', label: 'Más de 1 año', v: d.antiguos, color: 'bg-textSecondary/40' },
   ].map((x) => ({ ...x, to: ruta('/alertas', { t: 'vencidos', rango: x.k, factura: 'todos' }) }))
@@ -1035,12 +1036,17 @@ function PanoramaPorPreguntas({
               <Titular
                 tono="danger"
                 cifra={deCada(aqui.recientes)}
-                frase={<>contratos en curso ya pasaron su fecha de fin.</>}
+                frase={<>contratos en curso vencieron hace 1 a 6 meses y siguen sin cerrarse.</>}
               />
               <DiezCuadros valor={aqui.recientes} />
               <p className="mt-2 text-cuerpo [&_b]:font-bold">
                 Son el <b>{formatPct(aqui.recientes)}</b>{nacional?.recientes != null && <>. En el país, el <b>{formatPct(nacional.recientes)}</b></>}.
               </p>
+              {ejecucion.data?.nReciente > 0 && (
+                <p className="mt-2 text-nota text-textSecondary">
+                  Otros {ejecucion.data.nReciente.toLocaleString('es-CO')} terminaron hace menos de 30 días. Aún no cuentan como vencidos: cerrarlos en SECOP toma tiempo.
+                </p>
+              )}
               {mora.data && <FacturacionVencidos d={mora.data} />}
               {mora.data && <AntiguedadVencidos d={mora.data} />}
             </>

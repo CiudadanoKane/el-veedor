@@ -52,7 +52,7 @@ const METRICAS = {
     color: 'rgb(var(--c-danger))',
     valorDe: (f) => tasaVencidos(f, MIN_MUESTRA),
     formato: (v) => formatPct(v),
-    detalle: (f) => `${N(f.vencidos)} vencidos y ${N(f.vigentes)} con plazo vigente`,
+    detalle: (f) => `${N(f.vencidos)} vencidos y ${N(f.vigentes)} en plazo o recién terminados`,
   },
   directa: {
     label: 'Sin competencia',
@@ -490,8 +490,8 @@ export function ComparacionCiudades() {
         menos {MIN_MUESTRA} contratos para ser representativas.
         <br />
         <br />
-        <strong>Plazo vencido:</strong> contratos abiertos (en ejecución, modificados o cedidos) que vencieron en los últimos 6
-        meses sin pago completo, sobre esos mismos más los que tienen el plazo vigente.
+        <strong>Plazo vencido:</strong> contratos abiertos (en ejecución, modificados o cedidos) que vencieron hace 1 a 6
+        meses sin pago completo, sobre esos mismos más los que siguen en plazo o terminaron hace menos de 30 días.
         <br />
         <br />
         <strong>Per cápita:</strong> por cada habitante (valor) o por cada 100.000 habitantes

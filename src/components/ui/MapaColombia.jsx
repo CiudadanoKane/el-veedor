@@ -43,16 +43,16 @@ const METRICAS = {
     escala: SCALE_SENAL,
     tono: 'text-danger',
     descripcion:
-      'De los contratos activos o recién vencidos, qué proporción venció en los últimos 6 meses.',
+      'De los contratos en curso, qué proporción venció hace 1 a 6 meses y sigue sin cerrarse.',
     leyenda: () => 'Plazo vencido',
     valorDe: (f) => tasaVencidos(f, MIN_MUESTRA),
     formato: (v) => formatPct(v),
-    detalle: (f) => `${N(f.vencidos)} vencidos y ${N(f.vigentes)} con plazo vigente`,
+    detalle: (f) => `${N(f.vencidos)} vencidos y ${N(f.vigentes)} en plazo o recién terminados`,
     metodologia: (
       <>
-        Contratos <strong>abiertos</strong> (en ejecución, modificados o cedidos) sin pago completo cuyo plazo venció en los{' '}
-        <strong>últimos 6 meses</strong>, sobre esos mismos más los que tienen el plazo
-        vigente. Se usa ese tramo porque es el que con más probabilidad es un retraso real y
+        Contratos <strong>abiertos</strong> (en ejecución, modificados o cedidos) sin pago completo cuyo plazo venció{' '}
+        <strong>hace 1 a 6 meses</strong>, sobre esos mismos más los que siguen en plazo o
+        terminaron hace menos de 30 días. Se usa ese tramo porque es el que con más probabilidad es un retraso real y
         no un registro que la entidad nunca cerró. Un plazo vencido en el registro no prueba
         por sí solo que el contrato esté incumplido. Se excluyen los departamentos con menos
         de {MIN_MUESTRA} contratos en esa base.
